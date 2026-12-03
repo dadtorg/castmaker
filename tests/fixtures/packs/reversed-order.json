@@ -1,0 +1,8 @@
+{
+  "kind": "recipe_pack",
+  "_why": "Fills `fixture-order-matters`, listing its two slots in the OPPOSITE order to the recipe. The resolved stack must still read first-then-second: the recipe owns position, the pack owns only filenames. Both weights are 0.5 so a reordering cannot hide behind a weight difference.",
+  "slots": {
+    "second": "second-model.safetensors",
+    "first": "first-model.safetensors"
+  }
+}

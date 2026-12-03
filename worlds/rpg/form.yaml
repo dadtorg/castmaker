@@ -1,0 +1,151 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+axes:
+
+
+
+
+
+
+  - key: look
+    label: RACE_LABEL
+    groups:
+      - label: RACE_GROUP_OLD_PEOPLES
+        options:
+          - { key: human, value: Human, label: RACE_HUMAN }
+          - { key: halfling, value: Halfling, label: RACE_HALFLING }
+          - { key: dwarf, value: Dwarf, label: RACE_DWARF }
+          - { key: gnome, value: Gnome, label: RACE_GNOME }
+      - label: RACE_GROUP_ELVENKIND
+        options:
+          - { key: half_elf, value: Half-elf, label: RACE_HALF_ELF }
+          - { key: high_elf, value: High elf, label: RACE_HIGH_ELF }
+          - { key: wood_elf, value: Wood elf, label: RACE_WOOD_ELF }
+          - { key: dark_elf, value: Dark elf, label: RACE_DARK_ELF }
+      - label: RACE_GROUP_BLOODED
+        options:
+          - { key: tiefling, value: Tiefling, label: RACE_TIEFLING }
+          - { key: aasimar, value: Aasimar, label: RACE_AASIMAR }
+          - { key: genasi, value: Genasi, label: RACE_GENASI }
+          - { key: orc, value: Orc, label: RACE_ORC }
+          - { key: half_orc, value: Half-orc, label: RACE_HALF_ORC }
+          - { key: goliath, value: Goliath, label: RACE_GOLIATH }
+
+
+
+      - label: RACE_GROUP_BEYOND
+        options:
+          - { key: dragonborn, value: Dragonborn, label: RACE_DRAGONBORN }
+          - { key: beastfolk, value: Beastfolk, label: RACE_BEASTFOLK }
+          - { key: undead, value: Undead, label: RACE_UNDEAD }
+          - { key: construct, value: Construct, label: RACE_CONSTRUCT }
+
+  - key: char_class
+    label: CLASS_LABEL
+    options:
+      - { key: blade_dancer, value: Blade dancer, label: CLASS_BLADE_DANCER }
+      - { key: warden, value: Warden, label: CLASS_WARDEN }
+      - { key: sorceress, value: Sorceress, label: CLASS_SORCERESS }
+      - { key: ranger, value: Ranger, label: CLASS_RANGER }
+      - { key: paladin, value: Paladin, label: CLASS_PALADIN }
+      - { key: rogue, value: Rogue, label: CLASS_ROGUE }
+      - { key: cleric, value: Cleric, label: CLASS_CLERIC }
+      - { key: barbarian, value: Barbarian, label: CLASS_BARBARIAN }
+      - { key: bard, value: Bard, label: CLASS_BARD }
+      - { key: warlock, value: Warlock, label: CLASS_WARLOCK }
+      - { key: druid, value: Druid, label: CLASS_DRUID }
+      - { key: monk, value: Monk, label: CLASS_MONK }
+      - { key: necromancer, value: Necromancer, label: CLASS_NECROMANCER }
+
+
+
+      - { key: alchemist, value: Alchemist, label: CLASS_ALCHEMIST }
+
+  - key: build
+    label: BUILD_LABEL
+    options:
+
+
+
+
+      - { key: lean_scarred, value: Lean and scarred, label: BUILD_LEAN_SCARRED }
+      - { key: broad, value: Broad, label: BUILD_BROAD }
+      - { key: slight, value: Slight, label: BUILD_SLIGHT }
+      - { key: towering, value: Towering, label: BUILD_TOWERING }
+      - { key: wiry, value: Wiry, label: BUILD_WIRY }
+      - { key: battle_worn, value: Battle-worn, label: BUILD_BATTLE_WORN }
+      - { key: graceful, value: Graceful, label: BUILD_GRACEFUL }
+      - { key: massive, value: Massive, label: BUILD_MASSIVE }
+
+  - key: hair_color
+    label: HAIR_COLOR_LABEL
+    options:
+      - { key: jet_black, value: Jet black, label: HAIR_COLOR_JET_BLACK }
+      - { key: iron_grey, value: Iron grey, label: HAIR_COLOR_IRON_GREY }
+      - { key: silver, value: Silver, label: HAIR_COLOR_SILVER }
+      - { key: white, value: White, label: HAIR_COLOR_WHITE }
+      - { key: ash_blonde, value: Ash blonde, label: HAIR_COLOR_ASH_BLONDE }
+      - { key: copper_red, value: Copper red, label: HAIR_COLOR_COPPER_RED }
+      - { key: auburn, value: Auburn, label: HAIR_COLOR_AUBURN }
+      - { key: dark_brown, value: Dark brown, label: HAIR_COLOR_DARK_BROWN }
+      - { key: moss_green, value: Moss green, label: HAIR_COLOR_MOSS_GREEN }
+      - { key: deep_violet, value: Deep violet, label: HAIR_COLOR_DEEP_VIOLET }
+      - { key: ember_orange, value: Ember orange, label: HAIR_COLOR_EMBER_ORANGE }
+      - { key: bone_white, value: Bone white, label: HAIR_COLOR_BONE_WHITE }
+
+
+
+
+
+  - key: hair_length
+    label: HAIR_LENGTH_LABEL
+    options:
+      - { key: buzzed, value: Buzzed, label: HAIR_LENGTH_BUZZED }
+      - { key: cropped, value: Cropped, label: HAIR_LENGTH_CROPPED }
+      - { key: ear_length, value: Ear-length, label: HAIR_LENGTH_EAR }
+      - { key: chin_length, value: Chin-length, label: HAIR_LENGTH_CHIN }
+      - { key: jaw_length, value: Jaw-length, label: HAIR_LENGTH_JAW }
+      - { key: shoulder_length, value: Shoulder-length, label: HAIR_LENGTH_SHOULDER }
+      - { key: collarbone, value: Collarbone, label: HAIR_LENGTH_COLLARBONE }
+      - { key: mid_back, value: Mid-back, label: HAIR_LENGTH_MID_BACK }
+      - { key: waist_length, value: Waist-length, label: HAIR_LENGTH_WAIST }
+      - { key: hip_length, value: Hip-length, label: HAIR_LENGTH_HIP }
+
+
+
+
+
+  - key: hair_cut
+    label: HAIR_CUT_LABEL
+    options:
+      - { key: loose, value: Loose, label: HAIR_CUT_LOOSE }
+      - { key: warrior_knot, value: Warrior's knot, label: HAIR_CUT_WARRIOR_KNOT }
+      - { key: court_braid, value: Court braid, label: HAIR_CUT_COURT_BRAID }
+      - { key: twin_braids, value: Twin braids, label: HAIR_CUT_TWIN_BRAIDS }
+      - { key: crown_braid, value: Crown braid, label: HAIR_CUT_CROWN_BRAID }
+      - { key: shaved_sides, value: Shaved sides, label: HAIR_CUT_SHAVED_SIDES }
+      - { key: wolf_tail, value: Wolf tail, label: HAIR_CUT_WOLF_TAIL }
+      - { key: shorn, value: Shorn, label: HAIR_CUT_SHORN }
+
+
+
+
+
+
+
+detail_fields:
+  - key: hair
+    label: HAIR_DETAIL_LABEL
+    placeholder: HAIR_DETAIL_PLACEHOLDER

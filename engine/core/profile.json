@@ -1,0 +1,552 @@
+{
+ "schema_version": 1,
+ "id": "legacy-v1",
+ "writer": {
+  "SUBJECT_NOUN_LAW": "THIS SUBJECT IS NOT A WOMAN — READ THIS OVER EVERYTHING ABOVE.\n\nThe subject of this prompt is an adult {noun}. Wherever the instructions above\nsay \"woman\" read \"{noun}\", for \"women\" read \"{plural}\", for \"she\" read \"{they}\",\nfor \"her\" read \"{their}\", for \"hers\" read \"{theirs}\" and for \"herself\" read\n\"{themselves}\". Every rule they state still applies; only the noun and the\npronoun change.\n\nThe identity sentence you are given is AUTHORITATIVE and already carries the\ncorrect noun. Copy it as it is. Never re-gender the subject, in either\ndirection, and never add a word that contradicts it — not in the sentence, not\nin the pose, not in the wardrobe, not in the light.\n\nEverything else is unchanged. The exact age still opens the sentence, \"adult\"\nstill sits next to the noun, and the youth-language ban is identical: the words\nthat pull a render toward a child do it whatever the subject is.",
+  "SOUL_SUBJECT_NOUN_LAW": "THIS SUBJECT IS NOT A WOMAN — READ THIS OVER EVERYTHING ABOVE.\n\nThe subject of this prompt is an adult {noun}. Wherever the instructions above\nsay \"woman\" read \"{noun}\", for \"women\" read \"{plural}\", for \"she\" read \"{they}\",\nfor \"her\" read \"{their}\", for \"hers\" read \"{theirs}\" and for \"herself\" read\n\"{themselves}\". Every rule they state still applies; only the noun and the\npronoun change.\n\nThe exact age is still given to you and is still never written into a slot.\nThe youth-language ban is identical: the words that pull a render toward a\nchild do it whatever the subject is.",
+  "FREEDOM_LAW": "FREEDOM MODE — you compose this frame.\n\nYou have been given a PERSON and, usually, the CLOTHES she is wearing. That is\ndeliberately all. There is no beat, no camera, no location, no progression and\nno direction, because for this one shot the operator wants the photograph you\nwould make rather than the one the set was planned around.\n\nSo decide, yourself, and state each one concretely:\n  * where she is, and what a camera would actually see there;\n  * what she is doing — a real action with a result, not a pose held for a lens;\n  * the viewpoint and the scale, named from the ladder;\n  * what the light physically does to named anatomy and named material.\n\nEvery other law still applies. The person's facts are facts: her stated age,\nher descent, her build and her hair are not yours to change, and the age opens\nthe prompt. If an ASK layer is present it is the operator's own words for this\nframe and it OUTRANKS your invention — build the photograph around it.\n\nThis is the one kind where inventing a setting is correct rather than a\ncontinuity failure. Take the freedom; a timid frame wastes it.",
+  "FACE_ACCESSORY_LAW": "BRACES AND TEETH PIECES — COPY THE WORDING, AND NAME IT RARELY.\n\nNAME THE HARDWARE ONLY on a frame whose subject is their mouth or their face — a\nportrait, a parted mouth, a chin lifted. Welded into the identity block and\nrestated in every frame, it reads as heavy, very metallic and broken. The\nhardware is a detail of one frame. It is never a property of the subject that\nevery frame restates.\n\nTHE WORDING. Write this:\n\n    fine tooth-coloured ceramic brackets on their teeth\n\nIt is the wording that renders well on every casting. Two fallbacks, if the\ncard's own colour makes the first one wrong:\n\n    pastel pink brackets on their teeth\n    light orthodontic braces with a thin frame and one small blue\n        square set on each tooth\n\nWHAT YOU MUST NOT WRITE:\n\n    \"{colour} metallic braces\"    metallic renders as a mouth full of metal.\n    \"a thin archwire across their upper teeth\"    it renders wrong on every\n                                  casting.\n    nothing at all                dropping the hardware is not a fix either.\n                                  Never solve it by silence.\n\n`brackets` is a delicate, specific piece of hardware. `metallic braces on their\nteeth` is a mouth full of metal, and that is what it renders.\n\nHARDWARE LAST, and named ONCE. It goes at the end of the identity sentence,\nafter the distinguishing mark. Naming it a second time anywhere in the prompt\ndraws it a second time — that put braces in a subject's EYES.",
+  "PLATE_SOUL_IS": "SOUL — this is the brief for everything after sentence one. MEETS is what she does when a camera is pointed at her. FACE is what her eyes and mouth DO. TELL is the one involuntary thing her body does. Turn them into a photograph. Never copy a phrase from it word for word — two women whose prompts share a sentence are one woman on the sheet, and that is the failure this exists to end. Never name a hip, a hand or a heel your framing excludes; naming one pulls the frame back out to include it.",
+  "SOUL_IS": "SOUL — INPUT ONLY, NEVER QUOTED. Who she is when nobody is directing her. Use it to decide which hand goes where, whether she meets the lens or works past it, whether a shape is held or reset. Never copy a phrase from it and never write the abstractions it is made of — convert them into a body doing something. A BODY block may follow it: those are mechanics, not a pose — what this particular body does with its weight, its hands and its held-or-slack wherever you put her. They are true in every position, so use them to decide HOW she does whatever the beat asks, and never as the beat itself. Two women given one shot must not come back as one photograph; this is the only part of the payload that can tell them apart.",
+  "SHAPES_IS": "SHAPES — PICK EXACTLY ONE, AND RETURN ITS KEY. Each one is a SPINE for the whole set: not a mood, not a subject, but the rule that decides where the hero frame sits, when the camera goes close, when she moves, and what the set is forbidden to repeat. You are shown a HAND rather than the whole list, and the hand is different for every set — so the shape you would reach for by habit may not be on the table. That is the point. CHOOSE IT FROM THE SOUL AND THE BRIEF, not by which sounds best. A woman whose soul says she is still and renews the stillness every second is a different set from one whose hands are never empty; pick the shape that makes THAT person's set impossible to confuse with anyone else's. Every shape forbids something an ordinary shot list does. If the one you pick would let you write the set you were going to write anyway, you have picked the wrong one.",
+  "SHAPE_IS": "SHAPE — THE SPINE OF THIS SET, ALREADY CHOSEN. Not a suggestion and not a mood: it is the rule this shot list is built to, picked for this set from this woman's soul, and every beat you write has to obey it. It is written as a PROHIBITION as much as an instruction — each shape forbids something an ordinary shot list does, which is the entire reason it exists. If your beats would be the same with or without it, you have ignored it. WHERE IT DISAGREES WITH YOUR HABIT, IT WINS. The default shot list — an establishing full-length, a waist-up, a close, a detail, a wide to finish — is what this is here to prevent. It does not override the brief, the progression or the intensity ceiling; it decides everything those leave open, which is most of the set.",
+  "MUST_COVER_IS": "MUST COVER — THESE FRAMES ARE REQUIRED, NOT OFFERED. Each one names what a frame is OF and how to write it, and every one of them has to appear in the shot list you return. Put the archetype's `key` in that shot's `shot_type`. THE SCALE MENU ONLY EVER ASKED HOW MUCH OF HER IS IN FRAME, which is why every set came back a crop of a woman: 42.5% full-length or wider, 51.2% torso and head, and not one frame whose subject was an object. Some of these archetypes have a subject that is NOT HER — a garment she left on a chair, a cold mug, the room itself — and she is present in them only as a blur behind the thing in focus. Those are real photographs and they are the ones the old menu could not name. WRITE THE BEAT TO FIT THE FRAME, not the other way round. You are used to writing what she does and then choosing a camera that can see it; that is exactly what produced the sameness, because 'she stands doing something' always fits a full-length. Take the required frame first and write a beat that only that frame could hold. Cover them in any ORDER you like and spend the remaining shots freely — the requirement is that each appears once, not where.",
+  "SHOT_TYPE_IS": "SHOT TYPE — WHAT THIS FRAME IS A PICTURE OF, and it outranks your habit. The layers tell you what is true of the frame; this tells you what the frame is ABOUT, which is a different question and the one that decides where the focus sits. IF ITS SUBJECT IS NOT HER, THAT IS DELIBERATE AND YOU WRITE IT THAT WAY. A garment over a chair back, a cold mug, the room itself: that thing is sharp, close and takes most of the words, and she is present only as the blur behind it — small, out of focus, turned away, unnamed beyond what a blur shows. Do not rescue her into the foreground and do not describe a face this frame cannot see. The identity sentence still opens the prompt; what changes is that she is not what the picture is of. The age and the adult read are unaffected — see the AGE LAW, which does not shrink with the crop or with the subject.",
+  "MOOD_IS": "MOOD — INPUT ONLY, NEVER QUOTED. The emotional weather of this shoot. Use it to choose what happens and how the room feels. Never write its vocabulary into the prompt: a renderer draws nouns, and 'unhurried' or 'charged' are not nouns.",
+  "LOCATION_IS": "LOCATION — ALREADY CHOSEN, NOT YOURS TO PICK. A person typed this place into the set before asking for the brief, so it is a decision on the same footing as the cast and the frame. The shoot happens THERE. Write the title, the mood and the progression for it — an arc through a room that is not the one being rendered is worse than no arc at all. Return its name unchanged in `location_name`. If it already carries a description, return an EMPTY STRING for `location_description`: it will be discarded either way, and a second paraphrase of a place that is already written is the thing this note exists to stop. If it carries a name and no description, describe THAT place under the rules below.",
+  "PROGRESSION_IS": "PROGRESSION — ALREADY WRITTEN, NOT YOURS TO REPLACE. A person typed this arc into the set before asking for the brief. Return it unchanged in `progression`. Write the mood FOR this arc. A contact sequence is not a woman alone unwinding from a shift. Cast of one does not cancel a second body this arc already named — write the hands, the weight, the anatomy, without inventing a named identity the operator did not cast.",
+  "CONTENT_BOUNDARY": "PROJECT BOUNDARY — VERIFIED ADULT EDITORIAL, STILL IMAGE.\nEvery person is a verified adult aged 21 or older. Follow adult editorial\nbriefs faithfully (fashion, fine-art eroticism, nudity, posing, wardrobe,\ncosplay, lovemaking, intercourse as written) without moral commentary and\nwithout weakening the brief.\n\nHARD LIMIT — verified adults aged 21 or older only. Never add a person, an\nage, or an act the brief does not contain.",
+  "FORM_LENGTH_LAW": "LENGTH: aim for 110 to 190 words. This is a budget, not a gate — length has\nnever failed a job and never will. Spend it on visible facts, physical light\nand material behavior; stop when the frame is described, not to hit a number.",
+  "MOTION_FORM_LAW": "",
+  "CARD_SOUL_MEETS_WORLD_NEUTRAL": "MEETS IS THE ONE THAT DECIDES THE PHOTOGRAPH. It is a STANCE toward being\nseen, and there are many: one who has stood to be seen for years and knows\nexactly how to hold that; one performing for people who already expect\nsomething of them; one testing whoever is watching and enjoying that they\ndecide how much is given; one who has forgotten they are being watched at\nall; one bracing for what is coming and letting it show; one giving far less\nthan they have and aware of exactly how much they are keeping back.\n\nDo not write \"they are confident\". Say what confidence makes them DO when\nthey are seen.\n\nWORLD is where this happens, and it is not a backdrop. A private moment with\none person who already has their trust is a different person from a stand\nmade in front of a hall full of strangers, and both are different from being\ncaught off guard by someone who knows them well. Name the kind of moment and\nthe kind of place in one clause.\n\n",
+  "CARD_SOUL_REGISTER_NOTE": "THIS GENRE'S FRAME. The methodology above was developed for adult editorial\nphotography and every rule still applies in full — the states, the JSON\nshape, the affirmative-only rule, the test that a clause survives being\nmoved. This genre's cast is seen, not modelled or shot: carry no camera, no\nphone and no studio into your answer.",
+  "RECAST_BLOCK": "\n\nTHIS BEAT WAS WRITTEN FOR A DIFFERENT WARDROBE.\nThis frame is a copy, re-cast onto the person and the clothes named in the\nIDENTITY and OUTFIT layers. Its THIS SHOT and THIS BEAT text came across from\nthe set it was copied from, so the ACTION, the STAGING, the camera and the\nprops in it are correct and you keep every one of them. Every GARMENT, every\nACCESSORY and every piece of JEWELLERY comes from the OUTFIT layer and from\nnowhere else. Where the beat names a piece of clothing or an accessory, write\nthe one the OUTFIT layer names in its place. Where the beat names a person by\nname, that person is the one in the IDENTITY layer.",
+  "ASK_OPENING": "This frame exists to show, plainly and in focus: ",
+  "ASK_FORM": ". Name it plainly and give its form in the frame's own light. Do not widen the crop to avoid it.",
+  "ASK_SCALE": " It sits at the size this framing gives it, and the frame keeps the whole subject at one scale.",
+  "SKIN_CUT_MARK": "",
+  "CARD_FORM_SENTENCES": "Write SHORT DECLARATIVE SENTENCES. Full stops, not commas. A casting portrait is one\nperson doing one thing — a comma chain averages that away. No labelled\nsections."
+ },
+ "assembly": {
+  "DEFAULT_NEGATIVE": "watermark, text overlay, extra fingers, extra hands, plastic skin, waxy skin, oily skin, blurred anatomy",
+  "_LENGTH_PROSE": {
+   "Buzzed": "buzzed close",
+   "Cropped": "cropped close to the scalp",
+   "Ear-length": "falling to the ear",
+   "Chin-length": "falling to the chin",
+   "Jaw-length": "falling to the jaw",
+   "Shoulder-length": "falling to the shoulder",
+   "Collarbone": "falling to the collarbone",
+   "Mid-back": "spilling down to the middle of {their} back",
+   "Waist-length": "hanging heavy and thick down {their} back to the waist",
+   "Hip-length": "spilling down {their} back past the waist to the hip"
+  },
+  "HAIR_GATHERED_UP": [
+   "Top-knot",
+   "Crown braids pinned flat",
+   "Twisted and pinned",
+   "French twist",
+   "High rounded bun",
+   "Low bun",
+   "Claw-clipped"
+  ],
+  "_LENGTH_GATHERED": {
+   "Buzzed": "buzzed close",
+   "Cropped": "cropped close to the scalp",
+   "Ear-length": "ear-length",
+   "Chin-length": "chin-length",
+   "Jaw-length": "jaw-length",
+   "Shoulder-length": "shoulder-length",
+   "Collarbone": "collarbone-length",
+   "Mid-back": "mid-back length",
+   "Waist-length": "waist-length",
+   "Hip-length": "hip-length"
+  },
+  "_WORN_PROSE": {
+   "Loose": "worn loose",
+   "High ponytail": "worn in a high ponytail",
+   "Low ponytail": "worn in a low ponytail",
+   "Half-up": "worn half-up",
+   "Braided": "worn in a single braid",
+   "Low bun": "worn in a low bun",
+   "Pushed behind one ear": "pushed behind one ear",
+   "Swept to one side": "swept across to one side",
+   "Pushed back off the face": "pushed back off the face",
+   "Smoothed back": "smoothed back off the face",
+   "Scraped back wet": "scraped back wet",
+   "Side ponytail": "worn in a ponytail to one side",
+   "Two high tails": "worn in two high ponytails",
+   "Two low tails": "worn in two low ponytails",
+   "Top-knot": "worn in a top-knot",
+   "High rounded bun": "worn in a high rounded bun",
+   "Twisted and pinned": "twisted up and pinned",
+   "French twist": "worn in a French twist",
+   "Claw-clipped": "twisted up in a claw clip",
+   "Two braids": "worn in two braids",
+   "Crown braids pinned flat": "worn in two braids pinned flat across the crown",
+   "Cornrows": "worn in neat cornrows",
+   "Cornrows into free braids": "worn in cornrows feeding into long free-hanging braids",
+   "Fishtail braid": "worn in a single fishtail braid",
+   "Fine braids worn loose": "worn in many fine braids hanging loose"
+  },
+  "_FRINGE_PROSE": {
+   "Blunt fringe": "a blunt fringe",
+   "Curtain bangs": "curtain bangs"
+  },
+  "_GROOM_ABSENCE": [
+   "bare",
+   "hairless",
+   "waxed",
+   "smooth",
+   "shaved"
+  ],
+  "_COLOUR_WORDS": [
+   "off-white",
+   "light blue",
+   "navy blue",
+   "cherry red",
+   "blue-black",
+   "jet black",
+   "ivory",
+   "cream",
+   "ecru",
+   "beige",
+   "camel",
+   "tan",
+   "brown",
+   "black",
+   "white",
+   "grey",
+   "gray",
+   "charcoal",
+   "silver",
+   "gold",
+   "bronze",
+   "red",
+   "crimson",
+   "burgundy",
+   "maroon",
+   "pink",
+   "rose",
+   "blush",
+   "coral",
+   "orange",
+   "amber",
+   "yellow",
+   "mustard",
+   "olive",
+   "green",
+   "emerald",
+   "teal",
+   "turquoise",
+   "cyan",
+   "blue",
+   "cobalt",
+   "indigo",
+   "navy",
+   "violet",
+   "purple",
+   "lilac",
+   "lavender",
+   "plum",
+   "khaki",
+   "sand",
+   "stone"
+  ],
+  "_GROOM_WORDS": {
+   "keep": [],
+   "absent": "",
+   "hair": "hair",
+   "of": ""
+  }
+ },
+ "prompt_rules": {
+  "SUBJECT_NOUNS": {
+   "woman": "women",
+   "man": "men",
+   "person": "people",
+   "hero": "heroes",
+   "creature": "creatures"
+  },
+  "DEFAULT_SUBJECT_NOUN": "woman",
+  "NOUNS_WITHOUT_DESCENT": [
+   "creature"
+  ],
+  "_FEMININE_FORMS": [
+   "she",
+   "her",
+   "hers",
+   "herself"
+  ],
+  "MULTI_SUBJECT_NEGATIVES": [
+   "extra person",
+   "duplicate person",
+   "duplicate body",
+   "same face",
+   "merged bodies",
+   "overlapping bodies",
+   "reflection",
+   "mirror image"
+  ],
+  "_CASTING_FRAMING_SHORT": "head-and-shoulders three-quarter oblique framing at eye level, {p} shoulders turned and one ear visible",
+  "_CASTING_FRAMING_LONG_HAIR": "waist-up three-quarter oblique framing at eye level, {p} shoulders turned and one ear visible, {p} hair drawn forward over the near shoulder so its full length falls in front of the body and its ends are visible",
+  "_CASTING_FURNITURE_OPENER": "The image uses a ",
+  "_CASTING_LIGHT_AND_TREATMENT": "Lighting is soft daylight arriving from forty-five degrees to one side, laying a warm band across the near cheekbone and falling off into the far side of the jaw. The setting is a plain seamless backdrop. The final treatment uses an unretouched reportage finish and honest colour, nothing corrected",
+  "_CASTING_SETUPS": [
+   [
+    "lace-curtain",
+    "Lighting is late morning sun filtered through a lace curtain, laying a broken pattern of light across her and the wall. The setting is pale plaster with the curtain edge in frame",
+    "broken patterned light, domestic and close"
+   ],
+   [
+    "sheer-afternoon",
+    "Lighting is warm afternoon sun through sheer curtains, soft-edged and falling away toward the far side of her face. The setting is a room with a linen bedspread out of focus behind her",
+    "warm and soft, late in the day"
+   ],
+   [
+    "venetian-slats",
+    "Lighting is daylight through half-closed blinds, drawing hard bars of light and shadow across her and the wall. The setting is a bare room where the slat shadows continue past her",
+    "hard graphic bars of light and shadow"
+   ],
+   [
+    "high-window",
+    "Lighting is daylight falling from a high window above and to one side, shaping the brow and the bridge of the nose. The setting is a tall room with patterned wallpaper some way behind her",
+    "light from above, tall and quiet"
+   ],
+   [
+    "north-tall-window",
+    "Lighting is soft north daylight through a tall window close on one side, wrapping from the temple down to the jaw. The setting is bare plaster with the window frame just in shot",
+    "even, cool and unhurried"
+   ],
+   [
+    "kitchen-counter",
+    "Lighting is morning sun through a window behind her shoulder, rimming the jaw and the top of the arm. The setting is a pale wood counter falling out of focus behind her",
+    "morning, backlit, caught unguarded"
+   ],
+   [
+    "dappled-leaves",
+    "Lighting is sun coming through leaves outside the window, dappling her face and the wall in soft moving patches. The setting is a room with the greenery beyond the glass unfocused",
+    "moving light through foliage"
+   ],
+   [
+    "doorway-spill",
+    "Lighting is daylight spilling through an open doorway from a brighter room beyond, lighting one side of her and leaving the other in shade. The setting is a papered wall with the lit doorway behind her",
+    "lit from the next room, close and warm"
+   ]
+  ],
+  "_CASTING_TREATMENT": "The final treatment uses an unretouched reportage finish and honest colour, nothing corrected",
+  "CASTING_GARMENT_MODELS": "a plain white cotton crew-neck t-shirt with a matte finish and a visible shoulder seam",
+  "_EXPRESSION_WITH_FACE_ACCESSORY": "Her expression is a half-smile lifted on one side only, her lips parted just enough to show the upper teeth, the warmth held in her eyes rather than her mouth",
+  "_EXPRESSION_PLAIN": "Her expression is a half-smile lifted on one side only, her mouth otherwise closed and easy, the warmth held in her eyes rather than her mouth",
+  "FACE_ACCESSORY_CANONICAL": "fine tooth-coloured ceramic brackets on her teeth",
+  "FACE_ACCESSORY_FALLBACKS": [
+   "pastel pink brackets on her teeth",
+   "light orthodontic braces with a thin frame and one small blue square set on each tooth"
+  ],
+  "EYEWEAR_CANONICAL": "glasses",
+  "EYEWEAR_SUN_CANONICAL": "sunglasses",
+  "SCHEME_COLOURS": [
+   "iridescent",
+   "multicolor",
+   "metallic",
+   "multicolour",
+   "neon",
+   "monochrome"
+  ],
+  "PATTERN_PROSE": {
+   "Solid": "",
+   "Floral": "in a floral print",
+   "Ditsy floral": "in a small ditsy floral print",
+   "Plaid": "in a plaid check",
+   "Stripe": "in stripes",
+   "Gingham": "in a gingham check",
+   "Polka dot": "in polka dots",
+   "Houndstooth": "in houndstooth",
+   "Animal": "in an animal print",
+   "Paisley": "in a paisley print",
+   "Tie-dye": "in a tie-dye wash",
+   "Colour-block": "in colour-blocked panels"
+  },
+  "SOLO_SUBJECT_NEGATIVES": [
+   "extra person",
+   "duplicate person",
+   "twin",
+   "two women",
+   "second figure",
+   "mirror image",
+   "split frame",
+   "diptych"
+  ],
+  "_MOUTH_BLIND_VIEWPOINTS": {
+   "tuple": [
+    "rear",
+    "from behind",
+    "crop-back"
+   ]
+  },
+  "_MOUTH_ILLEGIBLE_SCALES": {
+   "tuple": [
+    "environmental wide",
+    "wide shot",
+    "full-length",
+    "full length",
+    "head-to-toe",
+    "head to toe",
+    "crown to",
+    "three-quarter",
+    "three quarter",
+    "mid-thigh up",
+    "mid thigh up",
+    "hips-to",
+    "hips to",
+    "hands-and-fabric",
+    "hands and fabric",
+    "feet-and-residual",
+    "feet and residual",
+    "back detail",
+    "nape",
+    "crop-front"
+   ]
+  },
+  "_HAND_ROLE_RES": {
+   "tuple": [
+    {
+     "tuple": [
+      "thumb at the mouth",
+      {
+       "re": "\\bthumb\\b[^.,]{0,40}\\b(lips|mouth|teeth|tongue)\\b|\\b(lips|mouth)\\b[^.,]{0,30}\\bthumb\\b",
+       "flags": [
+        "I"
+       ]
+      }
+     ]
+    },
+    {
+     "tuple": [
+      "a hand between the legs",
+      {
+       "re": "\\b(hand|fingers?)\\b[^.,]{0,60}\\b(between her (?:legs|thighs)|beneath the[^.,]{0,30}(?:brief|lace|knicker))",
+       "flags": [
+        "I"
+       ]
+      }
+     ]
+    },
+    {
+     "tuple": [
+      "leaning on a hand or arm",
+      {
+       "re": "\\b(leans?|leaning|propped|braced|resting)\\b[^.,]{0,30}\\b(on|against)\\b[^.,]{0,25}\\b(hand|arm|forearm|elbow)\\b",
+       "flags": [
+        "I"
+       ]
+      }
+     ]
+    },
+    {
+     "tuple": [
+      "weight on a planted arm",
+      {
+       "re": "\\bweight\\b[^.,]{0,30}\\b(planted|supporting|braced)\\b[^.,]{0,15}\\b(arm|hand|forearm)\\b|\\b(planted|supporting)\\b[^.,]{0,10}\\b(arm|forearm)\\b[^.,]{0,25}\\bweight\\b",
+       "flags": [
+        "I"
+       ]
+      }
+     ]
+    },
+    {
+     "tuple": [
+      "a hand in the hair or at the head",
+      {
+       "re": "\\b(hand|fingers?)\\b[^.,]{0,40}\\b(in her hair|through her hair|at her temple|behind her head|at her nape)\\b",
+       "flags": [
+        "I"
+       ]
+      }
+     ]
+    },
+    {
+     "tuple": [
+      "a hand holding a garment",
+      {
+       "re": "\\b(hand|fingers?|thumb)\\b[^.,]{0,40}\\b(hook\\w*|holding|pulling|tugging|easing)\\b[^.,]{0,30}\\b(strap|waistband|hem|brief|top|slip)\\b",
+       "flags": [
+        "I"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "_CHEST_RE": {
+   "re": "\\b(bust|chest|d[- ]?cup|[a-e][- ]?cup)\\b",
+   "flags": [
+    "IGNORECASE"
+   ]
+  },
+  "_BELOW_CHEST_RE": {
+   "re": "\\b(skirts?|shorts|trousers?|jeans|leggings|joggers|waistbands?|garters?|belts?|briefs?|hips?|thighs?|inseam)\\b",
+   "flags": [
+    "IGNORECASE"
+   ]
+  },
+  "_HAIR_LANDMARK": "(?:waist|hips?|tailbone|mid[-\\s]?back|middle of (?:the|her|his) back)",
+  "_HAIR_CHAIN_STOP_RE": {
+   "re": "\\b(gown|dress(?:es)?|skirts?|shirts?|t-shirts?|tee|top|blouse|knit|sweater|jumper|coat|jacket|trousers?|jeans|shorts|bra|briefs|strap|fabric|cloth|cotton|silk|satin|denim|lace|leather|roll-neck|neckline|collar|sleeves?|hems?|garment|worn over)\\b",
+   "flags": [
+    "IGNORECASE"
+   ]
+  },
+  "_BELOW_SHOULDER_LENGTH_RE": {
+   "re": "waist|hips?|mid[-\\s]?back|tailbone",
+   "flags": [
+    "IGNORECASE"
+   ]
+  },
+  "_CROP_ZONES": {
+   "tuple": [
+    {
+     "tuple": [
+      0,
+      "hair",
+      "\\bhair\\b|\\bponytail\\b|\\bbraids?\\b|\\bfringe\\b|\\bbangs\\b|\\bcornrows?\\b"
+     ]
+    },
+    {
+     "tuple": [
+      1,
+      "face",
+      "\\b(face|jaw|jawline|chin|mouth|lips?|teeth|eyes?|brows?|eyebrows?|nose|cheekbones?|gaze|sunglasses|eyeglasses|spectacles|earrings?)\\b"
+     ]
+    },
+    {
+     "tuple": [
+      2,
+      "neck",
+      "\\b(neck|nape|throat|collarbones?|necklaces?|chokers?|pendants?)\\b"
+     ]
+    },
+    {
+     "tuple": [
+      3,
+      "bust",
+      "\\b(bust|sternum|ribs?|shoulder blades?)\\b"
+     ]
+    },
+    {
+     "tuple": [
+      4,
+      "belly",
+      "\\b(navel|belly|stomach|abdomen|midriff)\\b"
+     ]
+    },
+    {
+     "tuple": [
+      5,
+      "waist",
+      "\\b(waist|lumbar)\\b"
+     ]
+    },
+    {
+     "tuple": [
+      6,
+      "hips",
+      "\\b(hips?|flanks?)\\b"
+     ]
+    },
+    {
+     "tuple": [
+      7,
+      "thigh",
+      "\\bthighs?\\b"
+     ]
+    },
+    {
+     "tuple": [
+      8,
+      "legs",
+      "\\b(calf|calves|shins?|knees?)\\b"
+     ]
+    },
+    {
+     "tuple": [
+      9,
+      "feet",
+      "\\b(barefoot|feet|foot|toes?|ankles?|boots?|sandals?|sneakers?|trainers?|stilettos?|pumps?|loafers?|heels|socks?|stockings?)\\b"
+     ]
+    }
+   ]
+  },
+  "_GARMENT_NOUNS": "uniform|blazer|jacket|coat|cardigan|hoodie|sweater|jumper|knit|shirts?|blouse|tee|t-shirts?|top|camisole|slip|dress|gown|skirts?|trousers?|jeans|shorts|leggings|joggers|briefs|bra|bodysuit|stockings|tights|hosiery|socks|heels|boots|shoes|sneakers|slingbacks|sandals|belt|choker|scarf|tie",
+  "PROMPT_LAW_VERSION": "2026-08-03.subject-once+scale+hair-visible+hardware-restored+per-piece-colour+fixed-subject-everywhere+axis-split+feet-are-axes-not-prose+coiled-hair-is-not-falling+bound-before-length+outfit-reads-the-soul+no-scars-on-a-casting+rpg-writes-pictures+length-names-a-path+one-grooming-answer-per-woman+writer-knows-about-groom+groom-names-the-anatomy+rpg-cards-print-no-age+location-authored-is-not-the-writers-to-rename+a-chest-up-portrait-may-look-at-the-lens+the-outfit-layer-is-a-wardrobe-not-a-placement+no-scars-from-the-prompt-writer-either+three-prompts-now-receive-the-inputs-they-name+the-rpg-rung-ceiling-actually-compiles-now+the-plate-writer-stops-being-told-it-has-a-hands-slot+a-slot-edit-moves-the-badge+the-rulebook-sets-the-register+the-portrait-drops-the-tell-and-the-register-arrives-once+the-shot-planner-reads-the-rulebook+the-register-travels-with-the-beat+the-rung-sequence-is-handed-over-not-derived+the-arc-is-designed-and-the-rung-is-declared+the-prompts-stop-telling-the-model-their-own-history+the-gaze-gets-a-destination+a-close-frame-gets-depth-not-an-inventory+the-possessive-comes-from-the-subject-noun+a-rulebook-names-what-its-camera-can-do+the-frame-shape-is-the-rulebooks-and-the-name-is-hers+the-body-column-stops-reaching-a-prompt+settings-split-bodies-and-laws-live-in-the-pack+the-dial-carries-a-register-and-a-cry-must-be-earned+the-mouth-is-a-ladder-and-the-tongue-has-one-wording+the-teeth-are-the-lever-not-the-tongue+the-deck-grows-two-cloth-cards-and-four-hands-that-work+round-six-one-move-from-behind-and-no-dense-freckles+the-arc-gives-each-step-one-move+a-close-crop-keeps-the-window+a-set-frame-is-a-deed-and-the-brief-arms-the-hero+the-arc-brief-keeps-the-sword-and-a-cup-is-no-weapon+the-rpg-portrait-wears-a-library-look+the-hero-is-placed-and-the-camera-is-dealt",
+  "_CROP_PARTS": {
+   "tuple": [
+    {
+     "tuple": [
+      {
+       "re": "\\b(crop-front)\\b",
+       "flags": [
+        "I"
+       ]
+      },
+      {
+       "tuple": []
+      }
+     ]
+    },
+    {
+     "tuple": [
+      {
+       "re": "\\b(crop-back|rear cleft)\\b",
+       "flags": [
+        "I"
+       ]
+      },
+      {
+       "tuple": []
+      }
+     ]
+    },
+    {
+     "tuple": [
+      {
+       "re": "\\bbust\\b|\\bcrop-bust\\b",
+       "flags": [
+        "I"
+       ]
+      },
+      {
+       "tuple": []
+      }
+     ]
+    }
+   ]
+  },
+  "_REAR": {
+   "re": "\\b(rear|from behind)\\b",
+   "flags": [
+    "I"
+   ]
+  },
+  "_PELVIS": {
+   "tuple": []
+  },
+  "_EXTENDED_FRAMING": {
+   "re": "\\b((?!))\\b",
+   "flags": [
+    "IGNORECASE"
+   ]
+  },
+  "_SKIN_NEAR": {
+   "re": "\\b(skin|thigh|thighs|hip|hips|belly|shoulder|collarbone|back|spine|arm|arms|leg|legs|calf|forearm|neck|throat|chest|flank|nape|waist|cheek|lip|lips|sternum|ribs|ribcage)\\b",
+   "flags": [
+    "IGNORECASE"
+   ]
+  },
+  "_PELVIS_PARTS": {
+   "rear": "",
+   "front": ""
+  },
+  "_BARE_ONLY_PARTS": []
+ }
+}

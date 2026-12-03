@@ -1,0 +1,165 @@
+from __future__ import annotations
+import json
+import pathlib
+import re
+FILE_NAME = 'decks/_brief_lines.json'
+SCHEMA_VERSION = 1
+MAX_TEXT = 240
+MAX_NOTE = 500
+MAX_LINES = 500
+MAX_BYTES = 1024 * 1024
+STATUSES = ('candidate', 'shipped')
+SHIPPED = 'shipped'
+INTENSITY = 'intensity'
+_ID_RE = re.compile('^[a-z0-9_]{1,40}$')
+_NAME_RE = re.compile('^[a-z][a-z0-9_]{0,31}$')
+_ATTRIBUTE_SOURCE_RE = re.compile('^card\\.attributes\\.([a-z][a-z0-9_]{0,63})$')
+OUTFIT_TYPE_SOURCE = 'outfit.otype'
+_FILE_KEYS = frozenset({'schema_version', 'axes', 'lines'})
+_AXIS_KEYS = frozenset({'source', 'groups'})
+_LINE_KEYS = frozenset({'id', 'text', 'status', 'fits', 'note'})
+
+class Refused(ValueError):
+    pass
+
+def _values_of(source: object, pack: dict) -> list[str]:
+    if source == OUTFIT_TYPE_SOURCE:
+        return [str(v) for v in pack['form'].get('outfit_types') or []]
+    match = _ATTRIBUTE_SOURCE_RE.match(source) if isinstance(source, str) else None
+    if not match:
+        raise Refused(f"source {source!r} is neither {OUTFIT_TYPE_SOURCE!r} nor 'card.attributes.<key>'")
+    declared = ((pack.get('attributes') or {}).get('card') or {}).get(match.group(1))
+    values = declared.get('enum') if isinstance(declared, dict) else None
+    if not values:
+        raise Refused(f'source {source!r} names a card attribute this setting declares with no list of values')
+    return [str(v) for v in values]
+
+def _check_axes(axes: object, pack: dict) -> dict:
+    if not isinstance(axes, dict):
+        raise Refused('`axes` must be an object')
+    for name, axis in axes.items():
+        if name == INTENSITY or not _NAME_RE.match(str(name)):
+            raise Refused(f'axis {name!r} needs a short lowercase name other than {INTENSITY!r}')
+        if not isinstance(axis, dict) or set(axis) != _AXIS_KEYS:
+            raise Refused(f'axis {name!r} holds exactly `source` and `groups`')
+        groups = axis['groups']
+        if not isinstance(groups, dict) or not groups:
+            raise Refused(f'axis {name!r} needs at least one group')
+        placed: list[str] = []
+        for group, members in groups.items():
+            if not _NAME_RE.match(str(group)):
+                raise Refused(f'axis {name!r}: group {group!r} needs a short lowercase name')
+            if not isinstance(members, list) or not members:
+                raise Refused(f'axis {name!r}: group {group!r} needs a list of values')
+            placed += [str(m) for m in members]
+        values = _values_of(axis['source'], pack)
+        missing = sorted(set(values) - set(placed))
+        unknown = sorted(set(placed) - set(values))
+        twice = sorted({m for m in placed if placed.count(m) > 1})
+        if missing or unknown or twice:
+            raise Refused(f"axis {name!r}: every value of {axis['source']} belongs to one group. Unplaced {missing}, unknown {unknown}, placed twice {twice}")
+    return axes
+
+def _rungs(pack: dict) -> list[int]:
+    return [int(rung['level']) for rung in pack['ladder']['rungs']]
+
+def _check_line(line: object, axes: dict, rungs: list[int]) -> None:
+    if not isinstance(line, dict):
+        raise Refused(f'a line must be an object, found {line!r}')
+    where = f"line {line.get('id')!r}"
+    if not _ID_RE.match(str(line.get('id'))):
+        raise Refused(f'{where}: an id is lowercase letters, digits and underscores')
+    unknown = sorted(set(line) - _LINE_KEYS)
+    if unknown:
+        raise Refused(f'{where} carries unknown key(s) {unknown}')
+    text = line.get('text')
+    if not isinstance(text, str) or not text or text != text.strip() or (len(text) > MAX_TEXT) or ('\n' in text):
+        raise Refused(f'{where}: `text` is one trimmed line of at most {MAX_TEXT} characters')
+    if line.get('status') not in STATUSES:
+        raise Refused(f'{where}: `status` is one of {list(STATUSES)}')
+    note = line.get('note', '')
+    if not isinstance(note, str) or len(note) > MAX_NOTE:
+        raise Refused(f'{where}: `note` is text of at most {MAX_NOTE} characters')
+    fits = line.get('fits')
+    if not isinstance(fits, dict):
+        raise Refused(f'{where}: `fits` must be an object')
+    levels = fits.get(INTENSITY)
+    if not isinstance(levels, list) or not levels or (not set(levels) <= set(rungs)):
+        raise Refused(f'{where}: `fits.intensity` lists the rungs it holds, from {rungs}')
+    for axis, groups in fits.items():
+        if axis == INTENSITY:
+            continue
+        if axis not in axes:
+            raise Refused(f'{where}: `fits.{axis}` names no axis of this file')
+        known = axes[axis]['groups']
+        if not isinstance(groups, list) or not groups or (not set(groups) <= set(known)):
+            raise Refused(f'{where}: `fits.{axis}` lists groups from {sorted(known)}. Leave the axis out when the line fits all of them')
+
+def parse(doc: object, pack: dict) -> dict:
+    if not isinstance(doc, dict) or set(doc) != _FILE_KEYS:
+        raise Refused(f'the file holds exactly {sorted(_FILE_KEYS)}')
+    if doc['schema_version'] != SCHEMA_VERSION:
+        raise Refused(f'schema_version must be {SCHEMA_VERSION}')
+    axes = _check_axes(doc['axes'], pack)
+    lines = doc['lines']
+    if not isinstance(lines, list) or len(lines) > MAX_LINES:
+        raise Refused(f'`lines` is a list of at most {MAX_LINES}')
+    rungs = _rungs(pack)
+    for line in lines:
+        _check_line(line, axes, rungs)
+    for key in ('id', 'text'):
+        seen = [line[key] for line in lines]
+        twice = sorted({value for value in seen if seen.count(value) > 1})
+        if twice:
+            raise Refused(f'two lines share the {key} {twice[0]!r}')
+    shipped = [line for line in lines if line['status'] == SHIPPED]
+    if shipped:
+        bare = [r for r in rungs if not any((r in line['fits'][INTENSITY] for line in shipped))]
+        if bare:
+            raise Refused(f'no shipped line holds intensity {bare}, so the dice could come up empty there')
+    return doc
+
+def read(directory: pathlib.Path, pack: dict) -> dict | None:
+    path = pathlib.Path(directory) / FILE_NAME
+    try:
+        raw = path.read_bytes()
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        raise Refused(f'{path} could not be read: {exc}') from exc
+    if len(raw) > MAX_BYTES:
+        raise Refused(f'{path} is larger than {MAX_BYTES} bytes')
+    try:
+        doc = json.loads(raw)
+    except ValueError as exc:
+        raise Refused(f'{path} is not valid JSON: {exc}') from exc
+    return parse(doc, pack)
+
+def served(doc: dict | None) -> dict | None:
+    if doc is None:
+        return None
+    lines = [{'id': line['id'], 'text': line['text'], 'fits': line['fits']} for line in doc['lines'] if line['status'] == SHIPPED]
+    if not lines:
+        return None
+    axes = [{'key': key, 'source': axis['source'], 'groups': axis['groups']} for key, axis in doc['axes'].items()]
+    return {'axes': axes, 'lines': lines}
+
+def line_faults(doc: dict) -> list[str]:
+    from .services import prompt_rules
+    faults: list[str] = []
+    for line in doc['lines']:
+        banned = prompt_rules.BANNED_TERMS_RE.search(line['text'])
+        if banned:
+            faults.append(f"{line['id']}: holds the banned term {banned.group(0)!r}")
+        for negation in prompt_rules.find_negations(line['text']):
+            faults.append(f"{line['id']}: holds the negation {negation!r}. A renderer draws what is named, so name what is there")
+    return faults
+
+def coverage(doc: dict, pack: dict, *, statuses: tuple[str, ...]=(SHIPPED,)) -> list[dict]:
+    lines = [line for line in doc['lines'] if line['status'] in statuses]
+    cells: list[dict] = [{'intensity': rung} for rung in _rungs(pack)]
+    for key, axis in doc['axes'].items():
+        cells = [{**cell, key: group} for cell in cells for group in axis['groups']]
+    for cell in cells:
+        cell['lines'] = sum((all((k == 'lines' or (k == INTENSITY and v in line['fits'][INTENSITY]) or (k != INTENSITY and v in line['fits'].get(k, [v])) for k, v in cell.items())) for line in lines))
+    return cells

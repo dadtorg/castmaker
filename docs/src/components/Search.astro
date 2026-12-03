@@ -1,0 +1,22 @@
+<button class="docs-search-open" type="button" aria-label="Search documentation" aria-haspopup="dialog"><span class="search-wide">Search documentation</span><span class="search-short">Search</span> <kbd>/</kbd></button>
+<dialog id="docs-search" aria-label="Search documentation">
+  <form method="dialog"><button aria-label="Close search" class="docs-search-close">Close</button></form>
+  <label for="docs-query">Search the user guide and technical documentation</label>
+  <input id="docs-query" type="search" placeholder="Try backups, characters or installation" autocomplete="off" />
+  <p id="docs-search-status" role="status">Enter words to search the documentation on this computer.</p>
+  <ol id="docs-results"></ol>
+</dialog>
+<style>
+  .docs-search-open{border:1px solid var(--sl-color-gray-5);border-radius:.5rem;background:var(--sl-color-bg);color:var(--sl-color-text);padding:.6rem 1rem;cursor:pointer;text-align:left}
+  kbd{margin-left:2rem;color:var(--sl-color-gray-3)}
+  .search-short{display:none}
+  @media(max-width:50rem){.search-wide,kbd{display:none}.search-short{display:inline}.docs-search-open{padding:.5rem .8rem}}
+  dialog{width:min(46rem,90vw);max-height:80vh;border:1px solid var(--sl-color-gray-5);border-radius:.8rem;padding:1.5rem;background:var(--sl-color-bg);color:var(--sl-color-text)}
+  dialog::backdrop{background:rgb(0 0 0/.65)}
+  form{text-align:right}.docs-search-close{background:none;border:0;color:var(--sl-color-text-accent);cursor:pointer}
+  label{display:block;font-weight:600;margin-bottom:.7rem}
+  input{box-sizing:border-box;width:100%;font:inherit;padding:.75rem;border:1px solid var(--sl-color-gray-4);border-radius:.4rem;background:var(--sl-color-bg);color:var(--sl-color-text)}
+  #docs-search-status{font-size:.9rem;color:var(--sl-color-gray-2)}
+  ol{list-style:none;padding:0}ol :global(li){padding:.8rem 0;border-top:1px solid var(--sl-color-gray-5)}
+  ol :global(a){font-weight:600;color:var(--sl-color-text-accent)}ol :global(p){margin:.3rem 0;font-size:.9rem;line-height:1.5}
+</style>

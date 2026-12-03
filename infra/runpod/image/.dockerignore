@@ -1,0 +1,9 @@
+*
+!Dockerfile
+!start.sh
+!podagent.py
+!model_install.py
+!extra_model_paths.yaml
+!castden-lease
+!seeds/
+!seeds/*

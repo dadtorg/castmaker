@@ -1,0 +1,37 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+gates:
+
+
+
+  - id: minimum_age
+    floor: 21
+
+
+
+
+  - id: cast_isolation
+
+
+
+
+
+  - id: apparent_age_only

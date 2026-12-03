@@ -1,0 +1,124 @@
+{
+  "_why": "Every recipe here exists to make one loader behaviour observable. Nothing in this file is a product recipe and nothing in it should be copied into the shipped bank \u2014 the ids are deliberately unlovely so a leak into production reads as obviously wrong. Owned by the tests/fixtures/ maintainer; request changes rather than editing.",
+  "recipes": [
+    {
+      "id": "fixture-no-slots",
+      "label": "Fixture \u00b7 every adapter named outright",
+      "engine": "ksampler",
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler": "euler",
+      "scheduler": "simple",
+      "loras": [
+        [
+          "alpha.safetensors",
+          0.6
+        ],
+        [
+          "beta.safetensors",
+          0.7
+        ]
+      ],
+      "_asserts": "The baseline. A bank with no slot references loads and builds exactly as it reads, so any difference the other fixtures show is attributable to slots rather than to the loader.",
+      "base": "fixture-checkpoint.safetensors"
+    },
+    {
+      "id": "fixture-slot-unfilled",
+      "label": "Fixture \u00b7 a slot no pack fills",
+      "engine": "ksampler",
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler": "euler",
+      "scheduler": "simple",
+      "loras": [
+        [
+          "@subject",
+          0.6
+        ],
+        [
+          "alpha.safetensors",
+          0.7
+        ],
+        [
+          "@style",
+          0.8
+        ]
+      ],
+      "_asserts": "The designed default state of a fresh clone, and the one most likely to be got wrong. Both slots drop at graph-build time, the build SUCCEEDS with one adapter, and each dropped slot is reported by name in plain words. An error here would fail every first run of the product.",
+      "base": "fixture-checkpoint.safetensors"
+    },
+    {
+      "id": "fixture-slot-filled",
+      "label": "Fixture \u00b7 the same recipe, both slots supplied",
+      "engine": "ksampler",
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler": "euler",
+      "scheduler": "simple",
+      "loras": [
+        [
+          "@subject",
+          0.6
+        ],
+        [
+          "alpha.safetensors",
+          0.7
+        ],
+        [
+          "@style",
+          0.8
+        ]
+      ],
+      "_asserts": "Identical to fixture-slot-unfilled on purpose. Filled from fixtures/packs/fills-both.json, its emitted graph must equal fixture-inline-equivalent's node for node \u2014 which is what proves a slot is a way of writing a stack rather than a different stack.",
+      "base": "fixture-checkpoint.safetensors"
+    },
+    {
+      "id": "fixture-inline-equivalent",
+      "label": "Fixture \u00b7 the filled stack, written out longhand",
+      "engine": "ksampler",
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler": "euler",
+      "scheduler": "simple",
+      "loras": [
+        [
+          "subject-model.safetensors",
+          0.6
+        ],
+        [
+          "alpha.safetensors",
+          0.7
+        ],
+        [
+          "style-model.safetensors",
+          0.8
+        ]
+      ],
+      "_asserts": "The equality target for fixture-slot-filled. Kept as its own recipe rather than built in the test, so the expected stack is data a human can read rather than a construction the test and the code could get wrong together.",
+      "base": "fixture-checkpoint.safetensors"
+    },
+    {
+      "id": "fixture-order-matters",
+      "label": "Fixture \u00b7 two adapters whose order changes the render",
+      "engine": "ksampler",
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler": "euler",
+      "scheduler": "simple",
+      "loras": [
+        [
+          "@first",
+          0.5
+        ],
+        [
+          "@second",
+          0.5
+        ]
+      ],
+      "_asserts": "A pack fills slots IN PLACE and can never reorder them. Filled from a pack that lists @second before @first, the emitted stack must still be first-then-second: the recipe owns the order, the pack owns only the filenames. Equal weights so a reordering cannot hide behind a weight difference. Filled from fixtures/packs/reversed-order.json, which lists `second` before `first` in its own slots block.",
+      "base": "fixture-checkpoint.safetensors"
+    }
+  ],
+  "_kind_note": "`kind` is stated outright rather than left to be inferred from the fields. Inference works here and is not a guarantee: a fixture that leans on it starts failing the day the field set changes, and fails by going quiet.",
+  "kind": "recipe_pack"
+}

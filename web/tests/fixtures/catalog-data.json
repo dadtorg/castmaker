@@ -1,0 +1,1822 @@
+{
+  "meta": {
+    "locale": "en",
+    "dir": "ltr",
+    "locales": [
+      {
+        "code": "en",
+        "name": "English",
+        "dir": "ltr"
+      },
+      {
+        "code": "ar",
+        "name": "العربية",
+        "dir": "rtl"
+      },
+      {
+        "code": "de",
+        "name": "Deutsch",
+        "dir": "ltr"
+      },
+      {
+        "code": "es",
+        "name": "Español",
+        "dir": "ltr"
+      },
+      {
+        "code": "fr",
+        "name": "Français",
+        "dir": "ltr"
+      },
+      {
+        "code": "hi",
+        "name": "हिन्दी",
+        "dir": "ltr"
+      },
+      {
+        "code": "ja",
+        "name": "日本語",
+        "dir": "ltr"
+      },
+      {
+        "code": "pt",
+        "name": "Português",
+        "dir": "ltr"
+      },
+      {
+        "code": "ru",
+        "name": "Русский",
+        "dir": "ltr"
+      },
+      {
+        "code": "zh-Hans",
+        "name": "简体中文",
+        "dir": "ltr"
+      }
+    ],
+    "categories": {
+      "rpg": {
+        "subject_class": "person",
+        "prints_age": false,
+        "age_label": "AGE",
+        "gender_nouns": {
+          "Female": "woman",
+          "Male": "man",
+          "Neutral": "person",
+          "Creature": "creature"
+        },
+        "label": "RPG",
+        "look_label": "RACE",
+        "noun": "Hero",
+        "noun_plural": "Heroes",
+        "outfit_noun": "armor",
+        "page_label": "HEROES",
+        "scene_word": "scene",
+        "subject_noun": "hero",
+        "subject_noun_plural": "heroes",
+        "wall_title": "The Roster",
+        "wardrobe_label": "ARMORY",
+        "aspect_ratios": [
+          "16:9",
+          "9:16"
+        ],
+        "casting_garment": "a riveted maille collar over a quilted gambeson, a worn leather gorget strap crossing one shoulder",
+        "default_aspect_ratio": "16:9",
+        "default_rulebook": "A cinematic key frame. Photographic light and real materials, the camera placed as a camera would be.",
+        "default_style": "Cinematic realism",
+        "has_benchmarks": false,
+        "has_local_draft": false,
+        "orientation": "landscape",
+        "styles": [
+          "Cinematic realism",
+          "Painterly",
+          "Gritty"
+        ],
+        "recipes": [
+          "rpg-v7"
+        ],
+        "default_recipe_by_kind": {
+          "portrait": "rpg-v7",
+          "outfit": "rpg-v7",
+          "scene": "rpg-v7"
+        },
+        "casting_setups": [
+          [
+            "torch-hall",
+            "Lighting is guttering torchlight from one side in a stone hall, throwing warm unsteady light across the face and a deep shadow on the far wall. The setting is dressed stone with the torch bracket just out of frame",
+            "warm unsteady torchlight, stone and shadow"
+          ],
+          [
+            "forge-glow",
+            "Lighting is the orange mouth of a forge low and to one side, lighting the jaw and throat from below with the room falling to darkness behind. The setting is a soot-dark smithy with the coals out of focus",
+            "low forge light, hot and directional"
+          ],
+          [
+            "campfire-night",
+            "Lighting is a low campfire close in front, warm on the cheekbones and brow with cold night blue behind. The setting is open ground at night, the fire out of frame",
+            "warm fire in front, cold night behind"
+          ],
+          [
+            "clerestory",
+            "Lighting is cold daylight falling from a high stone window above and to one side, shaping the brow and the bridge of the nose. The setting is a tall vaulted chamber with worn stone some way behind",
+            "high cold daylight, tall and quiet"
+          ],
+          [
+            "war-tent",
+            "Lighting is a hooded lantern hung close on one side inside a canvas tent, wrapping from the temple down to the jaw with the canvas glowing dimly behind. The setting is a war tent with a map table out of focus",
+            "close lantern, canvas and confinement"
+          ],
+          [
+            "snow-overcast",
+            "Lighting is flat overcast daylight on open snow, even on every plane of the face with cold bounce filling under the chin. The setting is a snowfield with the horizon lost in white",
+            "flat cold daylight, no shadow to hide in"
+          ],
+          [
+            "cave-mouth",
+            "Lighting is daylight from a cave entrance behind and to one side, rimming the jaw and the shoulder while the face stays in cool shade. The setting is wet rock with the opening blown out behind",
+            "backlit at the entrance, rim and shade"
+          ],
+          [
+            "moonlit-battlement",
+            "Lighting is cold moonlight from above with one distant warm brazier behind, silvering the brow and edging the shoulder in orange. The setting is a stone battlement with the night sky beyond",
+            "cold moon above, one warm edge behind"
+          ]
+        ],
+        "presentation_register": "PRESENTATION — THIS IS A CHARACTER, NOT A FIGURE STUDY.\nThe frame is about who this hero IS: what they carry, what they have survived,\nwhat they are about to do. Wardrobe and armour are equipment worn for a world\nthat is cold, violent and practical — armour protects the body it covers,\ncloth is cut to move and to keep the weather out, straps and buckles sit where\nthey would actually bear load. Describe them as MATERIAL and as FUNCTION: the\nweave, the rivet, the wear where a strap rides, the plate that has taken a hit.\nSpend the frame's attention on the face, the hands, the silhouette and the\nlight — those are what make a character readable. A hero whose armour is\ndescribed by how much skin it leaves is a costume, not a character, and it\nrenders as one.",
+        "casting_treatment": "The final treatment renders as a painted cinematic keyframe with deep, controlled colour, the face and skin given real weight and real light rather than flattened into illustration, and carries a few visible brush strokes of a single saturated colour laid across the image where the light already falls, so the frame reads as painted fantasy key art rather than a photograph of a person",
+        "accent_color_directive": "Pick exactly one of this hero's worn or held details — a clasp, a gem, a banner, a rune, a blade's edge — and give it a single saturated accent colour of your choosing; keep the rest of the palette muted around it.",
+        "condition_lead": "Wardrobe — ",
+        "condition_lead_worn": "Wearing ",
+        "condition_grammar": "garment",
+        "rulebooks": [
+          {
+            "name": "Cinematic realism",
+            "text": "A cinematic key frame. Photographic light and real materials, the camera placed as a camera would be."
+          },
+          {
+            "name": "Painterly",
+            "text": "A painted key-art illustration. Visible brushwork with the stroke direction readable through the shadows, colour laid in flat planes that meet at hard edges, dramatic rim light, the surface reading as pigment sitting on a tooth."
+          },
+          {
+            "name": "Gritty",
+            "text": "A grimdark painted illustration. Muted palette, heavy shadow, weather and damage on every surface."
+          }
+        ],
+        "age_options": [
+          21,
+          24,
+          26,
+          30,
+          34,
+          40,
+          55,
+          70,
+          90,
+          120,
+          137,
+          180,
+          250,
+          400
+        ],
+        "axes": [
+          {
+            "key": "look",
+            "label": "RACE",
+            "options": [
+              "Human",
+              "Half-elf",
+              "High elf",
+              "Wood elf",
+              "Dark elf",
+              "Dwarf",
+              "Tiefling",
+              "Orc",
+              "Half-orc",
+              "Halfling",
+              "Dragonborn",
+              "Gnome",
+              "Aasimar",
+              "Genasi",
+              "Goliath",
+              "Beastfolk",
+              "Skaven",
+              "Undead",
+              "Demon",
+              "Construct"
+            ]
+          },
+          {
+            "key": "heritage",
+            "label": "MIXED WITH",
+            "optional": true,
+            "options": [
+              "Human",
+              "Elf",
+              "Orc",
+              "Dwarf",
+              "Fiend",
+              "Celestial",
+              "Dragon",
+              "Fey",
+              "Elemental"
+            ]
+          },
+          {
+            "key": "gender",
+            "label": "GENDER",
+            "optional": true,
+            "options": [
+              "Female",
+              "Male",
+              "Neutral",
+              "Creature"
+            ]
+          },
+          {
+            "key": "char_class",
+            "label": "CLASS",
+            "options": [
+              "Blade dancer",
+              "Warden",
+              "Sorceress",
+              "Ranger",
+              "Paladin",
+              "Rogue",
+              "Cleric",
+              "Barbarian",
+              "Bard",
+              "Warlock",
+              "Druid",
+              "Monk",
+              "Necromancer",
+              "Alchemist"
+            ]
+          },
+          {
+            "key": "hair_color",
+            "label": "HAIR COLOUR",
+            "options": [
+              "Jet black",
+              "Iron grey",
+              "Silver",
+              "White",
+              "Ash blonde",
+              "Copper red",
+              "Auburn",
+              "Dark brown",
+              "Moss green",
+              "Deep violet",
+              "Ember orange",
+              "Bone white"
+            ]
+          },
+          {
+            "groups": [
+              {
+                "label": "Short",
+                "options": [
+                  "Buzzed",
+                  "Cropped",
+                  "Ear-length"
+                ]
+              },
+              {
+                "label": "Mid",
+                "options": [
+                  "Chin-length",
+                  "Jaw-length",
+                  "Shoulder-length",
+                  "Collarbone"
+                ]
+              },
+              {
+                "label": "Long",
+                "options": [
+                  "Mid-back",
+                  "Waist-length",
+                  "Hip-length"
+                ]
+              }
+            ],
+            "key": "hair_length",
+            "label": "HAIR LENGTH",
+            "options": [
+              "Buzzed",
+              "Cropped",
+              "Ear-length",
+              "Chin-length",
+              "Jaw-length",
+              "Shoulder-length",
+              "Collarbone",
+              "Mid-back",
+              "Waist-length",
+              "Hip-length"
+            ]
+          },
+          {
+            "key": "build",
+            "label": "BUILD",
+            "options": [
+              "Lean, scarred",
+              "Broad, stone-slow",
+              "Slight, deliberate",
+              "Towering",
+              "Wiry",
+              "Battle-worn",
+              "Graceful",
+              "Massive"
+            ]
+          }
+        ],
+        "detail_fields": [
+          {
+            "key": "hair",
+            "label": "HAIR DETAIL",
+            "placeholder": "texture, ornament, styling notes"
+          }
+        ],
+        "outfit_axes": [
+          {
+            "key": "otype",
+            "label": "TYPE",
+            "options": [
+              "Plate",
+              "Half-plate",
+              "Chainmail",
+              "Scale mail",
+              "Brigandine",
+              "Hide armor",
+              "Leathers",
+              "Robes",
+              "Silks",
+              "Court dress",
+              "Cloak",
+              "Furs",
+              "Travel gear",
+              "Ritual vestments",
+              "Ceremonial armor",
+              "Rags",
+              "Scholar's dress"
+            ]
+          },
+          {
+            "key": "color",
+            "label": "COLOUR",
+            "options": [
+              "Blackened",
+              "Polished",
+              "Brass",
+              "Gold",
+              "Silver",
+              "Verdigris",
+              "Oxblood",
+              "Deep green",
+              "Midnight blue",
+              "Bone white",
+              "Ash grey",
+              "Umber",
+              "Crimson",
+              "Royal purple"
+            ]
+          },
+          {
+            "key": "material",
+            "label": "MATERIAL",
+            "options": [
+              "Steel",
+              "Blackened steel",
+              "Mithral",
+              "Iron",
+              "Bronze",
+              "Boiled leather",
+              "Studded leather",
+              "Hide",
+              "Fur",
+              "Wool",
+              "Linen",
+              "Silk",
+              "Velvet",
+              "Chainmail",
+              "Dragonscale",
+              "Bone",
+              "Carved wood",
+              "Woven reeds"
+            ]
+          },
+          {
+            "key": "neckwear",
+            "label": "NECK",
+            "options": [
+              "Bare",
+              "Gorget",
+              "Torc",
+              "Amulet",
+              "Holy symbol",
+              "Rune pendant",
+              "Fur mantle",
+              "Chain of office",
+              "Beaded cord",
+              "Leather cord",
+              "Hood"
+            ]
+          },
+          {
+            "key": "footwear",
+            "label": "BOOTS",
+            "options": [
+              "Barefoot",
+              "Sabatons",
+              "Riding boots",
+              "Travel boots",
+              "Soft leather boots",
+              "Fur-lined boots",
+              "Greaves and boots",
+              "Sandals",
+              "Wrapped feet",
+              "Knee-high boots"
+            ]
+          }
+        ],
+        "outfit_types": [
+          "Plate",
+          "Half-plate",
+          "Chainmail",
+          "Scale mail",
+          "Brigandine",
+          "Hide armor",
+          "Leathers",
+          "Robes",
+          "Silks",
+          "Court dress",
+          "Cloak",
+          "Furs",
+          "Travel gear",
+          "Ritual vestments",
+          "Ceremonial armor",
+          "Rags",
+          "Scholar's dress"
+        ],
+        "piece_colors": [
+          "Blackened steel",
+          "Polished steel",
+          "Bronze",
+          "Brass",
+          "Gold",
+          "Silver",
+          "Verdigris",
+          "Oxblood",
+          "Deep green",
+          "Midnight blue",
+          "Bone white",
+          "Ash grey",
+          "Umber",
+          "Crimson",
+          "Royal purple"
+        ],
+        "retired_axes": {},
+        "package_identity": {
+          "id": "rpg",
+          "version": "1.0.0",
+          "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+          "schema_version": 2,
+          "engine_contract": 1,
+          "taxonomy_version": "1.0.0"
+        },
+        "capabilities": {
+          "planning": true,
+          "images": true,
+          "motion": false,
+          "conditions": true,
+          "writer_kinds": [
+            "beat_remix",
+            "card_fields",
+            "card_person",
+            "card_prompt",
+            "card_styling",
+            "image_prompt",
+            "image_revise",
+            "location_description",
+            "outfit_fields",
+            "outfit_prompt",
+            "scene_beats",
+            "scene_direction",
+            "set_plan"
+          ],
+          "local_draft": false
+        },
+        "condition_required": true,
+        "attributes": {
+          "schema_version": 1,
+          "card": {},
+          "outfit": {},
+          "scene": {}
+        },
+        "authoring": {
+          "schema_version": 1,
+          "roster": {
+            "swatches": {
+              "Ash blonde": "#C9BB9A",
+              "Bleached white": "#F2EDE0",
+              "Dirty blonde": "#B39A6A",
+              "Golden blonde": "#D9AE55",
+              "Honey blonde": "#C99A44",
+              "Platinum blonde": "#E4DCC4",
+              "Strawberry blonde": "#C98E5E",
+              "Chestnut": "#7A4A2B",
+              "Chocolate brown": "#4A2E1E",
+              "Dark brown": "#3A2419",
+              "Espresso": "#2A1A12",
+              "Light brown": "#8A6039",
+              "Blue-black": "#12141F",
+              "Jet black": "#0C0B0C",
+              "Soft black": "#1C1A19",
+              "Auburn": "#7E3A22",
+              "Burgundy": "#5A1F28",
+              "Copper red": "#B4552A",
+              "Ginger": "#C96B33",
+              "Titian red": "#A64526",
+              "Platinum grey": "#BFBAB2",
+              "Salt and pepper": "#8E8B86",
+              "Silver": "#CFCBC4",
+              "White": "#EFEAE0",
+              "Iron grey": "#6E6A66",
+              "Dark roots, blonde lengths": "#9C7F52",
+              "Honey balayage": "#C29A5E",
+              "Ombré blonde": "#CBAE7C",
+              "Rose gold": "#C98B7A"
+            },
+            "swatch_words": [
+              [
+                "blonde|blond",
+                "#CDB183"
+              ],
+              [
+                "platinum|silver",
+                "#CFCBC4"
+              ],
+              [
+                "white|bleach",
+                "#EFEAE0"
+              ],
+              [
+                "grey|gray|iron|ash",
+                "#8E8B86"
+              ],
+              [
+                "black|raven|jet",
+                "#0F0E0F"
+              ],
+              [
+                "brown|chestnut|espresso|chocolate",
+                "#4A2E1E"
+              ],
+              [
+                "red|ginger|copper|auburn|titian|burgundy|rust",
+                "#A9482A"
+              ],
+              [
+                "gold|honey|amber",
+                "#C6994F"
+              ]
+            ],
+            "pinned": [
+              "gender"
+            ],
+            "clauses": {
+              "heritage": "mixed with {value}",
+              "build": "build {value}",
+              "bust": "bust {value}",
+              "char_class": "class {value}"
+            },
+            "hair_order": [
+              "hair_color",
+              "hair_length",
+              "hair_texture"
+            ],
+            "openers": {
+              "similar": "This one is the roster’s house look except for a single attribute, and that attribute is the whole reason to shoot the card.",
+              "unique": "This combination has never existed in this catalogue — it is an unused corner of it, chosen where the roster is emptiest.",
+              "opposite": "Nothing on this roster looks like this. Every choice below is one the catalogue has never made."
+            },
+            "closer": "Write the person around it: name them, give them a life, a job and a reason to be in front of a camera. Keep every physical detail above exactly as stated — it is the whole point of this card.",
+            "too_short": [
+              "Buzzed",
+              "Cropped",
+              "Ear-length"
+            ],
+            "needs_length": [
+              "High ponytail",
+              "Low ponytail",
+              "Side ponytail",
+              "Two high tails",
+              "Two low tails",
+              "Low bun",
+              "Top-knot",
+              "High rounded bun",
+              "Twisted and pinned",
+              "French twist",
+              "Claw-clipped",
+              "Braided",
+              "Two braids",
+              "Fishtail braid",
+              "Fine braids worn loose"
+            ],
+            "group_axis": "look",
+            "lead_axis": "look",
+            "secondary_axis": "heritage",
+            "excluded_axes": [
+              "gender"
+            ],
+            "hair_worn_axis": "hair_worn",
+            "hair_template": "Hair: {value}{worn}.",
+            "hair_worn_template": ", worn {value}",
+            "hook": "The one thing that sets this card apart from every other on the wall: {value}.",
+            "headline_age": "A {age}-year-old ",
+            "headline_prefix": "A ",
+            "headline_segments": [
+              {
+                "keys": [
+                  "look"
+                ]
+              },
+              {
+                "keys": [
+                  "heritage"
+                ],
+                "prefix": " mixed with "
+              },
+              {
+                "keys": [
+                  "build"
+                ],
+                "prefix": ", ",
+                "lower": true
+              },
+              {
+                "keys": [
+                  "bust"
+                ],
+                "prefix": ", ",
+                "suffix": " bust",
+                "lower": true
+              },
+              {
+                "keys": [
+                  "hair_length",
+                  "hair_color"
+                ],
+                "prefix": ", ",
+                "suffix": " hair",
+                "lower": true
+              },
+              {
+                "keys": [
+                  "hair_worn"
+                ],
+                "prefix": " worn ",
+                "lower": true
+              }
+            ],
+            "headline_omit": [
+              "gender",
+              "hair_texture"
+            ],
+            "compatibility": {
+              "left_axis": "hair_length",
+              "right_axis": "hair_worn"
+            }
+          }
+        },
+        "activation": {
+          "active": {
+            "id": "rpg",
+            "version": "1.0.0",
+            "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+            "schema_version": 2,
+            "engine_contract": 1,
+            "taxonomy_version": "1.0.0"
+          },
+          "installed": {
+            "id": "rpg",
+            "version": "1.0.0",
+            "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+            "schema_version": 2,
+            "engine_contract": 1,
+            "taxonomy_version": "1.0.0"
+          },
+          "state": "active"
+        }
+      }
+    },
+    "package_activation": {
+      "consumer": "api",
+      "packages": {
+        "rpg": {
+          "active": {
+            "id": "rpg",
+            "version": "1.0.0",
+            "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+            "schema_version": 2,
+            "engine_contract": 1,
+            "taxonomy_version": "1.0.0"
+          },
+          "installed": {
+            "id": "rpg",
+            "version": "1.0.0",
+            "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+            "schema_version": 2,
+            "engine_contract": 1,
+            "taxonomy_version": "1.0.0"
+          },
+          "state": "active"
+        }
+      }
+    },
+    "authoring_profile": {
+      "id": "rpg-authoring-v1",
+      "digest": "9840ba58b0b66ec458ce7c73f9bcf03fd026d56d8925ef7c383ab4ab07b1f3ca"
+    },
+    "lanes": {
+      "writer": 16,
+      "render": 5
+    },
+    "render_lane_owner": "app",
+    "providers": {
+      "writer": "DeepInfra",
+      "renderer": "comfy"
+    },
+    "recipes": {
+      "default_id": "rpg-v7",
+      "items": [
+        {
+          "id": "rpg-v7",
+          "label": "RPG v7",
+          "enabled": true,
+          "package_defined": false
+        }
+      ],
+      "bank": "comfy",
+      "shortlist_only": true
+    },
+    "intensity_rungs": {
+      "rpg": [
+        {
+          "camera": "off-axis by fifteen to twenty degrees, slightly below eye level, full length",
+          "hands": "one hand resting closed over a sheathed hilt, thumb hooked behind the guard; the other hand loose and open at rest",
+          "label": "THE WATCH",
+          "level": 1,
+          "light": "low side light tracing a clean line along every buckle and seam, a soft sheen where it crosses the plate or mail",
+          "presence_body": "weight even through both feet, spine long and unhurried, the whole line of the body at rest and still holding its tone",
+          "presence_face": "eyes on the middle distance, tracking something still far out at the edge of what the eye can resolve; the jaw loose rather than set",
+          "wardrobe": "the armor complete and closed — gauntlet and vambrace buckled tight to the wrist on both hands, every strap seated, plate and mail unbroken at every seam",
+          "register": "THE MAKING IS THE SUBJECT of this frame. What the light does crossing worked metal is the picture: the line it draws along a buckle and a seam, the difference between a plate that was hammered and one that was cast, the dull weave of mail beside the sheen of a pauldron, the wear at the edges where a strap has been done up a thousand times. The hero is present and armoured and is not what the frame is about"
+        },
+        {
+          "camera": "hip height, three-quarter oblique, waist-up — following the weapon arm rather than the whole body",
+          "hands": "the weapon hand closed hard around the grip, tendons standing on the back of it; the other hand out and open for balance, fingers spread wide",
+          "label": "THE CLASH",
+          "level": 2,
+          "light": "the same light hardened and moving, catching the raised weapon arm and dropping the rest into shadow; a hard edge where it crosses the broken plate",
+          "presence_body": "shoulders turned hard into the swing, the torso twisted past where it would naturally stop, weight thrown forward into the strike",
+          "presence_face": "eyes narrowed on a fixed point past the lens, breath held on the exhale; nothing in the face left soft",
+          "wardrobe": "the same armor, the weapon-hand's gauntlet strap snapped and its back-of-hand plate hanging loose against the wrist; everything else still closed",
+          "register": "THE FORCE IS THE SUBJECT of this frame — one committed blow, already past the point of stopping. Light the weapon and the arm that drives it: the hard edge along the moving steel, the shoulder and the braced foot that put the weight behind it, the plate that has just given way under it. The frame is about the effort, not about the body making it"
+        },
+        {
+          "camera": "the same position as the rung below, one step closer — waist-up, three-quarter oblique, the framing held rather than re-composed",
+          "hands": "the same closed grip as the rung below, and the free hand has left balance for a new job — pressed flat and hard over the torn wrist guard, holding pressure rather than resting. Below this rung the free hand is always open; here it closes",
+          "label": "THE WOUND",
+          "level": 3,
+          "light": "the same hard light as the rung below, now finding the torn mail and what shows through it — raking across the broken edge so the wound reads as a shape and a shadow, the beam travelling on across the parted links and the skin they leave open",
+          "presence_body": "the same twist as the rung below, and the driving shoulder has dropped — ribs pulled in tight on one side, weight caught rather than thrown",
+          "presence_face": "the same fixed point as the rung below, and the held breath finally goes — teeth still set, the sound of it more exhale than voice",
+          "wardrobe": "the same loose plate at the wrist, and now the mail beneath it is parted too — a torn line at the wrist guard, a line of blood following the broken edge",
+          "register": "THE DAMAGE IS THE SUBJECT of this frame, and the light that described worked metal one rung below now describes what that metal failed to keep out. Nothing about the framing changes; what changed is that the same raking edge now crosses a break instead of a seam. Keep the frame on the wound and on the torn edge that let it in"
+        },
+        {
+          "camera": "hands-and-fabric, high angle looking down, close on the grip",
+          "hands": "both hands closed around the grip now, one stacked over the other, the knuckles standing hard and pale",
+          "label": "THE RECKONING",
+          "level": 4,
+          "light": "the same raking edge, low and long, now falling across a held stillness — the weapon's length, the knuckles, the closed hands; dust in the light the only thing still moving in the frame",
+          "presence_body": "the forearms rigid to a locked wrist, tendons drawn tight under the skin, the point grounded and carrying real weight — the grip is the only thing in the frame still holding on",
+          "presence_face": "eyes down on the weapon hand, unfocused past it; the breath still ragged through parted lips",
+          "wardrobe": "the vambrace and the torn mail exactly as the fight left them, the blood at the wrist dried dark rather than red; the gauntlet's remaining strap still closed",
+          "register": "THE COST IS THE SUBJECT of this frame and it is stated plainly. This rung is where the close and low vocabulary belongs — the grip that has stopped shaking, the forearm locked under the weapon's weight, dried blood gone brown at a wrist, the dust still hanging where the fight was. The light is there to give it WEIGHT: how a body carries steel it can no longer feel, and where it has stopped holding itself upright and started leaning on something"
+        }
+      ]
+    },
+    "crop_face_states": {
+      "tight face": "subject",
+      "head-and-shoulders": "subject",
+      "waist-up": "subject",
+      "full length": "subject",
+      "full-length": "subject",
+      "chest-up": "subject",
+      "three-quarter": "subject",
+      "environmental wide": "incidental",
+      "three-quarter oblique": "incidental",
+      "over-the-shoulder": "incidental",
+      "hips-to-upper-thigh": "incidental",
+      "back detail": "incidental",
+      "hands-and-fabric": "absent",
+      "feet-and-residual": "absent"
+    }
+  },
+  "cards": [
+    {
+      "id": "card_4e24cf568cc9",
+      "category": "rpg",
+      "name": "Astronomer",
+      "age": 30,
+      "look": "",
+      "hair": "",
+      "build": "",
+      "anchor": "",
+      "brief": "A travelling cartographer.",
+      "tags": [],
+      "archived": 0,
+      "rev": 1,
+      "created_at": "2026-09-05T23:58:24.782+00:00",
+      "updated_at": "2026-09-05T23:58:24.782+00:00",
+      "bust": "",
+      "char_class": "",
+      "prompt": "",
+      "negative_prompt": "",
+      "prompt_hash": "",
+      "recipe_id": "",
+      "heritage": "",
+      "hair_color": "",
+      "hair_length": "",
+      "hair_cut": "",
+      "tweak": "",
+      "hair_texture": "",
+      "hair_fringe": "",
+      "hair_worn": "",
+      "soul": {},
+      "wardrobe": "",
+      "setting": "",
+      "gender": "",
+      "face_silhouette": "",
+      "face_jaw": "",
+      "face_nose": "",
+      "face_mark": "",
+      "face_hardware": "",
+      "groom": "",
+      "prompt_fields_hash": "",
+      "subject_class": "person",
+      "attributes": {},
+      "package_provenance": {
+        "identity": {
+          "id": "rpg",
+          "version": "1.0.0",
+          "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+          "schema_version": 2,
+          "engine_contract": 1,
+          "taxonomy_version": "1.0.0"
+        }
+      },
+      "attribute_schema": {},
+      "package_status": {
+        "state": "current",
+        "compatible": true,
+        "active": {
+          "id": "rpg",
+          "version": "1.0.0",
+          "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+          "schema_version": 2,
+          "engine_contract": 1,
+          "taxonomy_version": "1.0.0"
+        }
+      },
+      "soul_default_slots": [],
+      "age_ok": true,
+      "gate_message": null,
+      "outfit_count": 1,
+      "active_job": null,
+      "current_render": null,
+      "plate": {
+        "status": "absent",
+        "action": "generate",
+        "stale": false,
+        "has_prompt": false,
+        "has_render": false
+      },
+      "renders": [],
+      "outfits": [
+        {
+          "id": "out_47a352777643",
+          "card_id": "card_4e24cf568cc9",
+          "name": "Travelling cloak",
+          "otype": "",
+          "garments": "",
+          "accessories": "",
+          "brief": "Wool and brass clasps.",
+          "position": 0,
+          "archived": 0,
+          "rev": 1,
+          "created_at": "2026-09-05T23:58:24.816+00:00",
+          "updated_at": "2026-09-05T23:58:24.816+00:00",
+          "prompt": "",
+          "negative_prompt": "",
+          "prompt_hash": "",
+          "color": "",
+          "material": "",
+          "neckwear": "",
+          "footwear": "",
+          "pieces": [],
+          "footwear_heel": "",
+          "footwear_upper": "",
+          "footwear_color": "",
+          "pattern": "",
+          "legwear": "",
+          "legwear_color": "",
+          "attributes": {},
+          "package_provenance": {
+            "identity": {
+              "id": "rpg",
+              "version": "1.0.0",
+              "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+              "schema_version": 2,
+              "engine_contract": 1,
+              "taxonomy_version": "1.0.0"
+            }
+          },
+          "active_job": null,
+          "current_render": null,
+          "attribute_schema": {},
+          "package_status": {
+            "state": "current",
+            "compatible": true,
+            "active": {
+              "id": "rpg",
+              "version": "1.0.0",
+              "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+              "schema_version": 2,
+              "engine_contract": 1,
+              "taxonomy_version": "1.0.0"
+            }
+          },
+          "plate": {
+            "status": "absent",
+            "action": "generate",
+            "stale": false,
+            "has_prompt": false,
+            "has_render": false
+          },
+          "feet": null,
+          "renders": []
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "card_9dcb64529125",
+      "category": "rpg",
+      "name": "Wayfinder",
+      "age": 30,
+      "look": "",
+      "hair": "",
+      "build": "",
+      "anchor": "",
+      "brief": "A travelling cartographer.",
+      "tags": [],
+      "archived": 0,
+      "rev": 1,
+      "created_at": "2026-09-05T23:58:24.799+00:00",
+      "updated_at": "2026-09-05T23:58:24.799+00:00",
+      "bust": "",
+      "char_class": "",
+      "prompt": "",
+      "negative_prompt": "",
+      "prompt_hash": "",
+      "recipe_id": "",
+      "heritage": "",
+      "hair_color": "",
+      "hair_length": "",
+      "hair_cut": "",
+      "tweak": "",
+      "hair_texture": "",
+      "hair_fringe": "",
+      "hair_worn": "",
+      "soul": {},
+      "wardrobe": "",
+      "setting": "",
+      "gender": "",
+      "face_silhouette": "",
+      "face_jaw": "",
+      "face_nose": "",
+      "face_mark": "",
+      "face_hardware": "",
+      "groom": "",
+      "prompt_fields_hash": "",
+      "subject_class": "person",
+      "attributes": {},
+      "package_provenance": {
+        "identity": {
+          "id": "rpg",
+          "version": "1.0.0",
+          "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+          "schema_version": 2,
+          "engine_contract": 1,
+          "taxonomy_version": "1.0.0"
+        }
+      },
+      "attribute_schema": {},
+      "package_status": {
+        "state": "current",
+        "compatible": true,
+        "active": {
+          "id": "rpg",
+          "version": "1.0.0",
+          "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+          "schema_version": 2,
+          "engine_contract": 1,
+          "taxonomy_version": "1.0.0"
+        }
+      },
+      "soul_default_slots": [],
+      "age_ok": true,
+      "gate_message": null,
+      "outfit_count": 1,
+      "active_job": null,
+      "current_render": null,
+      "plate": {
+        "status": "absent",
+        "action": "generate",
+        "stale": false,
+        "has_prompt": false,
+        "has_render": false
+      },
+      "renders": [],
+      "outfits": [
+        {
+          "id": "out_d65e8c0636c4",
+          "card_id": "card_9dcb64529125",
+          "name": "Travelling cloak",
+          "otype": "",
+          "garments": "",
+          "accessories": "",
+          "brief": "Wool and brass clasps.",
+          "position": 0,
+          "archived": 0,
+          "rev": 1,
+          "created_at": "2026-09-05T23:58:24.831+00:00",
+          "updated_at": "2026-09-05T23:58:24.831+00:00",
+          "prompt": "",
+          "negative_prompt": "",
+          "prompt_hash": "",
+          "color": "",
+          "material": "",
+          "neckwear": "",
+          "footwear": "",
+          "pieces": [],
+          "footwear_heel": "",
+          "footwear_upper": "",
+          "footwear_color": "",
+          "pattern": "",
+          "legwear": "",
+          "legwear_color": "",
+          "attributes": {},
+          "package_provenance": {
+            "identity": {
+              "id": "rpg",
+              "version": "1.0.0",
+              "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+              "schema_version": 2,
+              "engine_contract": 1,
+              "taxonomy_version": "1.0.0"
+            }
+          },
+          "active_job": null,
+          "current_render": null,
+          "attribute_schema": {},
+          "package_status": {
+            "state": "current",
+            "compatible": true,
+            "active": {
+              "id": "rpg",
+              "version": "1.0.0",
+              "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+              "schema_version": 2,
+              "engine_contract": 1,
+              "taxonomy_version": "1.0.0"
+            }
+          },
+          "plate": {
+            "status": "absent",
+            "action": "generate",
+            "stale": false,
+            "has_prompt": false,
+            "has_render": false
+          },
+          "feet": null,
+          "renders": []
+        }
+      ],
+      "history": []
+    }
+  ],
+  "scenes": [
+    {
+      "id": "sc_5be6f4891f91",
+      "category": "rpg",
+      "title": "Observatory",
+      "brief": "A quiet place above the clouds.",
+      "direction": "",
+      "style": "Cinematic realism",
+      "intensity": 4,
+      "aspect_ratio": "16:9",
+      "rulebook": "A cinematic key frame. Photographic light and real materials, the camera placed as a camera would be.",
+      "progression": "",
+      "notes": "",
+      "target_count": 10,
+      "archived": 0,
+      "rev": 2,
+      "created_at": "2026-09-05T23:58:24.857+00:00",
+      "updated_at": "2026-09-05T23:58:24.895+00:00",
+      "recipe_id": "",
+      "setup_hash": "",
+      "starred": 0,
+      "actions": "[]",
+      "set_no": 100000,
+      "writer_model": "",
+      "written_setup": "",
+      "shape": "",
+      "plan_faults": "",
+      "emotional_register": "",
+      "attributes": {},
+      "package_provenance": {
+        "identity": {
+          "id": "rpg",
+          "version": "1.0.0",
+          "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+          "schema_version": 2,
+          "engine_contract": 1,
+          "taxonomy_version": "1.0.0"
+        }
+      },
+      "attribute_schema": {},
+      "package_status": {
+        "state": "current",
+        "compatible": true,
+        "active": {
+          "id": "rpg",
+          "version": "1.0.0",
+          "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+          "schema_version": 2,
+          "engine_contract": 1,
+          "taxonomy_version": "1.0.0"
+        }
+      },
+      "locations": [
+        {
+          "id": "loc_159016517433",
+          "scene_id": "sc_5be6f4891f91",
+          "name": "New location",
+          "description": "",
+          "position": 0,
+          "rev": 1
+        },
+        {
+          "id": "loc_fixture_0",
+          "scene_id": "sc_5be6f4891f91",
+          "name": "Lookout",
+          "description": "A stone balcony.",
+          "position": 0,
+          "rev": 1
+        }
+      ],
+      "cast": [
+        {
+          "card_id": "card_4e24cf568cc9",
+          "card_name": "Astronomer",
+          "age_ok": true,
+          "card_render": null,
+          "card_archived": false,
+          "outfit_id": "out_47a352777643",
+          "outfit_name": "Travelling cloak",
+          "outfit_render": null,
+          "outfit_archived": false,
+          "position": 0
+        }
+      ],
+      "cast_issues": [],
+      "gate": false,
+      "gate_message": null,
+      "images": [
+        {
+          "id": "im_fixture_0",
+          "scene_id": "sc_5be6f4891f91",
+          "position": 0,
+          "beat": "Dawn breaks above the clouds.",
+          "camera": "Wide shot",
+          "location_id": "loc_fixture_0",
+          "use_scene_cast": true,
+          "cast_override": null,
+          "rev": 1,
+          "created_at": "2026-01-01",
+          "updated_at": "2026-01-01",
+          "prompt_hash": "",
+          "brief": "Morning light",
+          "freedom": false,
+          "actions": "[]",
+          "pending_pick": 0,
+          "composure": "",
+          "story_beat_id": null,
+          "rung": 0,
+          "archetype": "",
+          "label_id": null,
+          "pending_note": "",
+          "pending_note_render": "",
+          "render_count": 2,
+          "current_render": {
+            "id": "render_fixture_0_2",
+            "revision": 2,
+            "provider": "synthetic",
+            "recipe": "{}",
+            "seed": 42,
+            "width": 1024,
+            "height": 768,
+            "file_path": "renders/fixture-0-2.png",
+            "starred": 0,
+            "starred_at": "",
+            "created_at": "2026-01-02"
+          },
+          "state": "rendered",
+          "active_job": null
+        }
+      ],
+      "image_count": 1,
+      "prompt_ready_count": 1,
+      "rendered_count": 1,
+      "set_state": {
+        "status": "ready",
+        "action": "regenerate",
+        "stale": false,
+        "image_count": 1,
+        "rendered_count": 1,
+        "pending_count": 0
+      },
+      "cover": {
+        "id": "render_fixture_0_2",
+        "revision": 2,
+        "provider": "synthetic",
+        "recipe": "{}",
+        "seed": 42,
+        "width": 1024,
+        "height": 768,
+        "file_path": "renders/fixture-0-2.png",
+        "starred": 0,
+        "starred_at": "",
+        "created_at": "2026-01-02"
+      },
+      "cover_image": {
+        "id": "im_fixture_0",
+        "scene_id": "sc_5be6f4891f91",
+        "position": 0,
+        "beat": "Dawn breaks above the clouds.",
+        "camera": "Wide shot",
+        "location_id": "loc_fixture_0",
+        "use_scene_cast": true,
+        "cast_override": null,
+        "rev": 1,
+        "created_at": "2026-01-01",
+        "updated_at": "2026-01-01",
+        "prompt_hash": "",
+        "brief": "Morning light",
+        "freedom": false,
+        "actions": "[]",
+        "pending_pick": 0,
+        "composure": "",
+        "story_beat_id": null,
+        "rung": 0,
+        "archetype": "",
+        "label_id": null,
+        "pending_note": "",
+        "pending_note_render": "",
+        "render_count": 2,
+        "current_render": {
+          "id": "render_fixture_0_2",
+          "revision": 2,
+          "provider": "synthetic",
+          "recipe": "{}",
+          "seed": 42,
+          "width": 1024,
+          "height": 768,
+          "file_path": "renders/fixture-0-2.png",
+          "starred": 0,
+          "starred_at": "",
+          "created_at": "2026-01-02"
+        },
+        "state": "rendered",
+        "active_job": null
+      },
+      "work": {
+        "writing": 0,
+        "generating": 0,
+        "pending": 0
+      },
+      "summary": false
+    },
+    {
+      "id": "sc_050caab3e4b1",
+      "category": "rpg",
+      "title": "Mountain pass",
+      "brief": "A quiet place above the clouds.",
+      "direction": "",
+      "style": "Cinematic realism",
+      "intensity": 4,
+      "aspect_ratio": "16:9",
+      "rulebook": "A cinematic key frame. Photographic light and real materials, the camera placed as a camera would be.",
+      "progression": "",
+      "notes": "",
+      "target_count": 10,
+      "archived": 0,
+      "rev": 2,
+      "created_at": "2026-09-05T23:58:24.870+00:00",
+      "updated_at": "2026-09-05T23:58:24.920+00:00",
+      "recipe_id": "",
+      "setup_hash": "",
+      "starred": 0,
+      "actions": "[]",
+      "set_no": 100001,
+      "writer_model": "",
+      "written_setup": "",
+      "shape": "",
+      "plan_faults": "",
+      "emotional_register": "",
+      "attributes": {},
+      "package_provenance": {
+        "identity": {
+          "id": "rpg",
+          "version": "1.0.0",
+          "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+          "schema_version": 2,
+          "engine_contract": 1,
+          "taxonomy_version": "1.0.0"
+        }
+      },
+      "attribute_schema": {},
+      "package_status": {
+        "state": "current",
+        "compatible": true,
+        "active": {
+          "id": "rpg",
+          "version": "1.0.0",
+          "digest": "320afc5370a2774fd6ff6d045cd9e8aa7809e819a7d3ef0a38ab8bdbbfb78c15",
+          "schema_version": 2,
+          "engine_contract": 1,
+          "taxonomy_version": "1.0.0"
+        }
+      },
+      "locations": [
+        {
+          "id": "loc_16a3146c80f0",
+          "scene_id": "sc_050caab3e4b1",
+          "name": "New location",
+          "description": "",
+          "position": 0,
+          "rev": 1
+        },
+        {
+          "id": "loc_fixture_1",
+          "scene_id": "sc_050caab3e4b1",
+          "name": "Lookout",
+          "description": "A stone balcony.",
+          "position": 0,
+          "rev": 1
+        }
+      ],
+      "cast": [
+        {
+          "card_id": "card_9dcb64529125",
+          "card_name": "Wayfinder",
+          "age_ok": true,
+          "card_render": null,
+          "card_archived": false,
+          "outfit_id": "out_d65e8c0636c4",
+          "outfit_name": "Travelling cloak",
+          "outfit_render": null,
+          "outfit_archived": false,
+          "position": 0
+        }
+      ],
+      "cast_issues": [],
+      "gate": false,
+      "gate_message": null,
+      "images": [
+        {
+          "id": "im_fixture_1",
+          "scene_id": "sc_050caab3e4b1",
+          "position": 0,
+          "beat": "Dawn breaks above the clouds.",
+          "camera": "Wide shot",
+          "location_id": "loc_fixture_1",
+          "use_scene_cast": true,
+          "cast_override": null,
+          "rev": 1,
+          "created_at": "2026-01-01",
+          "updated_at": "2026-01-01",
+          "prompt_hash": "",
+          "brief": "Morning light",
+          "freedom": false,
+          "actions": "[]",
+          "pending_pick": 0,
+          "composure": "",
+          "story_beat_id": null,
+          "rung": 0,
+          "archetype": "",
+          "label_id": null,
+          "pending_note": "",
+          "pending_note_render": "",
+          "render_count": 2,
+          "current_render": {
+            "id": "render_fixture_1_2",
+            "revision": 2,
+            "provider": "synthetic",
+            "recipe": "{}",
+            "seed": 42,
+            "width": 1024,
+            "height": 768,
+            "file_path": "renders/fixture-1-2.png",
+            "starred": 0,
+            "starred_at": "",
+            "created_at": "2026-01-02"
+          },
+          "state": "rendered",
+          "active_job": null
+        }
+      ],
+      "image_count": 1,
+      "prompt_ready_count": 1,
+      "rendered_count": 1,
+      "set_state": {
+        "status": "ready",
+        "action": "regenerate",
+        "stale": false,
+        "image_count": 1,
+        "rendered_count": 1,
+        "pending_count": 0
+      },
+      "cover": {
+        "id": "render_fixture_1_2",
+        "revision": 2,
+        "provider": "synthetic",
+        "recipe": "{}",
+        "seed": 42,
+        "width": 1024,
+        "height": 768,
+        "file_path": "renders/fixture-1-2.png",
+        "starred": 0,
+        "starred_at": "",
+        "created_at": "2026-01-02"
+      },
+      "cover_image": {
+        "id": "im_fixture_1",
+        "scene_id": "sc_050caab3e4b1",
+        "position": 0,
+        "beat": "Dawn breaks above the clouds.",
+        "camera": "Wide shot",
+        "location_id": "loc_fixture_1",
+        "use_scene_cast": true,
+        "cast_override": null,
+        "rev": 1,
+        "created_at": "2026-01-01",
+        "updated_at": "2026-01-01",
+        "prompt_hash": "",
+        "brief": "Morning light",
+        "freedom": false,
+        "actions": "[]",
+        "pending_pick": 0,
+        "composure": "",
+        "story_beat_id": null,
+        "rung": 0,
+        "archetype": "",
+        "label_id": null,
+        "pending_note": "",
+        "pending_note_render": "",
+        "render_count": 2,
+        "current_render": {
+          "id": "render_fixture_1_2",
+          "revision": 2,
+          "provider": "synthetic",
+          "recipe": "{}",
+          "seed": 42,
+          "width": 1024,
+          "height": 768,
+          "file_path": "renders/fixture-1-2.png",
+          "starred": 0,
+          "starred_at": "",
+          "created_at": "2026-01-02"
+        },
+        "state": "rendered",
+        "active_job": null
+      },
+      "work": {
+        "writing": 0,
+        "generating": 0,
+        "pending": 0
+      },
+      "summary": false
+    }
+  ],
+  "gallery": [
+    {
+      "scene_id": "sc_050caab3e4b1",
+      "set_no": 100001,
+      "title": "Mountain pass",
+      "style": "Cinematic realism",
+      "intensity": 4,
+      "aspect_ratio": "16:9",
+      "rendered_count": 1,
+      "image_count": 1,
+      "items": [
+        {
+          "image_id": "im_fixture_1",
+          "position": 0,
+          "beat": "Dawn breaks above the clouds.",
+          "current": {
+            "id": "render_fixture_1_2",
+            "revision": 2,
+            "file_path": "renders/fixture-1-2.png",
+            "width": 1024,
+            "height": 768,
+            "seed": 42,
+            "provider": "synthetic",
+            "starred": 0,
+            "starred_at": "",
+            "created_at": "2026-01-02"
+          },
+          "revisions": [
+            {
+              "id": "render_fixture_1_1",
+              "revision": 1,
+              "file_path": "renders/fixture-1-1.png",
+              "width": 1024,
+              "height": 768,
+              "seed": 42,
+              "provider": "synthetic",
+              "starred": 0,
+              "starred_at": "",
+              "created_at": "2026-01-01"
+            },
+            {
+              "id": "render_fixture_1_2",
+              "revision": 2,
+              "file_path": "renders/fixture-1-2.png",
+              "width": 1024,
+              "height": 768,
+              "seed": 42,
+              "provider": "synthetic",
+              "starred": 0,
+              "starred_at": "",
+              "created_at": "2026-01-02"
+            }
+          ],
+          "pending_pick": 0,
+          "pending_note": "",
+          "pending_note_render": "",
+          "label_id": null
+        }
+      ]
+    },
+    {
+      "scene_id": "sc_5be6f4891f91",
+      "set_no": 100000,
+      "title": "Observatory",
+      "style": "Cinematic realism",
+      "intensity": 4,
+      "aspect_ratio": "16:9",
+      "rendered_count": 1,
+      "image_count": 1,
+      "items": [
+        {
+          "image_id": "im_fixture_0",
+          "position": 0,
+          "beat": "Dawn breaks above the clouds.",
+          "current": {
+            "id": "render_fixture_0_2",
+            "revision": 2,
+            "file_path": "renders/fixture-0-2.png",
+            "width": 1024,
+            "height": 768,
+            "seed": 42,
+            "provider": "synthetic",
+            "starred": 0,
+            "starred_at": "",
+            "created_at": "2026-01-02"
+          },
+          "revisions": [
+            {
+              "id": "render_fixture_0_1",
+              "revision": 1,
+              "file_path": "renders/fixture-0-1.png",
+              "width": 1024,
+              "height": 768,
+              "seed": 42,
+              "provider": "synthetic",
+              "starred": 0,
+              "starred_at": "",
+              "created_at": "2026-01-01"
+            },
+            {
+              "id": "render_fixture_0_2",
+              "revision": 2,
+              "file_path": "renders/fixture-0-2.png",
+              "width": 1024,
+              "height": 768,
+              "seed": 42,
+              "provider": "synthetic",
+              "starred": 0,
+              "starred_at": "",
+              "created_at": "2026-01-02"
+            }
+          ],
+          "pending_pick": 0,
+          "pending_note": "",
+          "pending_note_render": "",
+          "label_id": null
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "id": "im_fixture_0",
+      "scene_id": "sc_5be6f4891f91",
+      "position": 0,
+      "beat": "Dawn breaks above the clouds.",
+      "camera": "Wide shot",
+      "location_id": "loc_fixture_0",
+      "use_scene_cast": true,
+      "cast_override": null,
+      "prompt": "A mountain observatory at dawn.",
+      "negative_prompt": "",
+      "rev": 1,
+      "created_at": "2026-01-01",
+      "updated_at": "2026-01-01",
+      "prompt_hash": "",
+      "brief": "Morning light",
+      "freedom": false,
+      "actions": "[]",
+      "pending_pick": 0,
+      "composure": "",
+      "story_beat_id": null,
+      "rung": 0,
+      "archetype": "",
+      "label_id": null,
+      "pending_note": "",
+      "pending_note_render": "",
+      "render_count": 2,
+      "current_render": {
+        "id": "render_fixture_0_2",
+        "revision": 2,
+        "provider": "synthetic",
+        "recipe": "{}",
+        "seed": 42,
+        "width": 1024,
+        "height": 768,
+        "file_path": "renders/fixture-0-2.png",
+        "starred": 0,
+        "starred_at": "",
+        "created_at": "2026-01-02",
+        "prompt_snapshot": "A mountain observatory at dawn.",
+        "composed_prompt": "",
+        "negative_snapshot": ""
+      },
+      "state": "rendered",
+      "active_job": null,
+      "plate": {
+        "status": "stale",
+        "action": "generate",
+        "stale": true,
+        "has_prompt": true,
+        "has_render": true
+      },
+      "renders": [
+        {
+          "id": "render_fixture_0_1",
+          "revision": 1,
+          "provider": "synthetic",
+          "recipe": "{}",
+          "seed": 42,
+          "width": 1024,
+          "height": 768,
+          "file_path": "renders/fixture-0-1.png",
+          "starred": 0,
+          "starred_at": "",
+          "created_at": "2026-01-01",
+          "prompt_snapshot": "A mountain observatory at dawn.",
+          "composed_prompt": "",
+          "negative_snapshot": ""
+        },
+        {
+          "id": "render_fixture_0_2",
+          "revision": 2,
+          "provider": "synthetic",
+          "recipe": "{}",
+          "seed": 42,
+          "width": 1024,
+          "height": 768,
+          "file_path": "renders/fixture-0-2.png",
+          "starred": 0,
+          "starred_at": "",
+          "created_at": "2026-01-02",
+          "prompt_snapshot": "A mountain observatory at dawn.",
+          "composed_prompt": "",
+          "negative_snapshot": ""
+        }
+      ],
+      "history": []
+    },
+    {
+      "id": "im_fixture_1",
+      "scene_id": "sc_050caab3e4b1",
+      "position": 0,
+      "beat": "Dawn breaks above the clouds.",
+      "camera": "Wide shot",
+      "location_id": "loc_fixture_1",
+      "use_scene_cast": true,
+      "cast_override": null,
+      "prompt": "A mountain observatory at dawn.",
+      "negative_prompt": "",
+      "rev": 1,
+      "created_at": "2026-01-01",
+      "updated_at": "2026-01-01",
+      "prompt_hash": "",
+      "brief": "Morning light",
+      "freedom": false,
+      "actions": "[]",
+      "pending_pick": 0,
+      "composure": "",
+      "story_beat_id": null,
+      "rung": 0,
+      "archetype": "",
+      "label_id": null,
+      "pending_note": "",
+      "pending_note_render": "",
+      "render_count": 2,
+      "current_render": {
+        "id": "render_fixture_1_2",
+        "revision": 2,
+        "provider": "synthetic",
+        "recipe": "{}",
+        "seed": 42,
+        "width": 1024,
+        "height": 768,
+        "file_path": "renders/fixture-1-2.png",
+        "starred": 0,
+        "starred_at": "",
+        "created_at": "2026-01-02",
+        "prompt_snapshot": "A mountain observatory at dawn.",
+        "composed_prompt": "",
+        "negative_snapshot": ""
+      },
+      "state": "rendered",
+      "active_job": null,
+      "plate": {
+        "status": "stale",
+        "action": "generate",
+        "stale": true,
+        "has_prompt": true,
+        "has_render": true
+      },
+      "renders": [
+        {
+          "id": "render_fixture_1_1",
+          "revision": 1,
+          "provider": "synthetic",
+          "recipe": "{}",
+          "seed": 42,
+          "width": 1024,
+          "height": 768,
+          "file_path": "renders/fixture-1-1.png",
+          "starred": 0,
+          "starred_at": "",
+          "created_at": "2026-01-01",
+          "prompt_snapshot": "A mountain observatory at dawn.",
+          "composed_prompt": "",
+          "negative_snapshot": ""
+        },
+        {
+          "id": "render_fixture_1_2",
+          "revision": 2,
+          "provider": "synthetic",
+          "recipe": "{}",
+          "seed": 42,
+          "width": 1024,
+          "height": 768,
+          "file_path": "renders/fixture-1-2.png",
+          "starred": 0,
+          "starred_at": "",
+          "created_at": "2026-01-02",
+          "prompt_snapshot": "A mountain observatory at dawn.",
+          "composed_prompt": "",
+          "negative_snapshot": ""
+        }
+      ],
+      "history": []
+    }
+  ]
+}

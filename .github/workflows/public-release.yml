@@ -1,0 +1,102 @@
+name: Public source checks
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1'
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: python -m pip install -r requirements.lock
+      - run: python -m pip install --no-deps -e .
+      - run: python -m pip install 'pytest>=8,<9' 'jsonschema>=4.22,<5'
+      - run: npm --prefix web ci
+      - name: Export public source
+        run: python -m tools.public_release.export export --destination "$RUNNER_TEMP/castden-public"
+      - name: Install exported frontend dependencies
+        working-directory: ${{ runner.temp }}/castden-public
+        run: npm --prefix web ci
+      - name: Python acceptance tests against exported source
+        working-directory: ${{ runner.temp }}/castden-public
+        run: python -m pytest
+        env:
+          FARM_DATA: ${{ runner.temp }}/castden-test-data
+      - name: Frontend acceptance tests against exported source
+        working-directory: ${{ runner.temp }}/castden-public
+        run: |
+          npm --prefix web test
+          npm --prefix web run build
+      - name: Scan built frontend bytes
+        run: python -m tools.public_release.export scan --source "$RUNNER_TEMP/castden-public/web/dist"
+  first-run:
+    name: First run on ${{ matrix.os }} with Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, python: '3.12' }
+          - { os: windows-latest, python: '3.14' }
+          - { os: windows-latest, python: '3.15' }
+          - { os: macos-latest, python: '3.12' }
+          - { os: ubuntu-latest, python: '3.12' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          allow-prereleases: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+      - name: Set up and start from a clean clone, as a new user does
+        run: node scripts/first-run-check.mjs
+  setup-tests:
+    name: Setup and rental tests on ${{ matrix.os }} with Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, python: '3.12' }
+          - { os: windows-latest, python: '3.14' }
+          - { os: ubuntu-latest, python: '3.14' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements.lock
+      - run: python -m pip install --no-deps -e .
+      - run: python -m pip install "pytest>=8,<9" "jsonschema>=4.22,<5"
+      - name: Run them
+        shell: bash
+        run: python -m pytest -q tests/suites/managed_*.py tests/suites/renting.py
+        env:
+          FARM_DATA: ${{ runner.temp }}/castden-test-data
+  lock-wheels:
+    name: The lock installs on every supported computer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Check every platform and Python
+        run: |
+          for platform in x86_64-pc-windows-msvc aarch64-pc-windows-msvc x86_64-unknown-linux-gnu aarch64-apple-darwin; do
+            for python in 3.12 3.13 3.14; do
+              echo "$platform $python"
+              uv pip install --dry-run --no-config --python-platform "$platform" --python-version "$python" --require-hashes --only-binary :all: --target "$RUNNER_TEMP/wheels" -r requirements.lock
+            done
+          done

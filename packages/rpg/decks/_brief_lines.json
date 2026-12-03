@@ -1,0 +1,587 @@
+{
+ "schema_version": 1,
+ "axes": {
+  "look": {
+   "source": "outfit.otype",
+   "groups": {
+    "heavy": [
+     "Plate",
+     "Half-plate",
+     "Chainmail",
+     "Scale mail",
+     "Brigandine",
+     "Ceremonial armor"
+    ],
+    "field": [
+     "Hide armor",
+     "Leathers",
+     "Furs",
+     "Travel gear",
+     "Cloak"
+    ],
+    "arcane": [
+     "Robes",
+     "Ritual vestments",
+     "Scholar's dress"
+    ],
+    "court": [
+     "Silks",
+     "Court dress"
+    ],
+    "rags": [
+     "Rags"
+    ]
+   }
+  },
+  "alignment": {
+   "source": "card.attributes.alignment",
+   "groups": {
+    "good": [
+     "Lawful good",
+     "Neutral good",
+     "Chaotic good"
+    ],
+    "neutral": [
+     "Lawful neutral",
+     "True neutral",
+     "Chaotic neutral"
+    ],
+    "evil": [
+     "Lawful evil",
+     "Neutral evil",
+     "Chaotic evil"
+    ]
+   }
+  }
+ },
+ "lines": [
+  {
+   "id": "rpg_0001",
+   "text": "At dawn on the ramparts of a besieged fortress, the hero waits for the horns.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "look": [
+     "heavy",
+     "field"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0002",
+   "text": "In a drowned temple at low tide, the hero follows torchlight toward a sealed door.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "look": [
+     "arcane",
+     "field",
+     "rags"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0003",
+   "text": "Snow falls on a mountain pass at dusk as the hero guards the last bridge.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "alignment": [
+     "good",
+     "neutral"
+    ],
+    "look": [
+     "heavy",
+     "field"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0004",
+   "text": "The hero crosses a burning village at night, carrying the relic out of the fire.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     2,
+     3,
+     4
+    ],
+    "alignment": [
+     "good",
+     "neutral"
+    ],
+    "look": [
+     "heavy",
+     "field",
+     "rags"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0005",
+   "text": "Deep in an ancient forest under green light, the hero finds a stone circle that still hums.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3
+    ],
+    "look": [
+     "field",
+     "arcane"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0006",
+   "text": "In the throne room of a fallen king, the hero climbs the steps to the empty seat.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "look": [
+     "heavy",
+     "court",
+     "arcane"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0007",
+   "text": "A storm breaks over a black sea while the hero stands at the prow of a longship.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "look": [
+     "heavy",
+     "field"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0008",
+   "text": "Inside a dragon's hollow at noon, the hero walks among the gold while it sleeps.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3
+    ],
+    "look": [
+     "heavy",
+     "field",
+     "rags"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0009",
+   "text": "At a crossroads tavern on a rainy night, the hero spreads a stolen map across the table.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2
+    ],
+    "alignment": [
+     "neutral",
+     "evil"
+    ],
+    "look": [
+     "field",
+     "rags"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0010",
+   "text": "In the ruins of a wizard's tower at twilight, the hero reads a spell that lights the stones.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "look": [
+     "arcane"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0011",
+   "text": "Under a blood moon on an old battlefield, the hero walks among the standing swords.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3
+    ],
+    "look": [
+     "heavy",
+     "arcane"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0012",
+   "text": "Through a frozen cathedral at first light, the hero carries a lantern to the altar.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3
+    ],
+    "alignment": [
+     "good",
+     "neutral"
+    ],
+    "look": [
+     "heavy",
+     "arcane"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0013",
+   "text": "In the desert at high noon, the hero reaches a half-buried colossus and its hidden stair.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3
+    ],
+    "look": [
+     "field",
+     "rags"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0014",
+   "text": "On a rope bridge above a gorge at sunset, the hero turns to face the pursuers.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     2,
+     3,
+     4
+    ],
+    "look": [
+     "field",
+     "heavy"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0015",
+   "text": "At a royal masquerade by candlelight, the hero slips away with the queen's letter.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3
+    ],
+    "alignment": [
+     "neutral",
+     "evil"
+    ],
+    "look": [
+     "court"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0016",
+   "text": "In the catacombs beneath the city, the hero raises a torch as the dead begin to stir.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     2,
+     3,
+     4
+    ],
+    "look": [
+     "field",
+     "arcane",
+     "heavy"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0017",
+   "text": "At the gates of a shadow citadel in endless dusk, the hero breaks the seal by hand.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     2,
+     3,
+     4
+    ],
+    "alignment": [
+     "good",
+     "evil"
+    ],
+    "look": [
+     "heavy",
+     "arcane"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0018",
+   "text": "On a misty river at morning, the hero poles a barge past the drowned statues.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2
+    ],
+    "look": [
+     "field",
+     "rags"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0019",
+   "text": "In a blacksmith's forge at midnight, the hero waits for a broken blade to be reborn.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2
+    ],
+    "look": [
+     "heavy",
+     "field"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0020",
+   "text": "On a floating island at sunrise, the hero climbs to a shrine above the clouds.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3
+    ],
+    "look": [
+     "arcane",
+     "field"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0021",
+   "text": "Across a lava field under an ash sky, the hero races the eruption with the crown in hand.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     2,
+     3,
+     4
+    ],
+    "look": [
+     "field",
+     "rags"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0022",
+   "text": "In a witch's garden at the turn of autumn, the hero bargains for one black flower.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3
+    ],
+    "alignment": [
+     "neutral",
+     "evil"
+    ],
+    "look": [
+     "arcane",
+     "court",
+     "field"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0023",
+   "text": "On a glacier at the edge of the world, the hero uncovers a giant sealed in the ice.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3
+    ],
+    "look": [
+     "field",
+     "heavy"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0024",
+   "text": "In the market of a walled desert city at dusk, the hero trails a masked thief through the stalls.",
+   "status": "shipped",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3
+    ],
+    "alignment": [
+     "neutral",
+     "evil"
+    ],
+    "look": [
+     "field",
+     "rags"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0025",
+   "text": "On the breached wall at dawn, the hero holds the stair while the last of the townsfolk cross the river below.",
+   "status": "candidate",
+   "fits": {
+    "intensity": [
+     3,
+     4
+    ],
+    "alignment": [
+     "good"
+    ],
+    "look": [
+     "heavy"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0026",
+   "text": "At midnight in the abbey's bone library, the hero burns the page that names the true heir and keeps the ashes in a ring.",
+   "status": "candidate",
+   "fits": {
+    "intensity": [
+     2,
+     3,
+     4
+    ],
+    "alignment": [
+     "evil"
+    ],
+    "look": [
+     "arcane"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0027",
+   "text": "Between the toasts of a winter coronation, the hero pours the new king's cup with a steady hand, the vial already empty in one sleeve.",
+   "status": "candidate",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3
+    ],
+    "alignment": [
+     "evil"
+    ],
+    "look": [
+     "court"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0028",
+   "text": "On a salt flat at white noon, the hero tracks a debt-runner across the cracked crust for a purse already half spent.",
+   "status": "candidate",
+   "fits": {
+    "intensity": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "alignment": [
+     "neutral"
+    ],
+    "look": [
+     "field"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0029",
+   "text": "In a flooded galley hold at nightfall, the hero works a nail loose from the chains as the storm lifts the hull.",
+   "status": "candidate",
+   "fits": {
+    "intensity": [
+     2,
+     3,
+     4
+    ],
+    "look": [
+     "rags"
+    ]
+   }
+  },
+  {
+   "id": "rpg_0030",
+   "text": "At the old ford in the snow at dusk, the hero kneels in grief beside a sworn brother and lifts the broken banner again.",
+   "status": "candidate",
+   "fits": {
+    "intensity": [
+     3,
+     4
+    ],
+    "alignment": [
+     "neutral",
+     "good"
+    ],
+    "look": [
+     "heavy"
+    ]
+   }
+  }
+ ]
+}

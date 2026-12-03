@@ -1,0 +1,2820 @@
+{
+  "components": {
+    "schemas": {
+      "BaseContainerConfig": {
+        "properties": {
+          "args": {
+            "type": "string"
+          },
+          "disk": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "env": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "image": {
+            "type": "string"
+          },
+          "ports": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "BaseCpuConfig": {
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "vcpuCount": {
+            "minimum": 2,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "vcpuCount"
+        ],
+        "type": "object"
+      },
+      "BaseEndpointGpuConfig": {
+        "properties": {
+          "count": {
+            "default": 1,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "excludedTypes": {
+            "items": {
+              "pattern": "^\\s*[^-\\s]",
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "pools": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Cloud": {
+        "enum": [
+          "SECURE",
+          "COMMUNITY"
+        ],
+        "type": "string"
+      },
+      "Cluster": {
+        "properties": {
+          "compute": {
+            "$ref": "#/components/schemas/ClusterCompute"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dataCenterId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "network": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClusterNetwork"
+              }
+            ]
+          },
+          "pods": {
+            "$ref": "#/components/schemas/ClusterPodsSummary"
+          },
+          "primary": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClusterPrimary"
+              }
+            ]
+          },
+          "template": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ClusterType"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "compute",
+          "pods",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "ClusterCompute": {
+        "additionalProperties": false,
+        "properties": {
+          "gpuCountPerPod": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "gpuTypeId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "podCount": {
+            "maximum": 250,
+            "minimum": 2,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gpuTypeId",
+          "gpuCountPerPod",
+          "podCount"
+        ],
+        "type": "object"
+      },
+      "ClusterNetwork": {
+        "additionalProperties": false,
+        "properties": {
+          "cidr": {
+            "type": "string"
+          },
+          "vxlanId": {
+            "type": "integer"
+          },
+          "vxlanPort": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cidr"
+        ],
+        "type": "object"
+      },
+      "ClusterPodsSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "byStatus": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "byStatus"
+        ],
+        "type": "object"
+      },
+      "ClusterPrimary": {
+        "additionalProperties": false,
+        "properties": {
+          "podId": {
+            "type": "string"
+          },
+          "sshEndpoint": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PodStatus"
+          }
+        },
+        "required": [
+          "podId",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ClusterType": {
+        "enum": [
+          "APPLICATION",
+          "TRAINING",
+          "SLURM",
+          "RAY"
+        ],
+        "type": "string"
+      },
+      "ContainerConfig": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseContainerConfig"
+          },
+          {
+            "properties": {
+              "registry": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "CpuConfig": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseCpuConfig"
+          },
+          {
+            "properties": {
+              "memory": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "memory"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "CreateClusterRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseContainerConfig"
+          },
+          {
+            "properties": {
+              "compute": {
+                "$ref": "#/components/schemas/ClusterCompute"
+              },
+              "dataCenterIds": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "mounts": {
+                "$ref": "#/components/schemas/Mounts"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "startJupyter": {
+                "default": false,
+                "type": "boolean"
+              },
+              "startSsh": {
+                "default": false,
+                "type": "boolean"
+              },
+              "type": {
+                "$ref": "#/components/schemas/ClusterType"
+              }
+            },
+            "required": [
+              "name",
+              "type",
+              "compute"
+            ],
+            "type": "object"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "CreateCpuConfig": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseCpuConfig"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "CreateDelegationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resource": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "resource"
+        ],
+        "type": "object"
+      },
+      "CreateEndpointGpuConfig": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEndpointGpuConfig"
+          },
+          {
+            "properties": {
+              "allowedCudaVersions": {
+                "items": {
+                  "pattern": "^\\d+\\.\\d+$",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "minCudaVersion": {
+                "pattern": "^\\d+\\.\\d+$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pools"
+            ],
+            "type": "object"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "CreateEndpointRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ContainerConfig"
+          },
+          {
+            "if": {
+              "not": {
+                "required": [
+                  "templateId"
+                ]
+              }
+            },
+            "then": {
+              "required": [
+                "image"
+              ]
+            }
+          },
+          {
+            "properties": {
+              "cpu": {
+                "items": {
+                  "$ref": "#/components/schemas/CreateCpuConfig"
+                },
+                "minItems": 1,
+                "type": "array",
+                "uniqueItems": true
+              },
+              "dataCenterIds": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "flashboot": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/FlashBoot"
+                  }
+                ],
+                "default": "OFF"
+              },
+              "gpu": {
+                "$ref": "#/components/schemas/CreateEndpointGpuConfig"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "networkVolumes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "scaling": {
+                "$ref": "#/components/schemas/EndpointScaling"
+              },
+              "templateId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "timeout": {
+                "default": 300000,
+                "type": "integer"
+              },
+              "type": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/EndpointType"
+                  }
+                ]
+              },
+              "workers": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/EndpointWorkers"
+                  }
+                ],
+                "properties": {
+                  "idleTimeout": {
+                    "default": 10,
+                    "type": "integer"
+                  },
+                  "max": {
+                    "default": 3,
+                    "type": "integer"
+                  },
+                  "min": {
+                    "default": 0,
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "required": [
+              "name",
+              "type",
+              "scaling"
+            ],
+            "type": "object"
+          }
+        ],
+        "if": {
+          "properties": {
+            "type": {
+              "const": "LOAD_BALANCER"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        "then": {
+          "properties": {
+            "scaling": {
+              "$ref": "#/components/schemas/RequestCountScaling"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "CreateGpuConfig": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/GpuConfig"
+          },
+          {
+            "properties": {
+              "allowedCudaVersions": {
+                "items": {
+                  "pattern": "^\\d+\\.\\d+$",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "minCudaVersion": {
+                "pattern": "^\\d+\\.\\d+$",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "CreateNetworkVolumeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dataCenter": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "size": {
+            "maximum": 4096,
+            "minimum": 10,
+            "type": "integer"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VolumeType"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "size",
+          "dataCenter"
+        ],
+        "type": "object"
+      },
+      "CreatePodRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ContainerConfig"
+          },
+          {
+            "properties": {
+              "cloud": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Cloud"
+                  }
+                ],
+                "default": "SECURE"
+              },
+              "cpu": {
+                "$ref": "#/components/schemas/CreateCpuConfig"
+              },
+              "dataCenterIds": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "globalNetworking": {
+                "default": false,
+                "type": "boolean"
+              },
+              "gpu": {
+                "$ref": "#/components/schemas/CreateGpuConfig"
+              },
+              "mounts": {
+                "$ref": "#/components/schemas/Mounts"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "startJupyter": {
+                "default": false,
+                "type": "boolean"
+              },
+              "startSsh": {
+                "default": false,
+                "type": "boolean"
+              },
+              "templateId": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "type": "object"
+          }
+        ],
+        "if": {
+          "not": {
+            "required": [
+              "templateId"
+            ]
+          }
+        },
+        "then": {
+          "required": [
+            "image"
+          ]
+        },
+        "unevaluatedProperties": false
+      },
+      "CreateRegistryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "password": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "username": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "username",
+          "password"
+        ],
+        "type": "object"
+      },
+      "CreateTemplateRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ContainerConfig"
+          },
+          {
+            "properties": {
+              "allowedCudaVersions": {
+                "items": {
+                  "pattern": "^\\d+\\.\\d+$",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "category": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TemplateCategory"
+                  }
+                ],
+                "default": "NVIDIA"
+              },
+              "mounts": {
+                "$ref": "#/components/schemas/TemplateMounts"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "public": {
+                "default": false,
+                "type": "boolean"
+              },
+              "serverless": {
+                "default": false,
+                "type": "boolean"
+              },
+              "startJupyter": {
+                "default": true,
+                "type": "boolean"
+              },
+              "startSsh": {
+                "default": true,
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name",
+              "image"
+            ],
+            "type": "object"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "EcrDelegation": {
+        "properties": {
+          "awsRegion": {
+            "type": "string"
+          },
+          "awsUser": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "delegatorUserId": {
+            "type": "string"
+          },
+          "dockerRegistryUri": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "repository": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "delegatorUserId",
+          "awsUser",
+          "repository",
+          "tag",
+          "awsRegion",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "Endpoint": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ContainerConfig"
+          },
+          {
+            "properties": {
+              "cpu": {
+                "items": {
+                  "$ref": "#/components/schemas/CpuConfig"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "createdAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "dataCenterIds": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "flashboot": {
+                "$ref": "#/components/schemas/FlashBoot"
+              },
+              "gpu": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/EndpointGpuConfig"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "networkVolumes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "requestUrls": {
+                "$ref": "#/components/schemas/EndpointRequestUrls"
+              },
+              "scaling": {
+                "$ref": "#/components/schemas/EndpointScaling"
+              },
+              "timeout": {
+                "type": "integer"
+              },
+              "type": {
+                "$ref": "#/components/schemas/EndpointType"
+              },
+              "workers": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/EndpointWorkers"
+                  }
+                ],
+                "required": [
+                  "min",
+                  "max"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "workers",
+              "scaling",
+              "dataCenterIds",
+              "networkVolumes",
+              "timeout",
+              "flashboot",
+              "createdAt"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "EndpointGpuConfig": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEndpointGpuConfig"
+          },
+          {
+            "properties": {
+              "allowedCudaVersions": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "minCudaVersion": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "pools",
+              "allowedCudaVersions",
+              "minCudaVersion"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "EndpointRequestUrls": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/QueueBasedRequestUrls"
+          },
+          {
+            "$ref": "#/components/schemas/LoadBalancingRequestUrls"
+          }
+        ]
+      },
+      "EndpointScaling": {
+        "discriminator": {
+          "mapping": {
+            "QUEUE_DELAY": "#/components/schemas/QueueDelayScaling",
+            "REQUEST_COUNT": "#/components/schemas/RequestCountScaling"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/QueueDelayScaling"
+          },
+          {
+            "$ref": "#/components/schemas/RequestCountScaling"
+          }
+        ]
+      },
+      "EndpointType": {
+        "enum": [
+          "QUEUE",
+          "LOAD_BALANCER"
+        ],
+        "type": "string",
+        "x-enum-varnames": [
+          "EndpointTypeQueue",
+          "EndpointTypeLoadBalancer"
+        ]
+      },
+      "EndpointWorkers": {
+        "additionalProperties": false,
+        "properties": {
+          "idleTimeout": {
+            "maximum": 3600,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "max": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "min": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "status",
+          "detail"
+        ],
+        "type": "object"
+      },
+      "FlashBoot": {
+        "enum": [
+          "OFF",
+          "FLASHBOOT",
+          "PRIORITY_FLASHBOOT"
+        ],
+        "type": "string"
+      },
+      "GpuConfig": {
+        "properties": {
+          "count": {
+            "default": 1,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "LoadBalancingRequestUrls": {
+        "additionalProperties": false,
+        "properties": {
+          "base": {
+            "format": "uri",
+            "type": "string"
+          },
+          "health": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "base",
+          "health"
+        ],
+        "type": "object"
+      },
+      "Mounts": {
+        "additionalProperties": false,
+        "properties": {
+          "network": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkMount"
+            },
+            "maxItems": 1,
+            "type": "array"
+          },
+          "persistent": {
+            "$ref": "#/components/schemas/PersistentMount"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkMount": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "volumeId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "volumeId",
+          "path"
+        ],
+        "type": "object"
+      },
+      "NetworkVolume": {
+        "properties": {
+          "dataCenter": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "maximum": 4096,
+            "minimum": 10,
+            "type": "integer"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VolumeType"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "size",
+          "dataCenter",
+          "type"
+        ],
+        "type": "object"
+      },
+      "PersistentMount": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "minimum": 10,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "size",
+          "path"
+        ],
+        "type": "object"
+      },
+      "Pod": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ContainerConfig"
+          },
+          {
+            "properties": {
+              "actions": {
+                "items": {
+                  "$ref": "#/components/schemas/PodAction"
+                },
+                "type": "array"
+              },
+              "cloud": {
+                "$ref": "#/components/schemas/Cloud"
+              },
+              "cluster": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PodCluster"
+                  }
+                ]
+              },
+              "cost": {
+                "format": "float",
+                "type": "number"
+              },
+              "cpu": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CpuConfig"
+                  }
+                ]
+              },
+              "createdAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "cudaVersion": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "dataCenterId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "globalNetworking": {
+                "$ref": "#/components/schemas/PodGlobalNetworking"
+              },
+              "gpu": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/GpuConfig"
+                  }
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "locked": {
+                "type": "boolean"
+              },
+              "mounts": {
+                "$ref": "#/components/schemas/Mounts"
+              },
+              "name": {
+                "type": "string"
+              },
+              "runtime": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PodRuntime"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ssh": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PodSsh"
+                  }
+                ]
+              },
+              "startedAt": {
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "$ref": "#/components/schemas/PodStatus"
+              },
+              "template": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "status",
+              "actions",
+              "image",
+              "args",
+              "disk",
+              "mounts",
+              "ports",
+              "env",
+              "registry",
+              "cloud",
+              "dataCenterId",
+              "cudaVersion",
+              "ssh",
+              "template",
+              "cost",
+              "locked",
+              "runtime",
+              "createdAt",
+              "startedAt",
+              "globalNetworking"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "PodAction": {
+        "enum": [
+          "start",
+          "stop",
+          "restart",
+          "terminate"
+        ],
+        "type": "string"
+      },
+      "PodActionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/PodAction"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "PodCluster": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ip": {
+            "type": "string"
+          },
+          "rank": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PodClusterRole"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "rank"
+        ],
+        "type": "object"
+      },
+      "PodClusterRole": {
+        "enum": [
+          "SLURM_CONTROLLER",
+          "SLURM_COMPUTE",
+          "RAY_HEAD",
+          "RAY_WORKER"
+        ],
+        "type": "string"
+      },
+      "PodGlobalNetworking": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "internalDns": {
+            "type": "string"
+          },
+          "ip": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "type": "object"
+      },
+      "PodGpuUtilization": {
+        "properties": {
+          "memoryUtil": {
+            "type": "integer"
+          },
+          "util": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PodRuntime": {
+        "properties": {
+          "cpu": {
+            "$ref": "#/components/schemas/Utilization"
+          },
+          "gpus": {
+            "items": {
+              "$ref": "#/components/schemas/PodGpuUtilization"
+            },
+            "type": "array"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/Utilization"
+          },
+          "ports": {
+            "items": {
+              "$ref": "#/components/schemas/PodRuntimePort"
+            },
+            "type": "array"
+          },
+          "uptime": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PodRuntimePort": {
+        "properties": {
+          "ip": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "private": {
+            "type": "integer"
+          },
+          "public": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PodSsh": {
+        "properties": {
+          "direct": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PodSshEndpoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proxy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PodSshEndpoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "proxy",
+          "direct"
+        ],
+        "type": "object"
+      },
+      "PodSshEndpoint": {
+        "properties": {
+          "command": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "port": {
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "port",
+          "username",
+          "command"
+        ],
+        "type": "object"
+      },
+      "PodStatus": {
+        "enum": [
+          "PROVISIONING",
+          "STARTING",
+          "RUNNING",
+          "EXITED",
+          "ERROR",
+          "TERMINATED"
+        ],
+        "type": "string"
+      },
+      "QueueBasedRequestUrls": {
+        "additionalProperties": false,
+        "properties": {
+          "cancel": {
+            "format": "uri",
+            "type": "string"
+          },
+          "health": {
+            "format": "uri",
+            "type": "string"
+          },
+          "purgeQueue": {
+            "format": "uri",
+            "type": "string"
+          },
+          "retry": {
+            "format": "uri",
+            "type": "string"
+          },
+          "run": {
+            "format": "uri",
+            "type": "string"
+          },
+          "runSync": {
+            "format": "uri",
+            "type": "string"
+          },
+          "status": {
+            "format": "uri",
+            "type": "string"
+          },
+          "stream": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run",
+          "runSync",
+          "status",
+          "stream",
+          "cancel",
+          "retry",
+          "purgeQueue",
+          "health"
+        ],
+        "type": "object"
+      },
+      "QueueDelayScaling": {
+        "additionalProperties": false,
+        "properties": {
+          "queueDelay": {
+            "format": "float",
+            "minimum": 0.5,
+            "type": "number"
+          },
+          "type": {
+            "enum": [
+              "QUEUE_DELAY"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "queueDelay"
+        ],
+        "type": "object"
+      },
+      "Registry": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "RequestCountScaling": {
+        "additionalProperties": false,
+        "properties": {
+          "requestCount": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "REQUEST_COUNT"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "requestCount"
+        ],
+        "type": "object"
+      },
+      "SshKeys": {
+        "properties": {
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "keys"
+        ],
+        "type": "object"
+      },
+      "Template": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ContainerConfig"
+          },
+          {
+            "properties": {
+              "allowedCudaVersions": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "category": {
+                "$ref": "#/components/schemas/TemplateCategory"
+              },
+              "id": {
+                "type": "string"
+              },
+              "mounts": {
+                "$ref": "#/components/schemas/TemplateMounts"
+              },
+              "name": {
+                "type": "string"
+              },
+              "public": {
+                "type": "boolean"
+              },
+              "serverless": {
+                "type": "boolean"
+              },
+              "startJupyter": {
+                "type": "boolean"
+              },
+              "startSsh": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "image",
+              "args",
+              "disk",
+              "mounts",
+              "ports",
+              "env",
+              "registry",
+              "serverless",
+              "public",
+              "category",
+              "startSsh",
+              "startJupyter",
+              "allowedCudaVersions"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "TemplateCategory": {
+        "enum": [
+          "CPU",
+          "NVIDIA",
+          "AMD"
+        ],
+        "type": "string"
+      },
+      "TemplateMounts": {
+        "additionalProperties": false,
+        "properties": {
+          "persistent": {
+            "$ref": "#/components/schemas/PersistentMount"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateClusterRequest": {
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateEndpointGpuConfig": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEndpointGpuConfig"
+          },
+          {
+            "dependentRequired": {
+              "excludedTypes": [
+                "pools"
+              ]
+            },
+            "properties": {
+              "allowedCudaVersions": {
+                "items": {
+                  "pattern": "^\\d+\\.\\d+$",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "minCudaVersion": {
+                "pattern": "^$|^\\d+\\.\\d+$",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "UpdateEndpointRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ContainerConfig"
+          },
+          {
+            "properties": {
+              "cpu": {
+                "items": {
+                  "$ref": "#/components/schemas/CreateCpuConfig"
+                },
+                "minItems": 1,
+                "type": "array",
+                "uniqueItems": true
+              },
+              "dataCenterIds": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "flashboot": {
+                "$ref": "#/components/schemas/FlashBoot"
+              },
+              "gpu": {
+                "$ref": "#/components/schemas/UpdateEndpointGpuConfig"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "networkVolumes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "scaling": {
+                "$ref": "#/components/schemas/EndpointScaling"
+              },
+              "templateId": {
+                "type": "string"
+              },
+              "timeout": {
+                "type": "integer"
+              },
+              "workers": {
+                "$ref": "#/components/schemas/EndpointWorkers"
+              }
+            },
+            "type": "object"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "UpdateNetworkVolumeRequest": {
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "size": {
+            "maximum": 4096,
+            "minimum": 10,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "UpdatePodRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ContainerConfig"
+          },
+          {
+            "properties": {
+              "globalNetworking": {
+                "type": "boolean"
+              },
+              "locked": {
+                "type": "boolean"
+              },
+              "mounts": {
+                "$ref": "#/components/schemas/Mounts"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "templateId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "UpdateSshKeysRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "keys": {
+            "items": {
+              "pattern": "^(ssh|ecdsa|sk)-[^\\s]+ [^\\s]+([ \\t][^\\n\\r]*)?$",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "keys"
+        ],
+        "type": "object"
+      },
+      "UpdateTemplateRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ContainerConfig"
+          },
+          {
+            "properties": {
+              "allowedCudaVersions": {
+                "items": {
+                  "pattern": "^\\d+\\.\\d+$",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "category": {
+                "$ref": "#/components/schemas/TemplateCategory"
+              },
+              "mounts": {
+                "$ref": "#/components/schemas/TemplateMounts"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "public": {
+                "type": "boolean"
+              },
+              "serverless": {
+                "type": "boolean"
+              },
+              "startJupyter": {
+                "type": "boolean"
+              },
+              "startSsh": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "Utilization": {
+        "properties": {
+          "util": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "VolumeType": {
+        "enum": [
+          "STANDARD",
+          "HIGH_PERFORMANCE"
+        ],
+        "type": "string"
+      }
+    }
+  },
+  "info": {
+    "title": "RunPod REST v2 (request bodies only)",
+    "version": "2.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v2/account/ssh-keys": {
+      "put": {
+        "operationId": "updateSshKeys",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSshKeysRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SshKeys"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntityError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          }
+        },
+        "summary": "Replace registered SSH public keys",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v2/clusters": {
+      "post": {
+        "operationId": "createCluster",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClusterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cluster"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntityError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create a cluster",
+        "tags": [
+          "Clusters"
+        ]
+      }
+    },
+    "/v2/clusters/{id}": {
+      "patch": {
+        "operationId": "updateCluster",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateClusterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cluster"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntityError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Rename a cluster",
+        "tags": [
+          "Clusters"
+        ]
+      }
+    },
+    "/v2/network-volumes": {
+      "post": {
+        "operationId": "createNetworkVolume",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNetworkVolumeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkVolume"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntityError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          }
+        },
+        "summary": "Create a network volume",
+        "tags": [
+          "Network Volumes"
+        ]
+      }
+    },
+    "/v2/network-volumes/{id}": {
+      "patch": {
+        "operationId": "updateNetworkVolume",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNetworkVolumeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkVolume"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntityError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          }
+        },
+        "summary": "Update a network volume",
+        "tags": [
+          "Network Volumes"
+        ]
+      }
+    },
+    "/v2/pods": {
+      "post": {
+        "operationId": "createPod",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePodRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pod"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntityError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          }
+        },
+        "summary": "Create a pod",
+        "tags": [
+          "Pods"
+        ],
+        "x-codeSamples": [
+          {
+            "label": "Region-constrained deploy loop",
+            "lang": "Python",
+            "source": "import os\nimport time\n\nimport requests\n\nAPI = \"https://api.runpod.io\"\nSESSION = requests.Session()\nSESSION.headers[\"Authorization\"] = f\"Bearer {os.environ['RUNPOD_API_KEY']}\"\n\n# Most preferred GPU first. The loop stops at the first one that places.\nGPU_PREFERENCE = [\n    \"NVIDIA GeForce RTX 4090\",\n    \"NVIDIA GeForce RTX 5090\",\n    \"NVIDIA H100 PCIe\",\n]\nUSABLE = {\"LOW\", \"MEDIUM\", \"HIGH\"}  # anything but NONE\n\n\ndef candidates(region):\n    \"\"\"(gpu_id, datacenter_id) pairs that the catalog reports as deployable,\n    ordered by GPU_PREFERENCE then by descending stock.\"\"\"\n    response = SESSION.get(\n        f\"{API}/v2/catalog/datacenters\",\n        params={\"regions\": region, \"include\": \"GPU_AVAILABILITY\"},\n        timeout=30,\n    )\n    response.raise_for_status()\n\n    rank = {\"HIGH\": 0, \"MEDIUM\": 1, \"LOW\": 2}\n    found = []\n    for datacenter in response.json()[\"dataCenters\"]:\n        for gpu in datacenter.get(\"gpuAvailability\", []):\n            if gpu[\"id\"] in GPU_PREFERENCE and gpu[\"availability\"] in USABLE:\n                found.append((gpu[\"id\"], datacenter[\"id\"], gpu[\"availability\"]))\n\n    found.sort(key=lambda c: (GPU_PREFERENCE.index(c[0]), rank[c[2]]))\n    return [(gpu_id, dc_id) for gpu_id, dc_id, _ in found]\n\n\ndef create(gpu_id, datacenter_id):\n    return SESSION.post(\n        f\"{API}/v2/pods\",\n        json={\n            \"name\": \"inference-worker\",\n            \"image\": \"runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404\",\n            \"gpu\": {\"id\": gpu_id, \"count\": 1},\n            \"dataCenterIds\": [datacenter_id],\n            \"disk\": 50,\n        },\n        timeout=60,\n    )\n\n\ndef create_with_backoff(gpu_id, datacenter_id, attempts=5):\n    \"\"\"Rate limits and 5xx are not the candidate's fault, so they are\n    retried in place rather than moving to the next GPU.\"\"\"\n    for attempt in range(attempts):\n        response = create(gpu_id, datacenter_id)\n        if response.status_code == 429:\n            # Retry-After is integer seconds on this API.\n            time.sleep(int(response.headers.get(\"Retry-After\", 5)))\n            continue\n        if response.status_code >= 500:\n            time.sleep(2**attempt)\n            continue\n        return response\n    raise RuntimeError(f\"{attempts} transient failures for {gpu_id}; upstream unhealthy\")\n\n\ndef deploy(region=\"EUROPE\"):\n    last_detail = None\n\n    for gpu_id, datacenter_id in candidates(region):\n        response = create_with_backoff(gpu_id, datacenter_id)\n\n        if response.status_code == 201:\n            return response.json()\n\n        problem = response.json()\n        last_detail = problem.get(\"detail\")\n\n        if response.status_code == 422:\n            # Contract violation — identical on every candidate.\n            raise SystemExit(f\"Bad request: {problem.get('errors', last_detail)}\")\n        if response.status_code == 402:\n            raise SystemExit(f\"Cannot deploy: {last_detail}\")\n        if response.status_code in (400, 403):\n            # 403: no access to this pool. 400: rule violation, or this\n            # GPU/data center could not be placed. Either way, move on.\n            continue\n\n        response.raise_for_status()\n\n    # Every candidate was refused. A rule violation fails the same way on\n    # all of them, so the last detail is the useful signal here.\n    raise SystemExit(f\"No candidate placed in {region}. Last error: {last_detail}\")\n\n\nif __name__ == \"__main__\":\n    pod = deploy()\n    print(f\"{pod['id']} placed in {pod['dataCenterId']} on {pod['gpu']['id']}\")\n"
+          }
+        ]
+      }
+    },
+    "/v2/pods/{id}": {
+      "patch": {
+        "operationId": "updatePod",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePodRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pod"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntityError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          }
+        },
+        "summary": "Update a pod",
+        "tags": [
+          "Pods"
+        ]
+      }
+    },
+    "/v2/pods/{id}/action": {
+      "post": {
+        "operationId": "podAction",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PodActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pod"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "204": {
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntityError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          }
+        },
+        "summary": "Trigger a pod state transition",
+        "tags": [
+          "Pods"
+        ]
+      }
+    },
+    "/v2/registries": {
+      "post": {
+        "operationId": "createRegistry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRegistryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Registry"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntityError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          }
+        },
+        "summary": "Create a container registry credential",
+        "tags": [
+          "Registries"
+        ]
+      }
+    },
+    "/v2/registries/delegations": {
+      "post": {
+        "operationId": "createDelegation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDelegationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EcrDelegation"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          }
+        },
+        "summary": "Register an ECR delegation",
+        "tags": [
+          "Registries"
+        ]
+      }
+    },
+    "/v2/serverless": {
+      "post": {
+        "operationId": "createEndpoint",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEndpointRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Endpoint"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntityError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          }
+        },
+        "summary": "Create a serverless endpoint",
+        "tags": [
+          "Serverless"
+        ]
+      }
+    },
+    "/v2/serverless/{id}": {
+      "patch": {
+        "operationId": "updateEndpoint",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEndpointRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Endpoint"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntityError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          }
+        },
+        "summary": "Update a serverless endpoint",
+        "tags": [
+          "Serverless"
+        ]
+      }
+    },
+    "/v2/templates": {
+      "post": {
+        "operationId": "createTemplate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Template"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntityError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          }
+        },
+        "summary": "Create a template",
+        "tags": [
+          "Templates"
+        ]
+      }
+    },
+    "/v2/templates/{id}": {
+      "patch": {
+        "operationId": "updateTemplate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Template"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntityError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          }
+        },
+        "summary": "Update a template",
+        "tags": [
+          "Templates"
+        ]
+      }
+    }
+  }
+}

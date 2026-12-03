@@ -1,0 +1,41 @@
+{
+  // Two of these are load-bearing rather than taste, and both exist so that
+  // `npm test` needs no installed package tree at all.
+  //
+  //   erasableSyntaxOnly       forbids the TypeScript that cannot simply be
+  //                            deleted -- enum, namespace, parameter
+  //                            properties. Node runs a .ts file by stripping
+  //                            types and nothing else, so anything it cannot
+  //                            strip is a test that will not run on a fresh
+  //                            clone. Compiling would catch it; this catches
+  //                            it at the point somebody writes it.
+  //
+  //   allowImportingTsExtensions  Node's ESM resolver takes the specifier
+  //                            literally, so a relative import must carry its
+  //                            own `.ts`. Vite resolves the same specifier
+  //                            without complaint, so one spelling serves the
+  //                            test runner and the bundler.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    // Dead code is a claim about a surface nobody uses. Both of these are on
+    // because an unused import is how a module keeps a dependency it no longer
+    // has, and the next reader has to work out which it is.
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true
+  },
+  "include": ["src", "tests"]
+}

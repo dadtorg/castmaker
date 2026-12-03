@@ -1,0 +1,63 @@
+{
+  "_": "A documented template. Copy to <name>.local.json — that name is gitignored — and edit. This file is committed on purpose and must never contain a real tuned stack: the URLs below are deliberately unresolvable.",
+
+  "kind": "recipe_pack",
+  "format": 1,
+
+  "meta": {
+    "label": "Example — a fantasy stack",
+    "note": "What a pack looks like: the slots it fills, the recipes it adds, and the files those need."
+  },
+
+  "slots": {
+    "_note": "Fillings. A recipe in the shipped bank that writes [\"@subject\", 0.6] is filled by the key `subject` here, IN PLACE and at that same 0.6. A filename and nothing else — there is nowhere in this block to put a strength or a position, because both are measured values the bank ships. An unfilled slot is dropped at resolve time and reported in plain words; it is never an error. This block is the reason a real pack's filename must end in .local.json.",
+    "subject": "your-tuned-subject-adapter.safetensors",
+    "style": "your-tuned-style-adapter.safetensors"
+  },
+
+  "recipes": [
+    {
+      "id": "example-fantasy",
+      "label": "Example — fantasy",
+      "base": "the checkpoint filename as ComfyUI sees it",
+      "engine": "ksampler",
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler": "euler",
+      "scheduler": "simple",
+      "loras": [
+        ["an-adapter.safetensors", 0.7],
+        ["another-adapter.safetensors", 0.45]
+      ],
+      "_note": "loras is [filename, strength]. ORDER MATTERS — adapters stack in sequence, and the same two listed the other way round render differently."
+    }
+  ],
+
+  "models": [
+    {
+      "_note": "A base checkpoint from HuggingFace needs no token, which is why it belongs here rather than on CivitAI.",
+      "source": "huggingface",
+      "repo": "some-org/some-model",
+      "revision": "main",
+      "file": "the-checkpoint.safetensors",
+      "dest": "models/diffusion_models",
+      "sha256": "the digest, so an interrupted fetch resumes instead of restarting",
+      "bytes": 0
+    },
+    {
+      "_note": "ID-pinned, not name-pinned: a version id is stable and a filename is not. The fetcher resolves the name at download time. `source` may only be huggingface or civitai — anything else is dropped on import.",
+      "source": "civitai",
+      "model_id": 0,
+      "version_id": 0,
+      "dest": "models/loras",
+      "sha256": "",
+      "bytes": 0,
+      "licence": {
+        "_note": "Shown once, on import, before the download starts. Some adapters require credit; some may not be run on a paid third-party generation service. Better found here than after you ship.",
+        "commercial_images": "allowed",
+        "attribution_required": false,
+        "hosted_service": "allowed"
+      }
+    }
+  ]
+}

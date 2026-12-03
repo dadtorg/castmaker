@@ -1,0 +1,77 @@
+{
+  "_": "The shipped bank. Four recipes on GENERAL-PURPOSE adapters, committed on purpose. The classification rule: an adapter that is general-purpose realism, camera, lighting or detail SHIPS; an adapter carrying a subject bias, or one the operator trained themselves, is a SLOT. Weights ship in both cases, and a pack supplies a filename and nothing else. A fresh clone renders every recipe below with the shipped adapters alone: a working image, visibly untuned, with the empty slots named in plain words.",
+
+  "kind": "recipe_pack",
+  "format": 1,
+
+  "meta": {
+    "label": "Castmaker — RPG",
+    "note": "Sampling is the house set: euler / simple, 12 steps, cfg 1.0, denoise 1.0. `denoise` is not a recipe field. The documented schema has nine, and this builder only makes full renders from an empty latent."
+  },
+
+  "slots": {
+    "_": "DELIBERATELY EMPTY, and it stays that way. A filling names a real adapter file, which is the one thing this repository must never carry. Fillings live in farm/packs/<name>.local.json, which is gitignored. The loader drops a filling found here and says so."
+  },
+
+  "recipes": [
+    {
+      "id": "rpg-hero",
+      "label": "RPG — hero",
+      "_note": "Dark-fantasy illustration held back to 0.6, so the photographic base still reads through the paint. Adapters load in the order listed, and the same lines in another order render differently.",
+      "base": "krea2_turbo_fp8_scaled.safetensors",
+      "engine": "ksampler",
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler": "euler",
+      "scheduler": "simple",
+      "loras": [
+        ["DarkestDnDKrea2Raw.safetensors", 0.6],
+        ["@style", 0.8]
+      ]
+    },
+    {
+      "id": "rpg-hero-grim",
+      "label": "RPG — hero, grim",
+      "_note": "rpg-hero with the illustration adapter at 0.8 instead of 0.6. They are two recipes rather than one with a knob, because that number is the whole choice an operator makes between them.",
+      "base": "krea2_turbo_fp8_scaled.safetensors",
+      "engine": "ksampler",
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler": "euler",
+      "scheduler": "simple",
+      "loras": [
+        ["DarkestDnDKrea2Raw.safetensors", 0.8],
+        ["@style", 0.8]
+      ]
+    },
+    {
+      "id": "rpg-painted",
+      "label": "RPG — painted",
+      "_note": "The illustration adapter with nothing beside it, so this recipe carries the paint alone.",
+      "base": "krea2_turbo_fp8_scaled.safetensors",
+      "engine": "ksampler",
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler": "euler",
+      "scheduler": "simple",
+      "loras": [
+        ["DarkestDnDKrea2Raw.safetensors", 0.8]
+      ]
+    },
+    {
+      "id": "rpg-portrait",
+      "label": "RPG — portrait",
+      "_note": "Monochrome ink wash, with the operator's own style adapter at 0.3 rather than 0.8 — the brush is already doing most of the work, and a style slot at full strength buries it.",
+      "base": "krea2_turbo_fp8_scaled.safetensors",
+      "engine": "ksampler",
+      "steps": 12,
+      "cfg": 1.0,
+      "sampler": "euler",
+      "scheduler": "simple",
+      "loras": [
+        ["krea2_darkbrush.safetensors", 0.8],
+        ["@style", 0.3]
+      ]
+    }
+  ]
+}

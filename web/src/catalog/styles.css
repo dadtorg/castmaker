@@ -1,0 +1,92 @@
+body {
+  margin: 0;
+  background: #161311;
+  color: #efe7db;
+  font-family: 'Archivo', sans-serif;
+  overflow: hidden;
+}
+a { color: #d9c9a8; }
+a:hover { color: #efe7db; }
+input, textarea, select, button { outline: none; font-family: inherit; }
+textarea { resize: none; }
+::placeholder { color: rgba(239, 231, 219, 0.28); }
+select option { background: #1d1916; color: #efe7db; }
+@keyframes catPulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+.castden-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(239, 231, 219, 0.09) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: castdenShimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes castdenShimmer {
+  to { transform: translateX(100%); }
+}
+.castden-busybar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.castden-busybar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(217, 164, 65, 0.9) 45%,
+    rgba(239, 231, 219, 0.9) 55%,
+    transparent
+  );
+  transform: translateX(-100%);
+  animation: castdenBusy 1.1s ease-in-out infinite;
+}
+
+@keyframes castdenBusy {
+  to { transform: translateX(100%); }
+}
+.castden-working { animation: catPulse 1.1s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .castden-shimmer::after { animation: none; }
+  .castden-busybar::after { animation: none; transform: none; opacity: 0.55; }
+  .castden-working { animation: none; opacity: 0.6; }
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb {
+  background: rgba(239, 231, 219, 0.14);
+  border-radius: 5px;
+  border: 2px solid #161311;
+}
+::-webkit-scrollbar-track { background: transparent; }
+.showcase-corner { scrollbar-color: transparent transparent; }
+.showcase-corner::-webkit-scrollbar-thumb {
+  background: rgba(239, 231, 219, 0);
+  border-color: transparent;
+  transition: background 140ms linear;
+}
+.showcase-corner[data-over="1"] { scrollbar-color: rgba(239, 231, 219, 0.22) transparent; }
+.showcase-corner[data-over="1"]::-webkit-scrollbar-thumb {
+  background: rgba(239, 231, 219, 0.22);
+}
+
+@media (max-width: 1120px) {
+}
+
+@media (max-width: 760px) {
+}

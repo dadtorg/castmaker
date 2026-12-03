@@ -1,0 +1,11 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist"],
+  "compilerOptions": {
+    // The Worker in src/worker.ts runs on workerd, not in a browser, and needs
+    // `Fetcher` and `ExportedHandler`. Astro's own strict config does not pull
+    // these in, so they are named explicitly here.
+    "types": ["@cloudflare/workers-types"]
+  }
+}

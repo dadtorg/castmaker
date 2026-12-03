@@ -1,0 +1,13 @@
+{
+  "//": "Scoped to this project so that `from farm import queue` resolves to the package in this checkout rather than to any same-named package that happens to be on the path.",
+  "include": [
+    "farm",
+    "tests"
+  ],
+  "extraPaths": [
+    "."
+  ],
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "standard",
+  "reportMissingImports": "error"
+}

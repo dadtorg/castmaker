@@ -1,0 +1,309 @@
+{
+  "prompts": {
+    "prompts": [
+      {
+        "kind": "card_fields",
+        "chars": 16366,
+        "default_chars": 16366,
+        "overridden": false,
+        "superseded_by_pack": true,
+        "updated_at": null,
+        "note": "",
+        "compiled_chars": 16426,
+        "group": "casting",
+        "group_label": "Casting — who she is",
+        "ordinal": 1
+      },
+      {
+        "kind": "card_person",
+        "chars": 6803,
+        "default_chars": 6803,
+        "overridden": false,
+        "superseded_by_pack": true,
+        "updated_at": null,
+        "note": "",
+        "compiled_chars": 6863,
+        "group": "casting",
+        "group_label": "Casting — who she is",
+        "ordinal": 2
+      },
+      {
+        "kind": "card_styling",
+        "chars": 7814,
+        "default_chars": 7814,
+        "overridden": false,
+        "superseded_by_pack": true,
+        "updated_at": null,
+        "note": "",
+        "compiled_chars": 8285,
+        "group": "casting",
+        "group_label": "Casting — who she is",
+        "ordinal": 3
+      },
+      {
+        "kind": "card_prompt",
+        "chars": 13380,
+        "default_chars": 13380,
+        "overridden": false,
+        "superseded_by_pack": true,
+        "updated_at": null,
+        "note": "",
+        "compiled_chars": 24176,
+        "group": "casting",
+        "group_label": "Casting — who she is",
+        "ordinal": 4
+      },
+      {
+        "kind": "outfit_fields",
+        "chars": 10028,
+        "default_chars": 10028,
+        "overridden": false,
+        "superseded_by_pack": true,
+        "updated_at": null,
+        "note": "",
+        "compiled_chars": 10088,
+        "group": "wardrobe",
+        "group_label": "Wardrobe — what she wears",
+        "ordinal": 5
+      },
+      {
+        "kind": "outfit_prompt",
+        "chars": 22548,
+        "default_chars": 22548,
+        "overridden": false,
+        "superseded_by_pack": true,
+        "updated_at": null,
+        "note": "",
+        "compiled_chars": 48350,
+        "group": "wardrobe",
+        "group_label": "Wardrobe — what she wears",
+        "ordinal": 6
+      },
+      {
+        "kind": "scene_direction",
+        "chars": 10088,
+        "default_chars": 10088,
+        "overridden": false,
+        "superseded_by_pack": true,
+        "updated_at": null,
+        "note": "",
+        "compiled_chars": 14194,
+        "group": "set",
+        "group_label": "The set — where, and what happens",
+        "ordinal": 7
+      },
+      {
+        "kind": "location_description",
+        "chars": 493,
+        "default_chars": 493,
+        "overridden": false,
+        "superseded_by_pack": true,
+        "updated_at": null,
+        "note": "",
+        "compiled_chars": 553,
+        "group": "set",
+        "group_label": "The set — where, and what happens",
+        "ordinal": 8
+      },
+      {
+        "kind": "scene_beats",
+        "chars": 18640,
+        "default_chars": 18640,
+        "overridden": false,
+        "superseded_by_pack": true,
+        "updated_at": null,
+        "note": "",
+        "compiled_chars": 22746,
+        "group": "set",
+        "group_label": "The set — where, and what happens",
+        "ordinal": 9
+      },
+      {
+        "kind": "beat_remix",
+        "chars": 4220,
+        "default_chars": 4220,
+        "overridden": false,
+        "superseded_by_pack": true,
+        "updated_at": null,
+        "note": "",
+        "compiled_chars": 4280,
+        "group": "set",
+        "group_label": "The set — where, and what happens",
+        "ordinal": 10
+      },
+      {
+        "kind": "set_plan",
+        "chars": 9828,
+        "default_chars": 9828,
+        "overridden": false,
+        "superseded_by_pack": true,
+        "updated_at": null,
+        "note": "",
+        "compiled_chars": 13934,
+        "group": "set",
+        "group_label": "The set — where, and what happens",
+        "ordinal": 11
+      },
+      {
+        "kind": "image_prompt",
+        "chars": 24474,
+        "default_chars": 24474,
+        "overridden": false,
+        "superseded_by_pack": true,
+        "updated_at": null,
+        "note": "",
+        "compiled_chars": 55633,
+        "group": "frame",
+        "group_label": "The frame — the photograph itself",
+        "ordinal": 12
+      },
+      {
+        "kind": "image_revise",
+        "chars": 2655,
+        "default_chars": 2655,
+        "overridden": false,
+        "superseded_by_pack": true,
+        "updated_at": null,
+        "note": "",
+        "compiled_chars": 2655,
+        "group": "frame",
+        "group_label": "The frame — the photograph itself",
+        "ordinal": 13
+      }
+    ],
+    "groups": [
+      {
+        "id": "casting",
+        "label": "Casting — who she is",
+        "blurb": "One brief becomes a person: her axes and her face, then who she is, what she wears to be seen in, and the portrait that fixes her for the whole catalogue.",
+        "kinds": [
+          "card_fields",
+          "card_person",
+          "card_styling",
+          "card_prompt"
+        ]
+      },
+      {
+        "id": "wardrobe",
+        "label": "Wardrobe — what she wears",
+        "blurb": "A garment set, documented on the person it belongs to. The plate copies the casting sentence character for character; rebuilt from parts it comes back a different woman.",
+        "kinds": [
+          "outfit_fields",
+          "outfit_prompt"
+        ]
+      },
+      {
+        "id": "set",
+        "label": "The set — where, and what happens",
+        "blurb": "The shoot is planned before any frame of it is written: the mood and the arc, the empty room, then the shot list. Nothing written here is ever quoted into a render prompt.",
+        "kinds": [
+          "scene_direction",
+          "location_description",
+          "scene_beats",
+          "beat_remix",
+          "set_plan"
+        ]
+      },
+      {
+        "id": "frame",
+        "label": "The frame — the photograph itself",
+        "blurb": "Everything above lands here. One beat becomes one prompt, a note revises one that already rendered.",
+        "kinds": [
+          "image_prompt",
+          "image_revise"
+        ]
+      }
+    ],
+    "genre": "rpg",
+    "total_chars": 147337,
+    "total_compiled_chars": 228183,
+    "edited_count": 0
+  },
+  "detail": {
+    "kind": "card_prompt",
+    "genre": "rpg",
+    "body": "Synthetic prompt instructions.",
+    "default_body": "Synthetic prompt instructions.",
+    "overridden": false,
+    "superseded_by_pack": true,
+    "note": "",
+    "updated_at": null,
+    "resolved": "Synthetic compiled prompt instructions.",
+    "resolved_error": "",
+    "blocks": [
+      {
+        "label": "SETTING'S OWN TEXT",
+        "chars": 28,
+        "text": "Synthetic compilation block.",
+        "editable": false
+      },
+      {
+        "label": "GENRE REGISTER",
+        "chars": 28,
+        "text": "Synthetic compilation block.",
+        "editable": false
+      },
+      {
+        "label": "GENRE BOUNDARY",
+        "chars": 28,
+        "text": "Synthetic compilation block.",
+        "editable": false
+      },
+      {
+        "label": "FORM",
+        "chars": 28,
+        "text": "Synthetic compilation block.",
+        "editable": false
+      },
+      {
+        "label": "AGE LAW",
+        "chars": 28,
+        "text": "Synthetic compilation block.",
+        "editable": false
+      },
+      {
+        "label": "AFFIRMATIVE LAW",
+        "chars": 28,
+        "text": "Synthetic compilation block.",
+        "editable": false
+      },
+      {
+        "label": "JSON",
+        "chars": 28,
+        "text": "Synthetic compilation block.",
+        "editable": false
+      }
+    ],
+    "appended_chars": 10796,
+    "sample": null,
+    "history": []
+  },
+  "recent": {
+    "items": [
+      {
+        "id": "render_fixture",
+        "subject_type": "image",
+        "subject_id": "im_fixture",
+        "revision": 1,
+        "file_path": "renders/fixture.png",
+        "width": 1024,
+        "height": 768,
+        "seed": 42,
+        "provider": "synthetic",
+        "starred": 0,
+        "created_at": "2026-01-01",
+        "title": "Observatory",
+        "subtitle": "Dawn breaks above the clouds.",
+        "card_id": null,
+        "scene_id": "sc_15fad6905e7a"
+      }
+    ],
+    "limit": 120,
+    "subject": "all",
+    "totals": {
+      "card": 0,
+      "image": 1,
+      "outfit": 0
+    }
+  }
+}

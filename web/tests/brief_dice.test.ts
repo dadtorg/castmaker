@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
+
+const webRoot = fileURLToPath(new URL('..', import.meta.url))
+const result = await build({
+  stdin: { contents: "export { fittingLines, rollLine, rememberBrief, rememberedBrief } from './src/catalog/components/plate.tsx'", resolveDir: webRoot, loader: 'ts' },
+  bundle: true, write: false, platform: 'node', format: 'cjs', logLevel: 'silent', jsx: 'automatic',
+  external: ['react', 'react-dom'], loader: { '.css': 'empty', '.svg': 'empty', '.png': 'empty' },
+})
+const store = new Map();
+(globalThis as any).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) }
+const module: { exports: Record<string, any> } = { exports: {} }
+new Function('module', 'exports', 'require', result.outputFiles[0]!.text)(module, module.exports, createRequire(import.meta.url))
+const { fittingLines, rollLine, rememberBrief, rememberedBrief } = module.exports
+
+const line = (id: string, intensity: number[], extra = {}) => ({ id, text: `text ${id}`, fits: { intensity, ...extra } })
+const lines = (...rows: any[]) => ({
+  axes: [
+    { key: 'look', source: 'outfit.otype', groups: { heavy: ['Plate'], court: ['Silks'] } },
+    { key: 'moral', source: 'card.attributes.alignment', groups: { good: ['Lawful good'], evil: ['Lawful evil'] } },
+  ],
+  lines: rows,
+})
+const ids = (rows: any[]) => rows.map((row) => row.id).sort()
+
+test('a line must hold the intensity', () => {
+  const set = lines(line('a', [1]), line('b', [4]))
+  assert.deepEqual(ids(fittingLines(set, { intensity: 4 })), ['b'])
+})
+
+test('a line must fit the look and the alignment, and an untagged axis fits all', () => {
+  const set = lines(
+    line('plate_good', [4], { look: ['heavy'], moral: ['good'] }),
+    line('plate_evil', [4], { look: ['heavy'], moral: ['evil'] }),
+    line('silks', [4], { look: ['court'] }),
+    line('anything', [4]))
+  const context = { intensity: 4, otype: 'Plate', attributes: { alignment: 'Lawful evil' } }
+  assert.deepEqual(ids(fittingLines(set, context)), ['anything', 'plate_evil'])
+})
+
+test('an axis the set has no answer for asks nothing', () => {
+  const set = lines(line('good', [2], { moral: ['good'] }), line('silks', [2], { look: ['court'] }))
+  assert.deepEqual(ids(fittingLines(set, { intensity: 2 })), ['good', 'silks'])
+  assert.deepEqual(ids(fittingLines(set, { intensity: 2, otype: 'Silks', attributes: { alignment: 'Random' } })), ['good', 'silks'])
+})
+
+test('when nothing fits the last axis gives way first, and intensity never does', () => {
+  const set = lines(line('plate_good', [3], { look: ['heavy'], moral: ['good'] }), line('silks_evil', [3], { look: ['court'], moral: ['evil'] }), line('off_rung', [1]))
+  const context = { intensity: 3, otype: 'Plate', attributes: { alignment: 'Lawful evil' } }
+  assert.deepEqual(ids(fittingLines(set, context)), ['plate_good'])
+  const stranger = lines(line('silks_good', [3], { look: ['court'], moral: ['good'] }), line('off_rung', [1]))
+  assert.deepEqual(ids(fittingLines(stranger, context)), ['silks_good'])
+})
+
+test('the dice never rolls the line on screen', () => {
+  const set = lines(line('a', [1]), line('b', [1]), line('c', [1]))
+  for (let i = 0; i < 50; i++) assert.notEqual(rollLine(set, { intensity: 1 }, 'text b'), 'text b')
+})
+
+test('the dice goes through every fitting line before it repeats one', () => {
+  const set = lines(line('a', [1]), line('b', [1]), line('c', [1]), line('d', [1]))
+  const round = new Set()
+  for (let i = 0; i < 4; i++) round.add(rollLine(set, { intensity: 1 }, ''))
+  assert.equal(round.size, 4)
+  assert.ok(round.has(rollLine(set, { intensity: 1 }, '')))
+})
+
+test('the dice survives one line or none', () => {
+  const one = lines(line('only', [1]))
+  assert.equal(rollLine(one, { intensity: 1 }, 'text only'), 'text only')
+  assert.equal(rollLine(lines(), { intensity: 1 }, ''), '')
+})
+
+test('a brief is remembered per setting and keeps the short form\'s dials', () => {
+  store.set('castden.newset.alpha', JSON.stringify({ aspect: '3:4', count: 8, intensity: 2, brief: 'old' }))
+  rememberBrief('alpha', 'new words')
+  assert.equal(rememberedBrief('alpha'), 'new words')
+  assert.equal(rememberedBrief('beta'), '')
+  assert.deepEqual(JSON.parse(store.get('castden.newset.alpha')), { aspect: '3:4', count: 8, intensity: 2, brief: 'new words' })
+})
+
+test('a broken stored value reads as empty', () => {
+  store.set('castden.newset.gamma', '{half')
+  assert.equal(rememberedBrief('gamma'), '')
+  rememberBrief('gamma', 'fresh')
+  assert.equal(rememberedBrief('gamma'), 'fresh')
+})

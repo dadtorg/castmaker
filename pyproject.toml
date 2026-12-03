@@ -1,0 +1,37 @@
+[project]
+name = "castden"
+version = "1.0.0"
+description = "A local image studio with RPG authoring, durable jobs, and ComfyUI rendering."
+requires-python = ">=3.11"
+
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "httpx>=0.27",
+    "pillow>=11.0",
+    "pyyaml>=6.0",
+    "websocket-client>=1.9.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "jsonschema>=4.22"]
+
+[project.scripts]
+farm = "farm.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["farm*", "engine*", "server*", "installer*", "worlds*", "packages*"]
+
+[tool.setuptools.package-data]
+server = ["studio_schema.sql", "static/docs/**/*", "static/docs/*"]
+engine = ["**/*.json"]
+packages = ["rpg/*.json", "rpg/locale/*.json", "locales/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+python_files = ["test_*.py", "suites/*.py"]

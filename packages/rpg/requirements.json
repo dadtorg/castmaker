@@ -1,0 +1,38 @@
+{
+  "nodes": [
+    "CLIPLoader",
+    "CLIPTextEncode",
+    "ConditioningZeroOut",
+    "EmptyLatentImage",
+    "KSampler",
+    "Krea2PromptWeight",
+    "LoraLoaderModelOnly",
+    "SaveImageWebsocket",
+    "UNETLoader",
+    "VAEDecode",
+    "VAELoader"
+  ],
+  "models": {
+    "CLIPLoader": {
+      "clip_name": [
+        "qwen3vl_4b_fp8_scaled.safetensors"
+      ]
+    },
+    "LoraLoaderModelOnly": {
+      "lora_name": [
+        "krea2_darkbrush.safetensors",
+        "rpg-v7.safetensors"
+      ]
+    },
+    "UNETLoader": {
+      "unet_name": [
+        "krea2_turbo_fp8_scaled.safetensors"
+      ]
+    },
+    "VAELoader": {
+      "vae_name": [
+        "qwen_image_vae.safetensors"
+      ]
+    }
+  }
+}

@@ -1,0 +1,213 @@
+/* Local documentation theme. System fonts require no network requests. */
+
+:root {
+  --sl-font:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --sl-font-system:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --sl-font-system-mono:
+    ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+
+  /* Old-style serif, for display headings and pull quotes only. */
+  --font-display:
+    'Iowan Old Style', 'Charter', 'Palatino Linotype', Palatino, Georgia, serif;
+
+  --sl-content-width: 52rem;
+  --sl-sidebar-width: 19rem;
+  --sl-text-base: 16px;
+}
+
+/* ── Dark (default) ──────────────────────────────────────────── */
+:root,
+html:root[data-theme='dark'] {
+  --sl-color-bg: #0f1416;
+  --sl-color-bg-nav: #0f1416;
+  --sl-color-bg-sidebar: #0f1416;
+  --sl-color-bg-inline-code: #1a2225;
+  --sl-color-bg-accent: #6fbfa3;
+
+  --sl-color-text: #dfe7e7;
+  --sl-color-text-accent: #6fbfa3;
+  --sl-color-text-invert: #0f1416;
+
+  --sl-color-white: #ffffff;
+  --sl-color-black: #0f1416;
+
+  --sl-color-gray-1: #dfe7e7;
+  --sl-color-gray-2: #bcc8c9;
+  --sl-color-gray-3: #94a4a6;
+  --sl-color-gray-4: #6d7f82;
+  --sl-color-gray-5: #47585b;
+  --sl-color-gray-6: #253135;
+  --sl-color-gray-7: #1a2225;
+
+  --sl-color-accent-low: #16292a;
+  --sl-color-accent: #6fbfa3;
+  --sl-color-accent-high: #97d6bf;
+
+  --sl-color-hairline: #253135;
+  --sl-color-hairline-shade: #1c2528;
+
+}
+
+/* ── Light ───────────────────────────────────────────────────── */
+html:root[data-theme='light'] {
+  --sl-color-bg: #f7f9f8;
+  --sl-color-bg-nav: #f7f9f8;
+  --sl-color-bg-sidebar: #f7f9f8;
+  --sl-color-bg-inline-code: #eaefed;
+  --sl-color-bg-accent: #1c6b56;
+
+  --sl-color-text: #13191b;
+  --sl-color-text-accent: #1c6b56;
+  --sl-color-text-invert: #f7f9f8;
+
+  --sl-color-white: #13191b;
+  --sl-color-black: #f7f9f8;
+
+  --sl-color-gray-1: #13191b;
+  --sl-color-gray-2: #333e41;
+  --sl-color-gray-3: #526266;
+  --sl-color-gray-4: #74868a;
+  --sl-color-gray-5: #a3b1b3;
+  --sl-color-gray-6: #d3dbda;
+  --sl-color-gray-7: #e6ebe9;
+
+  --sl-color-accent-low: #dceae4;
+  --sl-color-accent: #1c6b56;
+  --sl-color-accent-high: #12503f;
+
+  --sl-color-hairline: #d3dbda;
+  --sl-color-hairline-shade: #e2e8e6;
+
+}
+
+/* ── Typography ──────────────────────────────────────────────── */
+
+.sl-markdown-content h1,
+.sl-markdown-content h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.sl-markdown-content h2 {
+  padding-top: 0.4em;
+  border-top: 1px solid var(--sl-color-hairline);
+  margin-top: 2.4rem;
+}
+
+.sl-markdown-content h3 {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.sl-markdown-content blockquote {
+  border-inline-start: 2px solid var(--sl-color-accent);
+  font-style: normal;
+  color: var(--sl-color-gray-2);
+}
+
+.sl-markdown-content code {
+  font-size: 0.88em;
+}
+
+/* Digits that line up in a column should line up. */
+.sl-markdown-content table {
+  font-variant-numeric: tabular-nums;
+}
+
+.sl-markdown-content th {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sl-color-gray-3);
+}
+
+/* Any wide block scrolls inside itself; the page body never scrolls sideways. */
+.sl-markdown-content table,
+.sl-markdown-content pre {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+/* ── Feature call-outs (the overview's three pillars) ────────── */
+
+.pillars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin: 2rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pillar {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 3px;
+  padding: 1.3rem 1.4rem 1.5rem;
+  background: var(--sl-color-gray-7);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.pillar__kicker {
+  font-family: var(--sl-font-system-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sl-color-accent);
+  margin: 0;
+}
+
+.pillar__title {
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.pillar__title a {
+  color: inherit;
+  text-decoration: none;
+}
+.pillar__title a:hover {
+  color: var(--sl-color-text-accent);
+}
+
+.pillar p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--sl-color-gray-2);
+}
+
+/* ── Mermaid ─────────────────────────────────────────────────── */
+
+.mermaid {
+  margin: 1.8rem 0;
+  overflow-x: auto;
+}
+
+.mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Diagrams are click-to-enlarge (public/diagram-lightbox.js). Say so with the
+   cursor rather than with a caption on every figure. */
+.mermaid svg[data-sc-lightbox] {
+  cursor: zoom-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

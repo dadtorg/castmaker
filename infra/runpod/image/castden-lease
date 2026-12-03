@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""Inspect or renew the current instance lease without printing credentials."""
+import argparse
+import json
+import os
+import sys
+
+sys.path.insert(0, "/opt/castden")
+from podagent import request_json
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("seconds", nargs="?", type=int)
+args = parser.parse_args()
+port = int(os.environ.get("CASTDEN_AGENT_PORT", "19124"))
+token = os.environ.get("CASTDEN_AGENT_TOKEN", "")
+path = "/v1/status" if args.seconds is None else "/v1/lease"
+code, result = request_json(f"http://127.0.0.1:{port}{path}", token,
+    "GET" if args.seconds is None else "POST", None if args.seconds is None else {"seconds": args.seconds})
+if code != 200:
+    print(f"Agent request failed (HTTP {code}).", file=sys.stderr)
+    raise SystemExit(1)
+print(json.dumps(result.get("lease", result), indent=2))

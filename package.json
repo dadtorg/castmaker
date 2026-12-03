@@ -1,0 +1,23 @@
+{
+  "name": "castden",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "test": "node scripts/test.mjs",
+    "trace": "node scripts/trace.mjs",
+    "state": "node scripts/state.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "start": "node scripts/start.mjs",
+    "docs:build": "npm --prefix docs run build",
+    "docs:check": "node docs/scripts/check-bundle.mjs",
+    "local-comfy": "python3 -m installer.local_comfy",
+    "doctor": "node scripts/doctor.mjs",
+    "debug": "node scripts/doctor.mjs"
+  }
+}

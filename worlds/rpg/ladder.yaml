@@ -1,0 +1,119 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+name: LADDER_NAME
+
+rungs:
+  - level: 1
+    label: THE WATCH
+    wardrobe: >
+      the armor complete and closed -- gauntlet and vambrace buckled tight to
+      the wrist on both hands, every strap seated, plate and mail unbroken at
+      every seam
+    hands: >
+      one hand resting closed over a sheathed hilt, thumb hooked behind the
+      guard; the other hand loose and open at rest
+    camera: >
+      off-axis by fifteen to twenty degrees, slightly below eye level, full
+      length
+    light: >
+      low side light tracing a clean line along every buckle and seam, a soft
+      sheen where it crosses the plate or mail
+    presence_face: >
+      eyes on the middle distance, tracking something still far out at the edge
+      of what the eye can resolve; the jaw loose rather than set
+    presence_body: >
+      weight even through both feet, spine long and unhurried, the whole line of
+      the body at rest and still holding its tone
+
+  - level: 2
+    label: THE CLASH
+    wardrobe: >
+      the same armor, the weapon-hand's gauntlet strap snapped and its
+      back-of-hand plate hanging loose against the wrist; everything else still
+      closed
+    hands: >
+      the weapon hand closed hard around the grip, tendons standing on the back
+      of it; the other hand out and open for balance, fingers spread wide
+    camera: >
+      hip height, three-quarter oblique, waist-up -- following the weapon arm
+      rather than the whole body
+    light: >
+      the same light hardened and moving, catching the raised weapon arm and
+      dropping the rest into shadow; a hard edge where it crosses the broken
+      plate
+    presence_face: >
+      eyes narrowed on a fixed point past the lens, breath held on the exhale;
+      nothing in the face left soft
+    presence_body: >
+      shoulders turned hard into the swing, the torso twisted past where it
+      would naturally stop, weight thrown forward into the strike
+
+  - level: 3
+    label: THE WOUND
+    wardrobe: >
+      the same loose plate at the wrist, and now the mail beneath it is parted
+      too -- a torn line at the wrist guard, a line of blood following the
+      broken edge
+    hands: >
+      the same closed grip as the rung below, and the free hand has left balance
+      for a new job -- pressed flat and hard over the torn wrist guard, holding
+      pressure rather than resting. Below this rung the free hand is always
+      open; here it closes
+    camera: >
+      the same position as the rung below, one step closer -- waist-up,
+      three-quarter oblique, the framing held rather than re-composed
+    light: >
+      the same hard light as the rung below, now finding the torn mail and what
+      shows through it -- raking across the broken edge so the wound reads as a
+      shape and a shadow, the beam travelling on across the parted links and the
+      skin they leave open
+    presence_face: >
+      the same fixed point as the rung below, and the held breath finally goes
+      -- teeth still set, the sound of it more exhale than voice
+    presence_body: >
+      the same twist as the rung below, and the driving shoulder has dropped --
+      ribs pulled in tight on one side, weight caught rather than thrown
+
+  - level: 4
+    label: THE RECKONING
+    wardrobe: >
+      the vambrace and the torn mail exactly as the fight left them, the blood
+      at the wrist dried dark rather than red; the gauntlet's remaining strap
+      still closed
+    hands: >
+      both hands closed around the grip now, one stacked over the other, the
+      knuckles standing hard and pale
+    camera: hands-and-fabric, high angle looking down, close on the grip
+    light: >
+      the same raking edge, low and long, now falling across a held stillness --
+      the weapon's length, the knuckles, the closed hands; dust in the light the
+      only thing still moving in the frame
+    presence_face: >
+      eyes down on the weapon hand, unfocused past it; the breath still ragged
+      through parted lips
+    presence_body: >
+      the forearms rigid to a locked wrist, tendons drawn tight under the skin,
+      the point grounded and carrying real weight -- the grip is the only thing
+      in the frame still holding on

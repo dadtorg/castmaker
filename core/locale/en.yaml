@@ -1,0 +1,190 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+action.cancel: CANCEL
+action.close: CLOSE
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+welcome.eyebrow: FIRST RUN
+welcome.headline: Welcome to Castmaker
+welcome.body: >-
+  Castmaker makes one character look like the same person in every image of a
+  set. You describe them once, and that description goes into every frame,
+  instead of being written again for each one and drifting.
+welcome.next_label: WHAT HAPPENS NEXT
+welcome.next_body: >-
+  We check this computer, you choose what draws the pictures, then we make sure
+  it has what it needs. You can stop at any point and come back to it.
+welcome.begin: BEGIN
+welcome.resume: The steps you have finished are still finished.
+
+
+
+
+
+
+
+
+
+
+
+
+
+setup.loading: FIRST RUN
+setup.loading_where: Looking at this computer
+setup.loading_first: Checking Python, the library and the renderer
+setup.loading_slow: Still going. The renderer address is the slow part when nothing answers there
+setup.no_stages: Nothing to show yet
+setup.checks: CHECKS
+setup.actions: ACTIONS
+setup.settings: SETTINGS
+setup.inventory: WHAT THIS RENDERER HOLDS
+setup.which: WHAT SHOULD DRAW THE PICTURES
+setup.which_none: Nothing chosen yet. Pick one above.
+
+
+
+
+
+setup.done: Done
+setup.blocked: Waiting on an earlier step
+setup.complete: Everything on this machine is ready
+
+
+
+
+
+setup.is_set: set
+setup.not_set: not set
+setup.keep_secret: Leave blank to keep the value already saved
+
+
+setup.save: SAVE
+setup.saved_live: Saved, and this process picked it up
+setup.save_failed: Not saved
+setup.nothing_changed: Nothing to save
+setup.other_machine: >-
+  Another machine last wrote the configuration, so this screen is read-only
+  here. Change it there, or take over from that machine.
+
+
+setup.check_again: CHECK AGAIN
+setup.rechecked: Checked again just now
+setup.probe_failed: That probe did not complete
+setup.unreachable: Nothing answered at that address
+setup.try_again: TRY AGAIN
+
+
+
+
+
+
+setup.action_failed: That action did not complete
+setup.unknown_action: This version does not know how to run that action
+
+
+
+setup.confirm_spend: This starts a machine that bills by the hour. Continue?
+
+
+setup.reset: RESET
+setup.reset_button: RESET THIS STEP
+setup.reset_confirm: Reset this step?
+setup.reset_stop_pod: This also stops the rented machine, so it stops billing.
+setup.cleared: Cleared
+
+
+setup.proof_frame: The first frame this installation produced
+
+
+dropin.title: DROP IN
+dropin.open: DROP IN
+dropin.paste_placeholder: Paste a bundle, or drop a file here
+dropin.reading: Reading it
+dropin.shape: What this is
+dropin.replaces: What it replaces
+dropin.repairs: What had to be fixed
+dropin.no_repairs: Nothing needed fixing
+dropin.not_a_bundle: This is not a bundle this version can read
+dropin.apply: ADD IT
+
+
+
+dropin.stays_here: Nothing you drop in leaves this machine

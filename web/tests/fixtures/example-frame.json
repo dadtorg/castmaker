@@ -1,0 +1,4 @@
+{
+ "_about": "The first frame a renderer drew at the end of setup in a Castmaker 1.0.0 test library, shown on the last setup screen. The picture is kept with the maintainers and served with --examples.",
+ "first_frame": "example-first-frame.jpg"
+}

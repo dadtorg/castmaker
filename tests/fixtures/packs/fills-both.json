@@ -1,0 +1,12 @@
+{
+  "kind": "recipe_pack",
+
+  "_why": "A pack that fills every slot the fixture bank declares. Load it by passing its path explicitly to `recipes.load(packs=[...])` — it deliberately does not carry the `*.local.json` suffix `PACK_GLOB` globs, so it can never be picked up by a real run and can never be mistaken for an operator's own tuned stack.",
+
+  "_why_these_exact_keys": "This file spent an hour inert and reported nothing, which is the lesson worth keeping. It carried `fills` where the loader reads `slots` (farm/recipes.py:241), wrote its keys as `@subject` where the loader strips the prefix before lookup (farm/recipes.py:271), and stated no `kind`, so `_read_document` classed it a document of no stated kind and took nothing from it. Every one of those three failed SILENTLY: a fixture that fills nothing looks exactly like a recipe with no slots, so the tests it backs would have passed while proving nothing.",
+
+  "slots": {
+    "subject": "subject-model.safetensors",
+    "style": "style-model.safetensors"
+  }
+}

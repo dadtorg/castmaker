@@ -1,0 +1,137 @@
+{
+ "catalog_shortlist": [
+  "rpgv7.3",
+  "rpgv7.2"
+ ],
+ "recipes": [
+  {
+   "id": "rpgv7.2",
+   "name": "recipe:rpgv7.2",
+   "label": "RPG v7.2 — official",
+   "catalog": true,
+   "enabled": true,
+   "engine": "ksampler",
+   "steps": 12,
+   "cfg": 1.0,
+   "sampler": "euler",
+   "scheduler": "simple",
+   "denoise": 1.0,
+   "prompt_prefix": "",
+   "prompt_suffix": "",
+   "trigger": "dnddarkestfantasy",
+   "loras": [
+    [
+     "rpg-v7.safetensors",
+     0.8
+    ],
+    [
+     "krea2_darkbrush.safetensors",
+     0.4
+    ]
+   ]
+  },
+  {
+   "id": "rpgv7.2-wide",
+   "name": "recipe:rpgv7.2-wide",
+   "label": "RPG v7.2 — official, 16:9 duplication suppression",
+   "catalog": false,
+   "enabled": true,
+   "engine": "ksampler",
+   "steps": 12,
+   "cfg": 1.0,
+   "sampler": "euler",
+   "scheduler": "simple",
+   "denoise": 1.0,
+   "prompt_prefix": "",
+   "prompt_suffix": "",
+   "trigger": "dnddarkestfantasy",
+   "loras": [
+    [
+     "rpg-v7.safetensors",
+     0.8
+    ],
+    [
+     "krea2_darkbrush.safetensors",
+     0.4
+    ]
+   ],
+   "prompt_weight": {
+    "suppress": [
+     "two women",
+     "second woman",
+     "diptych",
+     "split screen",
+     "collage"
+    ],
+    "suppress_weight": -1.0
+   }
+  },
+  {
+   "id": "rpgv7.3",
+   "name": "recipe:rpgv7.3",
+   "label": "RPG v7.3 · official (DPM++ 2M)",
+   "catalog": true,
+   "enabled": true,
+   "engine": "ksampler",
+   "steps": 12,
+   "cfg": 1.0,
+   "sampler": "dpmpp_2m",
+   "scheduler": "simple",
+   "denoise": 1.0,
+   "prompt_prefix": "",
+   "prompt_suffix": "",
+   "trigger": "dnddarkestfantasy",
+   "loras": [
+    [
+     "rpg-v7.safetensors",
+     0.8
+    ],
+    [
+     "krea2_darkbrush.safetensors",
+     0.4
+    ]
+   ]
+  },
+  {
+   "id": "rpgv7.3-wide",
+   "name": "recipe:rpgv7.3-wide",
+   "label": "RPG v7.3 · 16:9 arm (duplication suppression)",
+   "catalog": false,
+   "enabled": true,
+   "engine": "ksampler",
+   "steps": 12,
+   "cfg": 1.0,
+   "sampler": "dpmpp_2m",
+   "scheduler": "simple",
+   "denoise": 1.0,
+   "prompt_prefix": "",
+   "prompt_suffix": "",
+   "trigger": "dnddarkestfantasy",
+   "loras": [
+    [
+     "rpg-v7.safetensors",
+     0.8
+    ],
+    [
+     "krea2_darkbrush.safetensors",
+     0.4
+    ]
+   ],
+   "prompt_weight": {
+    "suppress": [
+     "two women",
+     "second woman",
+     "diptych",
+     "split screen",
+     "collage"
+    ],
+    "suppress_weight": -1.0
+   }
+  }
+ ],
+ "wide_recipe": {
+  "rpgv7.3": "rpgv7.3-wide",
+  "rpgv7.2": "rpgv7.2-wide"
+ },
+ "thumb_recipe": {}
+}

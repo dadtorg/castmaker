@@ -1,0 +1,363 @@
+{
+ "schema_version": 1,
+ "roster": {
+  "swatches": {
+   "Ash blonde": "#C9BB9A",
+   "Bleached white": "#F2EDE0",
+   "Dirty blonde": "#B39A6A",
+   "Golden blonde": "#D9AE55",
+   "Honey blonde": "#C99A44",
+   "Platinum blonde": "#E4DCC4",
+   "Strawberry blonde": "#C98E5E",
+   "Chestnut": "#7A4A2B",
+   "Chocolate brown": "#4A2E1E",
+   "Dark brown": "#3A2419",
+   "Espresso": "#2A1A12",
+   "Light brown": "#8A6039",
+   "Blue-black": "#12141F",
+   "Jet black": "#0C0B0C",
+   "Soft black": "#1C1A19",
+   "Auburn": "#7E3A22",
+   "Burgundy": "#5A1F28",
+   "Copper red": "#B4552A",
+   "Ginger": "#C96B33",
+   "Titian red": "#A64526",
+   "Platinum grey": "#BFBAB2",
+   "Salt and pepper": "#8E8B86",
+   "Silver": "#CFCBC4",
+   "White": "#EFEAE0",
+   "Iron grey": "#6E6A66",
+   "Dark roots, blonde lengths": "#9C7F52",
+   "Honey balayage": "#C29A5E",
+   "Ombré blonde": "#CBAE7C",
+   "Rose gold": "#C98B7A"
+  },
+  "swatch_words": [
+   [
+    "blonde|blond",
+    "#CDB183"
+   ],
+   [
+    "platinum|silver",
+    "#CFCBC4"
+   ],
+   [
+    "white|bleach",
+    "#EFEAE0"
+   ],
+   [
+    "grey|gray|iron|ash",
+    "#8E8B86"
+   ],
+   [
+    "black|raven|jet",
+    "#0F0E0F"
+   ],
+   [
+    "brown|chestnut|espresso|chocolate",
+    "#4A2E1E"
+   ],
+   [
+    "red|ginger|copper|auburn|titian|burgundy|rust",
+    "#A9482A"
+   ],
+   [
+    "gold|honey|amber",
+    "#C6994F"
+   ]
+  ],
+  "pinned": [
+   "gender"
+  ],
+  "clauses": {
+   "heritage": "mixed with {value}",
+   "build": "build {value}",
+   "bust": "bust {value}",
+   "char_class": "class {value}"
+  },
+  "hair_order": [
+   "hair_color",
+   "hair_length",
+   "hair_texture"
+  ],
+  "openers": {
+   "similar": "This one keeps the roster’s house look and changes its hair and one more attribute, and those two are the whole reason to shoot the card.",
+   "unique": "This combination has never existed in this catalogue — it is an unused corner of it, chosen where the roster is emptiest.",
+   "opposite": "Nothing on this roster looks like this. Every choice below is one the catalogue has never made."
+  },
+  "closer": "Write the person around it: name them, give them a life, a job and a reason to be in front of a camera. Keep every physical detail above exactly as stated — it is the whole point of this card.",
+  "too_short": [
+   "Buzzed",
+   "Cropped",
+   "Ear-length"
+  ],
+  "needs_length": [
+   "High ponytail",
+   "Low ponytail",
+   "Side ponytail",
+   "Two high tails",
+   "Two low tails",
+   "Low bun",
+   "Top-knot",
+   "High rounded bun",
+   "Twisted and pinned",
+   "French twist",
+   "Claw-clipped",
+   "Braided",
+   "Two braids",
+   "Fishtail braid",
+   "Fine braids worn loose"
+  ],
+  "group_axis": "look",
+  "lead_axis": "look",
+  "secondary_axis": "heritage",
+  "excluded_axes": [
+   "gender"
+  ],
+  "hair_worn_axis": "hair_worn",
+  "hair_template": "Hair: {value}{worn}.",
+  "hair_worn_template": ", worn {value}",
+  "hook": "What sets this card apart from every other on the wall: {value}.",
+  "headline_age": "A {age}-year-old ",
+  "headline_prefix": "A ",
+  "headline_segments": [
+   {
+    "keys": [
+     "look"
+    ]
+   },
+   {
+    "keys": [
+     "heritage"
+    ],
+    "prefix": " mixed with "
+   },
+   {
+    "keys": [
+     "build"
+    ],
+    "prefix": ", ",
+    "lower": true
+   },
+   {
+    "keys": [
+     "bust"
+    ],
+    "prefix": ", ",
+    "suffix": " bust",
+    "lower": true
+   },
+   {
+    "keys": [
+     "hair_length",
+     "hair_color"
+    ],
+    "prefix": ", ",
+    "suffix": " hair",
+    "lower": true
+   },
+   {
+    "keys": [
+     "hair_worn"
+    ],
+    "prefix": " worn ",
+    "lower": true
+   }
+  ],
+  "headline_omit": [
+   "gender",
+   "hair_texture"
+  ],
+  "compatibility": {
+   "left_axis": "hair_length",
+   "right_axis": "hair_worn"
+  }
+ },
+ "local_draft": {
+  "compiler": "legacy-editorial-v1",
+  "negative_prompt": "child, teen, adolescent, youthful face, age ambiguity, extra fingers, fused hands, duplicate limbs, duplicate person, distorted anatomy, plastic skin, text, logo, watermark",
+  "multi_negative": "extra person, duplicate woman, duplicate body, same face, merged bodies, overlapping bodies, reflection, mirror image",
+  "forbidden_positive": [
+   "no",
+   "not",
+   "none",
+   "never",
+   "without",
+   "sans",
+   "minus",
+   "avoid",
+   "absent",
+   "lacking",
+   "devoid",
+   "except",
+   "excluding",
+   "omit"
+  ],
+  "stages": [
+   {
+    "label": "FULL LOOK",
+    "guidance": "Document the complete outfit and establish identity before changing a garment.",
+    "soloBeat": "Full look held in an asymmetric opening pose, steady gaze past camera.",
+    "duoBeat": "Separate full looks on staggered marks, independent sightlines and asymmetric poses.",
+    "light": "side window light wrapping the adult face and tracing a sheen along the complete garment"
+   },
+   {
+    "label": "RELEASE",
+    "guidance": "Change one garment state only: lower the shoulder line and gather the garment at the waist.",
+    "soloBeat": "Shoulder line released, garment gathered at the waist, weight settled onto one hip.",
+    "duoBeat": "Each shoulder line released, garments gathered at the waist, bodies held on separate marks.",
+    "light": "side window light raking across collarbones and tracing the gathered fabric at the waist"
+   },
+   {
+    "label": "REVEAL",
+    "guidance": "Show the physical result: garment low on the hips, adult torso visible, footwear retained.",
+    "soloBeat": "Garment gathered low around the hips, adult torso visible, one knee bent off the shoulder line.",
+    "duoBeat": "Garments gathered low around the hips, adult torsos visible, offset stances and separate sightlines.",
+    "light": "side window light raking across adult torsos and tracing compression in fabric at the hips"
+   },
+   {
+    "label": "figure STUDY",
+    "guidance": "Finish as a complete head-to-toe fine-art figure. Keep removed wardrobe in the shot note; omit it from the positive prompt if the renderer puts it back on the body.",
+    "soloBeat": "Fine-art figure closing pose, removed wardrobe arranged on the bench, relaxed jaw and off-camera gaze.",
+    "duoBeat": "Fine-art figure closing composition, removed wardrobe arranged on the bench, separate poses and sightlines.",
+    "light": "side window light wrapping collarbones, abdomens and hips, falling into a soft floor shadow"
+   }
+  ],
+  "cameras": [
+   "distant architectural wide from the doorway · full-room establishing",
+   "off-axis medium-wide at eye level · opposite room marks",
+   "low lateral at hip height · full-length moving figures",
+   "elevated diagonal from the doorway · full-length",
+   "strict side-on at eye level · two depth planes",
+   "compressed long-lens past a doorframe edge · full-length",
+   "deep-focus room view · foreground and background marks",
+   "high corner wide · overhead three-quarter room",
+   "distant floor-level wide · complete head-to-toe figures",
+   "centered distant wide · formal full-room elevation"
+  ],
+  "location_fragment": "limewashed plaster wall, warm oak floor, gauze curtains, late-afternoon side window",
+  "number_words": [
+   "zero",
+   "one",
+   "two",
+   "three",
+   "four",
+   "five",
+   "six",
+   "seven",
+   "eight",
+   "nine",
+   "ten"
+  ],
+  "duo_beats": [
+   [
+    "Both complete looks enter at the far doorway as small figures on separate strides.",
+    "Complete looks settle at opposite walls with clear empty floor and independent sightlines.",
+    "Complete looks cross separate bands of window light on different depth planes."
+   ],
+   [
+    "Each shoulder line releases once while both adults remain on separate marks.",
+    "Released garments stay gathered at the waist as the adults move to staggered depth planes.",
+    "Waist-gathered garments hold their visible state while one adult turns in profile and the other faces away."
+   ],
+   [
+    "Garments gather low around both hip lines with adult torsos visible on separate marks.",
+    "The first adult stands near the window while the second sits by the opposite wall, garments low at the hips.",
+    "Both bare adult torsos remain visible as the adults cross to new asymmetric marks."
+   ],
+   [
+    "The first fully figure adult sits upright while the second stands apart, complete bodies visible.",
+    "Both fully figure adults move to new asymmetric marks with separate poses and sightlines.",
+    "Both fully figure adults hold a distant final architectural tableau at blue hour."
+   ]
+  ],
+  "scheme_colours": [
+   "multicolour",
+   "multicolor",
+   "monochrome",
+   "neon",
+   "iridescent",
+   "metallic"
+  ],
+  "templates": {
+   "heritage": "{value} features",
+   "hair": "{value} hair",
+   "build": "{value} adult figure",
+   "default_build": "natural adult proportions",
+   "no_outfit": "fully figure adult figure, barefoot stance",
+   "garment_fallback": "editorial garment",
+   "footwear_default": "bare feet",
+   "age_solo": "editorial photograph of a {age}-year-old adult woman",
+   "age_each": "{age}-year-old",
+   "age_multi": "editorial photograph of exactly {count} adult women, {ages}",
+   "ordinal_first": "first woman, ",
+   "ordinal_other": "second woman, ",
+   "closing_solo": "complete head-to-toe fine-art figure closing pose, relaxed jaw and off-camera gaze",
+   "closing_multi": "complete head-to-toe fine-art figure composition, separate asymmetric poses and independent sightlines",
+   "style": "{value} visual register",
+   "camera": "photographed {value}",
+   "texture_skin": "natural skin texture and clear adult facial proportions",
+   "texture_cloth": "visible fabric tension following the asymmetric body line",
+   "texture_final": "relaxed hands and an elongated asymmetrical body line",
+   "texture_multi": "measured space between both bodies",
+   "texture_solo": "head angled away from the shoulder line",
+   "negative_third": "third person",
+   "negative_final": "clothing, dress, skirt, towel, fabric on body, underwear",
+   "direction_multi": "Both verified adults share the frame as physical contact: weight, hands, garments, and — when the brief asks — lovemaking. Write the touch, not two people posing on separate marks.",
+   "direction_solo": "The adult model moves with a measured, self-possessed gaze; every frame reads as deliberate fashion editorial.",
+   "rulebook_multi": "State exactly {count} adults in every positive prompt and suppress extra or duplicate bodies in the negative prompt.",
+   "location_name": "Window Atelier",
+   "location_description": "Empty limewashed studio with a warm oak floor, low upholstered bench, ceiling-height gauze curtains, and late-afternoon side light entering from one tall window."
+  },
+  "wardrobe_states": [
+   "{garment} precisely worn{neckwear}, {footwear}{accessory}",
+   "{worn} lowered from the shoulders and gathered at the waist, {footwear}{accessory}",
+   "{worn} gathered low around the hips, figure adult torso visible, {footwear}{accessory}",
+   "fully figure adult figure, complete head-to-toe bare adult body{accessory}"
+  ],
+  "rulebook": [
+   "Verified adults aged 21+ only.",
+   "Adult editorial nudity, eroticism, cosplay, lovemaking and intercourse are in scope when the brief asks.",
+   "Advance one garment state per frame and show its visible physical result.",
+   "Use asymmetry, physical light, explicit camera position, and 70–100 word affirmative prompts."
+  ],
+  "audit": {
+   "labels": {
+    "length": "70–100 words",
+    "register": "Editorial register",
+    "ages": "Exact ages",
+    "adult": "Adult language",
+    "subject_count": "Exact subject count",
+    "affirmative": "Affirmative positive",
+    "light": "Physical light",
+    "camera": "Camera position"
+   },
+   "details": {
+    "length": "{count} words",
+    "register": "medium leads the prompt",
+    "ages_missing": "missing {values}",
+    "ages_all": "all cast ages present",
+    "adult": "adult body language is explicit",
+    "count_ok": "exactly {count} adults",
+    "count_missing": "require exactly {count} adults",
+    "count_solo": "single-subject frame",
+    "affirmative_missing": "move to negative: {values}",
+    "affirmative_ok": "positive describes visible facts",
+    "light": "light acts on anatomy or material",
+    "camera": "physical viewpoint is named"
+   },
+   "register_prefix": "editorial photograph of ",
+   "adult_pattern": "\\badult (woman|women|figure|proportions|torso)",
+   "light_pattern": "\\b(raking|wrapping|tracing|falling)\\b",
+   "camera_patterns": [
+    "photographed\\s+(directly|low|straight|three-quarter)",
+    "photographed\\s+.*\\s+at\\s+(knee|hip|chest)\\s+height",
+    "\\b(low angle|eye-level|elevated frontal|directly overhead|three-quarter oblique|straight-on)\\b"
+   ],
+   "count_pattern": "\\bexactly (?:{word}|{number})(?: [a-z-]+){{0,3}} adult women\\b",
+   "age_pattern": "\\b{age}-year-old\\b",
+   "minimum_words": 70,
+   "maximum_words": 100
+  }
+ }
+}

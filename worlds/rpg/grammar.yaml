@@ -1,0 +1,112 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+identity_sentence:
+
+
+
+  slots: [subject, origin, char_class, build, hair, anchor]
+
+  prose:
+
+
+
+
+
+
+
+
+
+
+
+    look:
+      Human: of human descent
+      Halfling: of halfling descent
+      Dwarf: of dwarven descent
+      Gnome: of gnomish descent
+      Half-elf: of half-elven descent
+      High elf: of high elven descent
+      Wood elf: of wood elven descent
+      Dark elf: of dark elven descent
+      Tiefling: of tiefling descent
+      Aasimar: of aasimar descent
+      Genasi: of genasi descent
+      Orc: of orcish descent
+      Half-orc: of half-orcish descent
+      Goliath: of goliath descent
+
+
+      Dragonborn: dragonborn, scaled and crested
+      Beastfolk: beastfolk, furred and long-limbed
+      Undead: long dead and still walking
+      Construct: forge-made, plate and pin where a body would be
+
+
+
+
+
+
+
+    build:
+      Lean and scarred: lean and scarred
+      Battle-worn: battle-worn and carrying it
+      Broad: broad through the shoulder and stone-slow with it
+      Slight: slight and deliberate with it
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    hair_length:
+      Buzzed: buzzed close to the scalp
+      Cropped: cropped close
+      Ear-length: ear-length
+      Chin-length: chin-length
+      Jaw-length: jaw-length
+      Shoulder-length: shoulder-length
+      Collarbone: collarbone-length
+      Mid-back: mid-back length
+      Waist-length: waist-length
+      Hip-length: hip-length
+
+
+
+
+
+
+
+
+    hair_cut:
+      Loose: worn loose
+      Warrior's knot: bound up in a warrior's knot
+      Court braid: bound in a court braid
+      Twin braids: worn in two braids
+      Crown braid: wound in a braid across the crown
+      Shaved sides: shaved close at both sides
+      Wolf tail: gathered at the nape in a wolf tail
+      Shorn: shorn to the skin

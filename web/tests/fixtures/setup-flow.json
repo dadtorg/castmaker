@@ -1,0 +1,677 @@
+{
+  "ladder": {
+    "current": "renderer",
+    "complete": false,
+    "config_host": "",
+    "this_host": "example",
+    "config_read_only": false,
+    "restart_hint": "",
+    "version": "1.0.0",
+    "jobs": [],
+    "simulating": false,
+    "stages": [
+      {
+        "id": "machine",
+        "n": 1,
+        "label": "This machine",
+        "question": "Can this computer run Castmaker?",
+        "state": "done",
+        "headline": "All 4 checks on this stage pass.",
+        "checks": [
+          {
+            "id": "python",
+            "label": "python",
+            "severity": "ok",
+            "value": "python 3.11 in a private environment",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "dependencies",
+            "label": "dependencies",
+            "severity": "ok",
+            "value": "6 of 6 import",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "runtime_directory",
+            "label": "runtime directory",
+            "severity": "ok",
+            "value": "writable, outside the tree",
+            "fix": "",
+            "detail": ""
+          }
+        ],
+        "fields": [],
+        "actions": [
+          {
+            "id": "recheck",
+            "label": "Check",
+            "kind": "reload",
+            "danger": false,
+            "enabled": true,
+            "disabled_reason": ""
+          }
+        ],
+        "modes": [],
+        "mode": "",
+        "blocked_by": "",
+        "resettable": false
+      },
+      {
+        "id": "renderer",
+        "n": 2,
+        "label": "The renderer",
+        "question": "Is there something that can render a frame?",
+        "state": "current",
+        "headline": "",
+        "checks": [
+          {
+            "id": "renderer.release",
+            "label": "Renderer release",
+            "severity": "ok",
+            "value": "Rented renderer release 2026.10.11.1 is qualified.",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.credit",
+            "label": "Credit",
+            "severity": "ok",
+            "value": "$25.00 on the account.",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.rights",
+            "label": "Key permissions",
+            "severity": "ok",
+            "value": "The key reads the catalogue and this account's pods.",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.downloads",
+            "label": "Model downloads",
+            "severity": "ok",
+            "value": "Download access checked for the 5 declared model files; bundled files are verified during installation.",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.checked",
+            "label": "Checked at",
+            "severity": "ok",
+            "value": "10:00:00",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.file.krea2_turbo_fp8_scaled.safetensors",
+            "label": "krea2_turbo_fp8_scaled.safetensors",
+            "severity": "ok",
+            "value": "",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.file.krea2_darkbrush.safetensors",
+            "label": "krea2_darkbrush.safetensors",
+            "severity": "ok",
+            "value": "",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.file.rpg-v7.safetensors",
+            "label": "rpg-v7.safetensors",
+            "severity": "ok",
+            "value": "",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.file.qwen3vl_4b_fp8_scaled.safetensors",
+            "label": "qwen3vl_4b_fp8_scaled.safetensors",
+            "severity": "ok",
+            "value": "",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.file.qwen_image_vae.safetensors",
+            "label": "qwen_image_vae.safetensors",
+            "severity": "ok",
+            "value": "",
+            "fix": "",
+            "detail": ""
+          }
+        ],
+        "fields": [
+          {
+            "name": "RUNPOD_API_KEY",
+            "label": "RunPod API key",
+            "control": "password",
+            "secret": true,
+            "value": "",
+            "state": "set",
+            "options": [],
+            "placeholder": "Stored. Type a new one to replace it.",
+            "optional": false,
+            "where": "https://console.runpod.io/user/credentials?tab=api-key",
+            "shadowed": [],
+            "needed": false
+          },
+          {
+            "name": "CIVITAI_TOKEN",
+            "label": "Civitai token",
+            "control": "password",
+            "secret": true,
+            "value": "",
+            "state": "set",
+            "options": [],
+            "placeholder": "Stored. Type a new one to replace it.",
+            "optional": false,
+            "where": "https://civitai.com/user/account",
+            "shadowed": [],
+            "needed": false
+          }
+        ],
+        "actions": [
+          {
+            "id": "recheck",
+            "label": "Check",
+            "kind": "reload",
+            "danger": false,
+            "enabled": true,
+            "disabled_reason": ""
+          },
+          {
+            "id": "set_up_renderer",
+            "label": "Set up the renderer",
+            "kind": "task",
+            "danger": true,
+            "enabled": true,
+            "disabled_reason": ""
+          }
+        ],
+        "modes": [
+          {
+            "id": "rented",
+            "label": "Rent a GPU by the hour",
+            "detail": "Castmaker rents a machine, fills its disk with everything the recipes need, and gives it back when you are done. You need a RunPod account with a little credit on it."
+          },
+          {
+            "id": "local",
+            "label": "I already run ComfyUI",
+            "detail": "Connecting a ComfyUI server you run, on this computer or on your network, is coming in a later version.",
+            "note": "Coming soon",
+            "unavailable": true
+          }
+        ],
+        "mode": "rented",
+        "blocked_by": "",
+        "resettable": true
+      },
+      {
+        "id": "stocked",
+        "n": 3,
+        "label": "The files",
+        "question": "Does the renderer hold every file the recipes name?",
+        "state": "pending",
+        "headline": "",
+        "checks": [],
+        "fields": [],
+        "actions": [],
+        "modes": [],
+        "mode": "",
+        "blocked_by": "",
+        "resettable": false
+      },
+      {
+        "id": "first",
+        "n": 4,
+        "label": "The first frame",
+        "question": "Has anything actually come out of it?",
+        "state": "pending",
+        "headline": "",
+        "checks": [],
+        "fields": [],
+        "actions": [],
+        "modes": [],
+        "mode": "",
+        "blocked_by": "",
+        "resettable": false
+      },
+      {
+        "id": "writer",
+        "n": 4,
+        "label": "The writer",
+        "question": "Can it write a prompt?",
+        "state": "done",
+        "headline": "",
+        "checks": [],
+        "modes": [],
+        "mode": "",
+        "blocked_by": "",
+        "resettable": true,
+        "fields": [
+          {
+            "name": "WRITER_API_KEY",
+            "label": "OpenRouter API key",
+            "control": "password",
+            "secret": true,
+            "value": "",
+            "state": "set",
+            "options": [],
+            "placeholder": "Stored. Type a new one to replace it.",
+            "optional": false,
+            "where": "https://openrouter.ai/keys",
+            "shadowed": [],
+            "needed": false
+          }
+        ],
+        "actions": [
+          {
+            "id": "probe_writer",
+            "label": "Test the writer",
+            "kind": "probe",
+            "danger": false,
+            "enabled": true,
+            "disabled_reason": ""
+          }
+        ]
+      }
+    ]
+  },
+  "plan": {
+    "rows": [
+      {
+        "id": "renderer.writer",
+        "label": "The writer",
+        "severity": "ok",
+        "value": "The writer answered its test.",
+        "fix": "",
+        "detail": ""
+      },
+      {
+        "id": "renderer.disk.now",
+        "label": "The disk",
+        "severity": "ok",
+        "value": "None recorded for this installation. Setup creates a separate disk.",
+        "fix": "",
+        "detail": ""
+      },
+      {
+        "id": "renderer.disk.holds",
+        "label": "What goes on it",
+        "severity": "ok",
+        "value": "The 5 RPG model files, about 19.3 GB on a 50 GB disk. ComfyUI runs from the renderer image.",
+        "fix": "",
+        "detail": ""
+      },
+      {
+        "id": "renderer.disk.prep",
+        "label": "Preparation",
+        "severity": "ok",
+        "value": "The plan uses GPU preparation at $0.69/hour and releases it after verification. If it is taken at creation, the next cheapest machine in the plan is used.",
+        "fix": "",
+        "detail": ""
+      },
+      {
+        "id": "renderer.disk.kept",
+        "label": "Retained storage",
+        "severity": "ok",
+        "value": "Storage is estimated at $3.50/month while retained.",
+        "fix": "",
+        "detail": ""
+      },
+      {
+        "id": "renderer.disk.resume",
+        "label": "If interrupted",
+        "severity": "ok",
+        "value": "Verified files and partial downloads remain available for resume. Compute has a renewable idle lease and a fixed deadline.",
+        "fix": "",
+        "detail": ""
+      },
+      {
+        "id": "renderer.machine.card",
+        "label": "The machine",
+        "severity": "ok",
+        "value": "NVIDIA GeForce RTX 4090, 24 GB, $0.69/hour in EU-RO-1, stock high. If it is gone or does not start within 7 minutes, the next card is tried.",
+        "fix": "",
+        "detail": ""
+      },
+      {
+        "id": "renderer.machine.bills",
+        "label": "Spending limit",
+        "severity": "ok",
+        "value": "Limit for this rental: $5.00. Retained storage remains billable after compute stops.",
+        "fix": "",
+        "detail": ""
+      },
+      {
+        "id": "renderer.machine.watch",
+        "label": "Automatic shutdown",
+        "severity": "ok",
+        "value": "The instance has a renewable idle lease and a fixed deadline. The local watchdog also checks spending; closing a browser tab does not immediately stop compute.",
+        "fix": "",
+        "detail": ""
+      }
+    ],
+    "ready": true
+  },
+  "installing": {
+    "kind": "provision",
+    "state": "running",
+    "running": true,
+    "step": "Downloading and verifying the model files for RPG. 13.14 / 19.34 GB.",
+    "steps_done": 4,
+    "steps_total": 12,
+    "seconds": 106,
+    "budget": 5.0,
+    "error": "",
+    "result": {},
+    "detail": {
+      "gb_done": 13.14,
+      "gb_total": 19.34,
+      "mbps": 312,
+      "connections": 7
+    }
+  },
+  "done": {
+    "kind": "provision",
+    "state": "done",
+    "running": false,
+    "step": "finished",
+    "steps_done": 12,
+    "steps_total": 12,
+    "seconds": 321,
+    "error": "",
+    "result": {
+      "said": "A first frame came out of the renderer.",
+      "COMFY_URL": "https://example-8188.proxy.runpod.net",
+      "volume_id": "example1234"
+    }
+  },
+  "finished": {
+    "current": "",
+    "complete": true,
+    "config_host": "",
+    "this_host": "example",
+    "config_read_only": false,
+    "restart_hint": "",
+    "version": "1.0.0",
+    "jobs": [],
+    "simulating": false,
+    "stages": [
+      {
+        "id": "machine",
+        "n": 1,
+        "label": "This machine",
+        "question": "Can this computer run Castmaker?",
+        "state": "done",
+        "headline": "All 4 checks on this stage pass.",
+        "checks": [
+          {
+            "id": "python",
+            "label": "python",
+            "severity": "ok",
+            "value": "python 3.11 in a private environment",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "dependencies",
+            "label": "dependencies",
+            "severity": "ok",
+            "value": "6 of 6 import",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "runtime_directory",
+            "label": "runtime directory",
+            "severity": "ok",
+            "value": "writable, outside the tree",
+            "fix": "",
+            "detail": ""
+          }
+        ],
+        "fields": [],
+        "actions": [
+          {
+            "id": "recheck",
+            "label": "Check",
+            "kind": "reload",
+            "danger": false,
+            "enabled": true,
+            "disabled_reason": ""
+          }
+        ],
+        "modes": [],
+        "mode": "",
+        "blocked_by": "",
+        "resettable": false
+      },
+      {
+        "id": "renderer",
+        "n": 2,
+        "label": "The renderer",
+        "question": "Is there something that can render a frame?",
+        "state": "done",
+        "headline": "",
+        "checks": [
+          {
+            "id": "renderer.release",
+            "label": "Renderer release",
+            "severity": "ok",
+            "value": "Rented renderer release 2026.10.11.1 is qualified.",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.credit",
+            "label": "Credit",
+            "severity": "ok",
+            "value": "$25.00 on the account.",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.rights",
+            "label": "Key permissions",
+            "severity": "ok",
+            "value": "The key reads the catalogue and this account's pods.",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.downloads",
+            "label": "Model downloads",
+            "severity": "ok",
+            "value": "Download access checked for the 5 declared model files; bundled files are verified during installation.",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.checked",
+            "label": "Checked at",
+            "severity": "ok",
+            "value": "10:00:00",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.file.krea2_turbo_fp8_scaled.safetensors",
+            "label": "krea2_turbo_fp8_scaled.safetensors",
+            "severity": "ok",
+            "value": "",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.file.krea2_darkbrush.safetensors",
+            "label": "krea2_darkbrush.safetensors",
+            "severity": "ok",
+            "value": "",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.file.rpg-v7.safetensors",
+            "label": "rpg-v7.safetensors",
+            "severity": "ok",
+            "value": "",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.file.qwen3vl_4b_fp8_scaled.safetensors",
+            "label": "qwen3vl_4b_fp8_scaled.safetensors",
+            "severity": "ok",
+            "value": "",
+            "fix": "",
+            "detail": ""
+          },
+          {
+            "id": "renderer.file.qwen_image_vae.safetensors",
+            "label": "qwen_image_vae.safetensors",
+            "severity": "ok",
+            "value": "",
+            "fix": "",
+            "detail": ""
+          }
+        ],
+        "fields": [
+          {
+            "name": "RUNPOD_API_KEY",
+            "label": "RunPod API key",
+            "control": "password",
+            "secret": true,
+            "value": "",
+            "state": "set",
+            "options": [],
+            "placeholder": "Stored. Type a new one to replace it.",
+            "optional": false,
+            "where": "https://console.runpod.io/user/credentials?tab=api-key",
+            "shadowed": [],
+            "needed": false
+          },
+          {
+            "name": "CIVITAI_TOKEN",
+            "label": "Civitai token",
+            "control": "password",
+            "secret": true,
+            "value": "",
+            "state": "set",
+            "options": [],
+            "placeholder": "Stored. Type a new one to replace it.",
+            "optional": false,
+            "where": "https://civitai.com/user/account",
+            "shadowed": [],
+            "needed": false
+          }
+        ],
+        "actions": [
+          {
+            "id": "recheck",
+            "label": "Check",
+            "kind": "reload",
+            "danger": false,
+            "enabled": true,
+            "disabled_reason": ""
+          },
+          {
+            "id": "set_up_renderer",
+            "label": "Set up the renderer",
+            "kind": "task",
+            "danger": true,
+            "enabled": true,
+            "disabled_reason": ""
+          }
+        ],
+        "modes": [
+          {
+            "id": "rented",
+            "label": "Rent a GPU by the hour",
+            "detail": "Castmaker rents a machine, fills its disk with everything the recipes need, and gives it back when you are done. You need a RunPod account with a little credit on it."
+          },
+          {
+            "id": "local",
+            "label": "I already run ComfyUI",
+            "detail": "Connecting a ComfyUI server you run, on this computer or on your network, is coming in a later version.",
+            "note": "Coming soon",
+            "unavailable": true
+          }
+        ],
+        "mode": "rented",
+        "blocked_by": "",
+        "resettable": true
+      },
+      {
+        "id": "stocked",
+        "n": 3,
+        "label": "The files",
+        "question": "Does the renderer hold every file the recipes name?",
+        "state": "done",
+        "headline": "Every file the recipes name is on the disk.",
+        "checks": [],
+        "fields": [],
+        "actions": [],
+        "modes": [],
+        "mode": "",
+        "blocked_by": "",
+        "resettable": false
+      },
+      {
+        "id": "first",
+        "n": 4,
+        "label": "The first frame",
+        "question": "Has anything actually come out of it?",
+        "state": "done",
+        "headline": "1 frame has come out of this installation.",
+        "checks": [],
+        "fields": [],
+        "actions": [],
+        "modes": [],
+        "mode": "",
+        "blocked_by": "",
+        "resettable": false
+      },
+      {
+        "id": "writer",
+        "n": 5,
+        "label": "The writer",
+        "question": "Can it write a prompt?",
+        "state": "done",
+        "headline": "OpenRouter serving deepseek/deepseek-v4.1-flash-1017",
+        "checks": [],
+        "fields": [],
+        "actions": [],
+        "modes": [],
+        "mode": "",
+        "blocked_by": "",
+        "resettable": false
+      }
+    ],
+    "writer_tested": true
+  },
+  "trace": [
+    244.8,
+    464.1,
+    76.9,
+    115.9,
+    376.8,
+    57.5,
+    441.7,
+    420.3,
+    278.9,
+    304.8,
+    175.8,
+    299.4,
+    66.2,
+    312.4
+  ]
+}

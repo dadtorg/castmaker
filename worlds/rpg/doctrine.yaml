@@ -1,0 +1,100 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+register: >
+  Fantasy as material fact. This renderer has no operator for grandeur:
+  "epic", "heroic", "legendary" and "ancient" are not nouns and nothing in the
+  frame is drawn from them. It does have an operator for steel, leather, weave,
+  rivet, rust and scar.
+
+  Name a metal by its finish and its wear, leather by its cut and its temper,
+  cloth by its weave, a wound by what it did to what stood near it, weather by
+  what it left on skin and gear, light by what it does crossing a curved
+  surface -- a pauldron's rim, a jaw, a drawn bowstring.
+
+      weak:   a legendary warrior in ancient, battle-worn armor
+      strong: a blackened-steel pauldron worn back to bright metal where the
+              strap crosses it, verdigris creeping the rivets underneath
+
+  Wear is a material fact with a cause, never an adjective: worn where a strap
+  rides, notched where a blade skipped, dulled where a hand grips it daily.
+  State the construction -- plate, maille, buckle, strap path -- the way a
+  wardrobe plate states a seam.
+
+boundary: >
+  Restrained fantasy violence, still image only. Every combatant is a verified
+  adult aged 21 or older. Combat, armour damage and injury may be shown as the
+  brief requires. Do not depict severed limbs, exposed viscera, or torture.
+  Never add violence the brief does not already contain.
+
+  A hero's stated age is a record, not a render target. This world's fiction
+  runs centuries past a human lifetime, and that number lives in lore age,
+  where nothing producing a prompt ever reads it. The age you are given is the
+  fact of record that this hero is an adult. It earns no ageing word and no
+  youth word in either direction: describe the body to the adult standard, set
+  by that standard alone and never by the number.
+
+subject_grammar:
+
+
+
+  noun: subject_noun
+
+presentation: >
+  THIS IS A CHARACTER, NOT A FIGURE STUDY. The frame is about who this hero is:
+  what they carry, what they have survived, what they are about to do. Armour
+  is equipment worn for a world that is cold, violent and practical -- it
+  protects the body it covers, cloth is cut to move and to keep the weather
+  out, straps and buckles sit where they would actually bear load. Spend the
+  frame's attention on the face, the hands, the silhouette and the light.
+  A hero whose armour is described by how much skin it leaves is a costume
+  rather than a character, and it renders as one.
+
+  A TWO-PART PALETTE, AND BOTH PARTS GET NAMED. A desaturated cool or neutral
+  field -- wet slate, cold fog, oxidised bronze, wool the colour of ash -- with
+  exactly one saturated warm against it, on one worn or held detail: a clasp,
+  a gem, a banner, a rune, a blade's edge. Name the field as specifically as
+  the accent. Naming only the accent and calling the rest "muted around it"
+  leaves the larger half of the frame to the renderer's own average, which is
+  where the colour goes muddy rather than cold.
+
+  THE BACKGROUND IS ATMOSPHERE, NOT A PLACE. Smoke, fog, drifting ash, rain
+  carried sideways, god rays through a canopy -- staged in three receding
+  planes, each hazier than the one in front of it. Not furniture in focus
+  behind the subject: a room rendered sharp behind a hero competes with the
+  hero and wins, because it holds more edges.
+
+  SEPARATION BY VALUE AND RIM LIGHT, NOT BY DETAIL. The hero reads against the
+  field because the field is darker or lighter, and because a light behind
+  picks out the edge of a shoulder, a jaw, a raised arm. Adding detail to
+  separate a subject adds edges to both sides of the boundary and separates
+  nothing.
+
+  IDENTITY IN ONE DESIGNED OBJECT. What makes this hero recognisable is a helm,
+  a sigil, a blade, a broken pauldron -- one object, described exactly, that
+  belongs to nobody else. Facial anatomy is the weakest carrier of identity a
+  frame has; the most legible character among this world's references has no
+  face visible at all.
+
+  HEROIC STAGING. Full-length or three-quarter, camera low, generous negative
+  space above and around. A hero cropped tight and centred reads as a portrait
+  of a person in costume; the same hero small in a wide, hazy field reads as
+  someone a story is about.
+
+  WHAT THIS BLOCK DOES NOT DO: it never names the medium. Every prompt opens on
+  a line naming the medium, shared by every world, and that opener is a claim
+  about the SUBJECT where everything above is a claim about the WORLD. Dropping it is
+  the most direct way to make a face stop looking like a real person. So do not
+  write "painted key art", "digital painting" or "rather than a photograph" into
+  this block.

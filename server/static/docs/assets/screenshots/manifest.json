@@ -1,0 +1,435 @@
+{
+  "schema": 1,
+  "current_ui": {
+    "sha256": "6f6fad95cf72cec8dd6337ea1df645c7c2e722a7cf15f964e976326d0f1995d7",
+    "inputs": {
+      "packages/locales/en.json": "db525b461b40152dab44e15241f54e61e7b8748966dfa5ba1ca89b910b74695f",
+      "tools/docs_capture/capture.mjs": "4f5f0e5a2b020ce40f703da0eb7eaf33993482ca94edc316fac9294141f6b9ab",
+      "tools/docs_capture/strip_png.py": "aaa6c02f86e80118daf95d15ec6d8f40b810b237c5338d2b4daa0b31cbd500ad",
+      "web/src/DocumentationLink.tsx": "b6629882e9648c76c2a0d069e2126402c1eb988b13f2c464c1101213586e3ab9",
+      "web/src/catalog/App.tsx": "3278aacbe73a138c3e9c0547d38a87e8dff322277ae2e09eca470ea349acb86c",
+      "web/src/catalog/api.ts": "890201fb11dc6d31c66be736151346540c0e3713f7ea8fe5c2201e004fc18cc1",
+      "web/src/catalog/clipboard.ts": "0cef32c2e9623e7b772476cab7fa001aa8cc616c59dea65c973d04c9f086a88d",
+      "web/src/catalog/components/AddShotDialog.tsx": "ce3c7721be32f7459a4f1fb64f176d1d562ec4d57989d32c9489b11473a99e2a",
+      "web/src/catalog/components/AttributeFields.tsx": "1787e997239a682e3aa708283ed40799bb3a6deea1c739d89561dd80b319c7e5",
+      "web/src/catalog/components/CardView.tsx": "20d70639f82a296f455fba9211e17bf1946e113c08f14c486ff8b6c06099d835",
+      "web/src/catalog/components/CardWall.tsx": "ddb6b3a8c23ae3b55b3977c2df688dcab88f3f8cf6c65de8921b911e715f6cd3",
+      "web/src/catalog/components/CreateFromDialog.tsx": "7a78bf0eb815653d74600b65c2ea9b261b9154c7818c52a8cac7f11d68081016",
+      "web/src/catalog/components/CreateStarDialog.tsx": "b0f2793af876e2090aefcde710cb5bc412309db14e7bd249aef88cd48d4c9d39",
+      "web/src/catalog/components/DataPanel.tsx": "b772b386ba5d78ef819073a8ee24f8b7c19664c63c530af5922e2b357651b037",
+      "web/src/catalog/components/DropIn.tsx": "096c88b42ec7891b545828f15df8bceb400c8b633d7450f54c03455c906f81e0",
+      "web/src/catalog/components/FilterBar.tsx": "03cdb07c804b432ed47ca320a7cbced85877393e9f12f08723efad1059d4b953",
+      "web/src/catalog/components/FirstSteps.tsx": "633636ab5fb9f55948d871f2cf5d7e2245c58d95076234b26fd8fcd729321d75",
+      "web/src/catalog/components/FirstUseNotice.tsx": "5360c9882ee7326dc78100e0c8bd0fa44472d2feefd8afbc56648615deeb894b",
+      "web/src/catalog/components/Gallery.tsx": "2ce449a1f46907df1c10722ba8abd710d131f340b5d07803881eedef49e58d4d",
+      "web/src/catalog/components/ImageDrawer.tsx": "e46a0f675ab3531c58315605223f933c4bf29d58fa6973102a0837548b9b618c",
+      "web/src/catalog/components/JobDock.tsx": "762eff9182e5def984f25c60a63967aec26635c9bf8097612128c9cea7ed9dd3",
+      "web/src/catalog/components/LookPicker.tsx": "243822bf104e4acef300064f29fd6c7fab456f11a6d938351cc7252b85d0bfa9",
+      "web/src/catalog/components/NewCardDialog.tsx": "1e4d7a840a3fffa46f743bcbe4defde37c680ab92903e37eb13db6f8a4d5b49e",
+      "web/src/catalog/components/OutfitDrawer.tsx": "6f976324a93a423d9a16e976db716fe9363e5a2c87f7bce62bdb077a88902845",
+      "web/src/catalog/components/PromptSettings.tsx": "f71e671b7678f52daa81a802a70f4f3644c876d6ff30c0d73fba821d5518b25e",
+      "web/src/catalog/components/RecipePicker.tsx": "86712e604a091fcb1de3bb52df0ad8aa7fa275c03a97214554479b27870dcdd9",
+      "web/src/catalog/components/RecipeWorkshop.tsx": "ac8d78da8823fb04fcc489669d0d3bb98e7f3144481d7286a886e4bf1dde5204",
+      "web/src/catalog/components/RemixDialog.tsx": "8fd1eb92c452a08c4796f6924034fcfc852a6e8fb96346fa1835aa63f5857efe",
+      "web/src/catalog/components/SceneDrawer.tsx": "cc54480812095b008b91b3bf92d6432dbc3f330b69c19209c84d4400dd53c83a",
+      "web/src/catalog/components/ScenesBoard.tsx": "9a734c1bf48a84f4b07b79800811fb7553b060072ca5a8645bdca22340d9090e",
+      "web/src/catalog/components/SetView.tsx": "6e82b378e70fd50a4e5397c169c21bb592a4f8a3bbdc0a67f1b464a94be1e0e1",
+      "web/src/catalog/components/SettingsPage.tsx": "f47b2f1857df481ca3622fe5d836392b4d18278ee13e53cc85baf5543b76ff35",
+      "web/src/catalog/components/SetupPicker.tsx": "bdca58ddb242161f85a7fb4d803a0e34f7ace01b1ccf09d8720650a5360adbd7",
+      "web/src/catalog/components/Showcase.tsx": "866cc749231e84fcee9503c8b887d5c27768f2fdebe3c09969e0d8d1c42f8a37",
+      "web/src/catalog/components/SoulEditor.tsx": "fac220ed2235b8811e149195f6a7fb79cb24fcba54aa91c30b0e61e94656c560",
+      "web/src/catalog/components/ThemeDefaults.tsx": "45fbe2f5e3b2b83cb3ef08fcd3b945b4ecd8fadc7bbf5690c1a610881d678619",
+      "web/src/catalog/components/ThemeFilesBanner.tsx": "dc4034d3ed9b249a33e23e5fc9adddb59408cefc3c55c788114436639575b4fb",
+      "web/src/catalog/components/ThemeInstall.tsx": "3814b0a1ee1d67098e9aae4575bf401231f8b239b817c826a2436dd9abe50252",
+      "web/src/catalog/components/ThemesPanel.tsx": "c25293a6d7bf20a1673c630d9d942d76ce3bc585539335867b54328f541fc448",
+      "web/src/catalog/components/WorkshopGrid.tsx": "0ebe74e15aa4bf0f1df2f5cd0b1fe0aac93ff5b8c65556b474a133f006857cba",
+      "web/src/catalog/components/bits.tsx": "43cb94746521bfb139231bde7a79237f3914e78d295cd2b69eff5ae40a16f82b",
+      "web/src/catalog/components/plate.tsx": "08ba62e7d2a0c42340ac809819cdf84c6486ccfca4b0b25dc96f82b9fe9a9989",
+      "web/src/catalog/dataTab.ts": "06fc1af17d84f4301da8ec7959045f719db6b4a0e94faa96b8f2abc1db465cd2",
+      "web/src/catalog/escapeLayers.ts": "4b44d14117cdf2bc70ee3e387fe9105cf7792ad5c9a2d4b95d2a48347179740c",
+      "web/src/catalog/i18n.ts": "e9905bed518b19b9ec9602e0189dc3cf586b0961d9475fdc3bebf5af222222dc",
+      "web/src/catalog/integration.tsx": "34c8d68caa73a4e41c661fc3a17e1e71c7b71fc94715e822dc1ff2d7a7a7f3f1",
+      "web/src/catalog/jobScope.ts": "77527a0c1ab5d47063e39d4ad07a52ef43f1a326c39b6f6470f28f06f3cb0e00",
+      "web/src/catalog/locales.en.json": "db525b461b40152dab44e15241f54e61e7b8748966dfa5ba1ca89b910b74695f",
+      "web/src/catalog/ops-panels.tsx": "cdc5aaa407fce0c8da5a07f4165cdf1d9495793abcd84223923beabe03b100bc",
+      "web/src/catalog/ops.ts": "f2c8792fa3dd2de00a27ff5d77cbd74013b9067a2b7ee5cca0789b27032be75c",
+      "web/src/catalog/organise.ts": "6fa8d731accade283769bca167c28fcad6fa911cfb056ddcc9597e46c165682c",
+      "web/src/catalog/packageAuthoring.ts": "1a3b3518194afdb6f72da9f32260f7036cb20be5b5f4118e446b398a58003c84",
+      "web/src/catalog/promptDiff.ts": "55537340af3af347575f50914374b39975313a458922c0e93f4f3c24bd1d0f63",
+      "web/src/catalog/rosterStats.ts": "a61c01903958ee65e016c3c09269fd6afb99ba22de51d115d5eccf2da36c92c8",
+      "web/src/catalog/sceneWindow.ts": "472f5216661746a7bd9f30443c4b7f62e2c4e87daabd405d0ad515a96bcbc866",
+      "web/src/catalog/scrollMemory.ts": "c5e1638faedad2d358330a05a20df6ee0b91ac10d21bbed461be1c68d12ae8f0",
+      "web/src/catalog/store.tsx": "f7e43a7208f6a6c5d2476d20fc3bdbd95aa571d9b63a65d020d2f0851b9904d0",
+      "web/src/catalog/styles.css": "5a612162de169f71a1b94c88d627389805cc262ed7c43f6a7a8a84ad20d9e458",
+      "web/src/catalog/telemetry.ts": "92b538ba718fa99d0dd77b164a02ba8fa3a1a5894704e03d02558b515a74e918",
+      "web/src/catalog/types.ts": "d73886285cdb7777a5644c5253b4f426e5a476000e1497d04b26d26629dab5cb",
+      "web/src/catalog/ui.ts": "e4e41eeda39d22e3ed5617ffc85afb241627b919bf42fe27d151394a5f84affc",
+      "web/src/catalog/urlState.ts": "12c535e185346b95a4a3c044802cef13af0b624333d46b15e97d6a05dc38415d",
+      "web/src/catalog/workshop.ts": "3cd39464815a0542cb60fd4a243f51ad69de99a475a70843cc2f76e2d876ee12",
+      "web/src/onboard/Frame.tsx": "1ff6a23c363aab5d38a5306e3080257dc27bc2e366ffd1e1bf3ddb410d961504",
+      "web/src/onboard/Onboard.tsx": "9b0a56be9b4c89e498497cc89436032ae3a7a5ce776c9f2afde9e211740f6bba",
+      "web/src/onboard/StudioHandoff.tsx": "4809d4ec69f7517f95aa87606b370559f3ba630ea2de387071201fbdc78db0d6",
+      "web/src/onboard/cards.ts": "b37b1e37abf44a98786008b49a6db3e2a37d071e4e05c657581a82cc4b617034",
+      "web/src/onboard/earned.ts": "3edd96ee8d7c8a005bda363f497249bd3cb8377649529cc70384932698712c33",
+      "web/src/onboard/look.ts": "ec447a58a1705b17c41fbbae3769266558fbc7ff8de5f7bd4b28a13694b5d9e2",
+      "web/src/onboard/parts.tsx": "fa532a38e4c4d77c750b6a9c88263b50340cee5ef08a93ec95e1b9bae22a00ad",
+      "web/src/onboard/wire.ts": "d49c0a58e50e8c9a7f5700655318c97dcac4c6f6f05f4c4dabcea6ec47d1b3f4",
+      "web/src/trace.ts": "a895b3c78ec2d52fba51f09e04154ececcd7f9284376a7f1464fedde23d294cd",
+      "web/src/ui.ts": "b845cc0be31dac5f6dcff4588120555c9ef2cb589a48c94588e87a4841011468",
+      "web/tests/fixtures/catalog-data.json": "15c16e3b722c07484d3e75b84c923c66893b491b527006a3ab02d77169d0f28d",
+      "web/tests/fixtures/example-frame.json": "3d956f29480026e8996beab904587a2190f07dda8551953cb85718ed510d23c0",
+      "web/tests/fixtures/setup-flow.json": "4df05ab64943a9027ccea5bb084eca2d23fa167f735448763a7b0667fae12b5f"
+    }
+  },
+  "screenshots": {
+    "setup.png": {
+      "sha256": "7b23fd0fb78365a1d304fbaafe7ee1442412e7fb8178723f0fc1f20e35d534c3",
+      "width": 1440,
+      "height": 1000,
+      "caption": "First-run welcome, showing BEGIN. Synthetic example; no setup actions have run.",
+      "source": "web/src/onboard/Onboard.tsx",
+      "source_sha256": "9b0a56be9b4c89e498497cc89436032ae3a7a5ce776c9f2afde9e211740f6bba",
+      "fixture": true
+    },
+    "setup-machine.png": {
+      "sha256": "2aa799582b4b88836491ac37f40c71eb46e336a8ab68639d216c2b9c5f7cb7e4",
+      "width": 1440,
+      "height": 1000,
+      "caption": "Setup step 1, this computer: every check passes. Synthetic example; no setup actions have run.",
+      "source": "web/src/onboard/Onboard.tsx",
+      "source_sha256": "9b0a56be9b4c89e498497cc89436032ae3a7a5ce776c9f2afde9e211740f6bba",
+      "fixture": true
+    },
+    "setup-renderer.png": {
+      "sha256": "0f4c019260c39d4b774dd994f20a0a4dc8560d30c4034f42ba108da3fe38f820",
+      "width": 1440,
+      "height": 1000,
+      "caption": "Setup step 2, choosing a renderer: renting a GPU or using your own ComfyUI. Synthetic example.",
+      "source": "web/src/onboard/Onboard.tsx",
+      "source_sha256": "9b0a56be9b4c89e498497cc89436032ae3a7a5ce776c9f2afde9e211740f6bba",
+      "fixture": true
+    },
+    "setup-writer.png": {
+      "sha256": "d7009e9cf66ea6b50185513bfd0e8d65c4bb326ae944545e1f6c1d9b9dc20318",
+      "width": 1440,
+      "height": 1000,
+      "caption": "The OpenRouter key screen after the key is saved, before TEST THE WRITER. Synthetic example; no request was sent.",
+      "source": "web/src/onboard/Onboard.tsx",
+      "source_sha256": "9b0a56be9b4c89e498497cc89436032ae3a7a5ce776c9f2afde9e211740f6bba",
+      "fixture": true
+    },
+    "setup-runpod.png": {
+      "sha256": "a7d107ad970f03b940570d93d0947ecef7181c20db13102ddf544af9852468b4",
+      "width": 1440,
+      "height": 1000,
+      "caption": "The RunPod key screen after the key is saved: qualified release, synthetic credit and key permissions. No account was contacted.",
+      "source": "web/src/onboard/Onboard.tsx",
+      "source_sha256": "9b0a56be9b4c89e498497cc89436032ae3a7a5ce776c9f2afde9e211740f6bba",
+      "fixture": true
+    },
+    "setup-civitai.png": {
+      "sha256": "0b07b9d28a01a0c392f0a7f5223d53a13708d45ba930f5df4849362e274eee46",
+      "width": 1440,
+      "height": 1000,
+      "caption": "The Civitai token screen listing the five RPG model files. Synthetic example.",
+      "source": "web/src/onboard/Onboard.tsx",
+      "source_sha256": "9b0a56be9b4c89e498497cc89436032ae3a7a5ce776c9f2afde9e211740f6bba",
+      "fixture": true
+    },
+    "setup-plan.png": {
+      "sha256": "861a187ad534cd6ae851a8029cbcfc50de6b9a14c7f44dcf7cafd1788e26c9ca",
+      "width": 1440,
+      "height": 1000,
+      "caption": "The rental plan before anything is rented: disk, files, machine, spending limit and shutdown. Synthetic prices.",
+      "source": "web/src/onboard/Onboard.tsx",
+      "source_sha256": "9b0a56be9b4c89e498497cc89436032ae3a7a5ce776c9f2afde9e211740f6bba",
+      "fixture": true
+    },
+    "setup-installing.png": {
+      "sha256": "291ef2b86365a117ae053fe7aedd2d25d1eefacceaeb470d6bb80c4e4312bf46",
+      "width": 1440,
+      "height": 1000,
+      "caption": "The renderer installing, step 5 of 12, downloading the model files. Synthetic progress; nothing was rented.",
+      "source": "web/src/onboard/Onboard.tsx",
+      "source_sha256": "9b0a56be9b4c89e498497cc89436032ae3a7a5ce776c9f2afde9e211740f6bba",
+      "fixture": true
+    },
+    "setup-done.png": {
+      "sha256": "80d59f937f8fd0992977670c5ffec4cd5691ebd24aca4150b3008ca73e8d34cd",
+      "width": 1440,
+      "height": 1000,
+      "caption": "The renderer is set up: 12 of 12 steps and a first frame. Synthetic address and disk.",
+      "source": "web/src/onboard/Onboard.tsx",
+      "source_sha256": "9b0a56be9b4c89e498497cc89436032ae3a7a5ce776c9f2afde9e211740f6bba",
+      "fixture": true
+    },
+    "setup-finished.png": {
+      "sha256": "846923cb582f9952286c0e7360a78046678a34960548368dd92b75f0dafbf714",
+      "width": 1440,
+      "height": 1000,
+      "caption": "Setup finished, with the first frame and how to start Castmaker next time. Synthetic setup state with an example render.",
+      "source": "web/src/onboard/Onboard.tsx",
+      "source_sha256": "9b0a56be9b4c89e498497cc89436032ae3a7a5ce776c9f2afde9e211740f6bba",
+      "fixture": true,
+      "example_renders": {
+        "example-first-frame.jpg": "7cf7ae6fefceb783964d9e0f95e2f55fbb733de0ca5fd773af0cd33e81d08638"
+      }
+    },
+    "studio.png": {
+      "sha256": "7798ac3f95705296108de857593cbc1668410a5cc8b6f76f964d5b3123c8c678",
+      "width": 1440,
+      "height": 1000,
+      "caption": "Studio character wall with invented Astronomer and Wayfinder records and empty image placeholders.",
+      "source": "web/src/catalog/components/CardWall.tsx",
+      "source_sha256": "ddb6b3a8c23ae3b55b3977c2df688dcab88f3f8cf6c65de8921b911e715f6cd3",
+      "fixture": true
+    },
+    "character.png": {
+      "sha256": "4e3b2d61552f58786623eb1bbdf640cf16a6cc3b00b5bc10c8708d4d1055c98d",
+      "width": 1440,
+      "height": 1000,
+      "caption": "Astronomer character detail with synthetic saved fields; no rendered portrait.",
+      "source": "web/src/catalog/components/CardView.tsx",
+      "source_sha256": "20d70639f82a296f455fba9211e17bf1946e113c08f14c486ff8b6c06099d835",
+      "fixture": true
+    },
+    "scene.png": {
+      "sha256": "7e4c6d7331f375aa58c0c9e759dd37b04469dfae763e15796282cbfb740a025e",
+      "width": 1440,
+      "height": 1000,
+      "caption": "Observatory scene and its synthetic shot list; no generated images.",
+      "source": "web/src/catalog/components/SetView.tsx",
+      "source_sha256": "6e82b378e70fd50a4e5397c169c21bb592a4f8a3bbdc0a67f1b464a94be1e0e1",
+      "fixture": true
+    },
+    "queue.png": {
+      "sha256": "737a63cb3f3f29e07f5b80d42a63a8981b577d59b3b1d4b8f19f55f943e8dd91",
+      "width": 1440,
+      "height": 1000,
+      "caption": "Expanded task queue with one synthetic queued prompt and one synthetic rendering error. No jobs were submitted.",
+      "source": "web/src/catalog/components/JobDock.tsx",
+      "source_sha256": "762eff9182e5def984f25c60a63967aec26635c9bf8097612128c9cea7ed9dd3",
+      "fixture": true
+    },
+    "settings.png": {
+      "sha256": "d0b43c42aa527f46d50d345350e5cb953d2095d4b197733a8c08f9b3cd4541d7",
+      "width": 1440,
+      "height": 1000,
+      "caption": "Settings setup tab with Your Studio connections and OPEN SETUP. No provider credentials are present.",
+      "source": "web/src/catalog/components/SettingsPage.tsx",
+      "source_sha256": "f47b2f1857df481ca3622fe5d836392b4d18278ee13e53cc85baf5543b76ff35",
+      "fixture": true
+    },
+    "wardrobe.png": {
+      "sha256": "7c2271ef28ef22804cfc54d3efc1d42032c76a52fc7bde5307c5136d1a4a0553",
+      "width": 1440,
+      "height": 1000,
+      "caption": "Travelling cloak outfit editor for the invented Astronomer; empty image placeholder.",
+      "source": "web/src/catalog/components/OutfitDrawer.tsx",
+      "source_sha256": "6f976324a93a423d9a16e976db716fe9363e5a2c87f7bce62bdb077a88902845",
+      "fixture": true
+    },
+    "gallery.png": {
+      "sha256": "35d574b771732072a40cc2331b7af3601f9cb3ba310c6f591111574db6680b09",
+      "width": 1440,
+      "height": 1000,
+      "caption": "Empty Gallery showing its actual no-frames state; no rendered media loaded.",
+      "source": "web/src/catalog/components/Gallery.tsx",
+      "source_sha256": "2ce449a1f46907df1c10722ba8abd710d131f340b5d07803881eedef49e58d4d",
+      "fixture": true
+    },
+    "first-armor.png": {
+      "sha256": "7ff1b5ea90828452d3e6ce2c993541c9ded5b0ef768b6436a9c124d36f625955",
+      "width": 1440,
+      "height": 1000,
+      "caption": "An armor and its own picture: ember harness.",
+      "source": "web/src/catalog/components/OutfitDrawer.tsx",
+      "source_sha256": "6f976324a93a423d9a16e976db716fe9363e5a2c87f7bce62bdb077a88902845",
+      "captured_from": "example-library",
+      "example_renders": {
+        "example-05a2af2715c8.jpg": "05a2af2715c8863a874e3d381ee8a179c2196c1db5322184987bdd7fe0a77d04",
+        "example-3d4dbe220b19.jpg": "3d4dbe220b1985aedc24c2895e9456afd75b2324b9d519e354d8983eb1ae57e1",
+        "example-462fafe8ea63.jpg": "462fafe8ea63894ba8c2112d7822877ac69629974c5e88a465258e17ddda4500",
+        "example-6b429d1a2558.jpg": "6b429d1a25584336beb5aaef49e2dc4c830b7d0576740de3bb8ca514464306c5",
+        "example-74045ff15d01.jpg": "74045ff15d017c9ce23bec18494fc6888d8e39dee2b5fbfafcafd8d178a907ae",
+        "example-efe9be4ef689.jpg": "efe9be4ef689f2a5900c6eb2505d4c900cffba634f75744233bcf313440369ca"
+      }
+    },
+    "first-gallery.png": {
+      "sha256": "0cb0987823dc920c25a47e21d036624f8584d428e8a80a5e97679234880220ae",
+      "width": 1440,
+      "height": 1000,
+      "caption": "The Gallery with the pictures of The Gatekeeper's Vow.",
+      "source": "web/src/catalog/components/Gallery.tsx",
+      "source_sha256": "2ce449a1f46907df1c10722ba8abd710d131f340b5d07803881eedef49e58d4d",
+      "captured_from": "example-library",
+      "example_renders": {
+        "example-01750ea4ca09.jpg": "01750ea4ca09638948d22a2c3da0866d0826a039660c7498c75a73999f90a398",
+        "example-1398051b07cd.jpg": "1398051b07cd9c76f544793c127b1dfa6d3340a4cae14f6987ceee2938972429",
+        "example-26c65ed147b4.jpg": "26c65ed147b492206cb190fb2c5170d886cb01569cefd8aea909a4fe721e01d5",
+        "example-298a75436704.jpg": "298a754367043a932ca819bc9612dce264f8eab7c97091d73f7baef452241d1a",
+        "example-2f983681da0b.jpg": "2f983681da0b59ea55ffe9f62ee338a7120c8d378319cf99ace70b3211d5b5fe",
+        "example-40e1db663997.jpg": "40e1db663997174766816690233d7b0b47d9f577465b5b1dc33f63f54da3f80e",
+        "example-4483b7e1749c.jpg": "4483b7e1749c78050e312822a9d99a20e3f918a645144f65e1f3f501d87c0200",
+        "example-6941f601b931.jpg": "6941f601b93158b001a3f0751f39f26b04d3cee63e3082b402e0baf37c18f24d",
+        "example-750a19663f23.jpg": "750a19663f23a4afe450ed8ba11216d1ebcf30b15f31fcc0bec2a45c23adf125",
+        "example-761ac916bb45.jpg": "761ac916bb454959d9e674c3d50425692d8b6c207f0967049cec4cac1187a1bc",
+        "example-7858f0e32d3a.jpg": "7858f0e32d3afe2698ba20cb75da5310ee518073a5848da19a8872bdaf02d01d",
+        "example-7e24c39f4fb4.jpg": "7e24c39f4fb49079721900f3ba05817fd026d966801319f58fbea598d6fb9558",
+        "example-b93efc1294c0.jpg": "b93efc1294c07696a658a7ebf44636547b65bdacf34fce50a552dd5c9a0a9ef9",
+        "example-ca44513b21ee.jpg": "ca44513b21ee5436e901be24f73e9f02cf6eedfdb71d31202c785854afb5b5e6",
+        "example-cd1adb96887e.jpg": "cd1adb96887ebbaab2d81df323fad6e63a44f5fe1c00f9a95311d5a4ade3e690",
+        "example-db34fdcbf8d5.jpg": "db34fdcbf8d5d9dd53843bb9b4779c5f57e1115f3b3e406faa6a6f28ce0fa06b",
+        "example-e48f828e2123.jpg": "e48f828e2123a7cf7b96278f13c4cfa7c2e0715cfe3daa16ae986781013c646d",
+        "example-e4c351c9e776.jpg": "e4c351c9e776e168c81f20693bad7e7c9c2b7f1f53de72898ead767339f02738",
+        "example-edd1e1238e03.jpg": "edd1e1238e03782e384d1c09383f4c1f70c339c0aa865e708e0bb91858b0e629",
+        "example-f22a6cd5afcc.jpg": "f22a6cd5afcc875c689aa930eace4753ae9628f016b4e8966a9af76ec857648a"
+      }
+    },
+    "first-hero.png": {
+      "sha256": "4050a09726bf2bd5f1e0dde91b54f4bab3663865a94f12bbb59dfae260590c7b",
+      "width": 1440,
+      "height": 1000,
+      "caption": "The finished hero card: Keldrin Marr, the portrait and the armory.",
+      "source": "web/src/catalog/components/CardView.tsx",
+      "source_sha256": "20d70639f82a296f455fba9211e17bf1946e113c08f14c486ff8b6c06099d835",
+      "captured_from": "example-library",
+      "example_renders": {
+        "example-05a2af2715c8.jpg": "05a2af2715c8863a874e3d381ee8a179c2196c1db5322184987bdd7fe0a77d04",
+        "example-3d4dbe220b19.jpg": "3d4dbe220b1985aedc24c2895e9456afd75b2324b9d519e354d8983eb1ae57e1",
+        "example-462fafe8ea63.jpg": "462fafe8ea63894ba8c2112d7822877ac69629974c5e88a465258e17ddda4500",
+        "example-74045ff15d01.jpg": "74045ff15d017c9ce23bec18494fc6888d8e39dee2b5fbfafcafd8d178a907ae",
+        "example-efe9be4ef689.jpg": "efe9be4ef689f2a5900c6eb2505d4c900cffba634f75744233bcf313440369ca"
+      }
+    },
+    "first-new-armor.png": {
+      "sha256": "4d69d571b0e30a9a1739c8509e17932c00d64f0ebc3fe44e37e791cb8db65a3e",
+      "width": 1440,
+      "height": 1000,
+      "caption": "The armor picker that the + tile in the ARMORY opens: style, look, palette, ready.",
+      "source": "web/src/catalog/components/LookPicker.tsx",
+      "source_sha256": "243822bf104e4acef300064f29fd6c7fab456f11a6d938351cc7252b85d0bfa9",
+      "captured_from": "example-library",
+      "example_renders": {
+        "example-05a2af2715c8.jpg": "05a2af2715c8863a874e3d381ee8a179c2196c1db5322184987bdd7fe0a77d04",
+        "example-3d4dbe220b19.jpg": "3d4dbe220b1985aedc24c2895e9456afd75b2324b9d519e354d8983eb1ae57e1",
+        "example-462fafe8ea63.jpg": "462fafe8ea63894ba8c2112d7822877ac69629974c5e88a465258e17ddda4500",
+        "example-74045ff15d01.jpg": "74045ff15d017c9ce23bec18494fc6888d8e39dee2b5fbfafcafd8d178a907ae",
+        "example-efe9be4ef689.jpg": "efe9be4ef689f2a5900c6eb2505d4c900cffba634f75744233bcf313440369ca"
+      }
+    },
+    "first-new-hero.png": {
+      "sha256": "6432251651ac132cb6b87f1244a2e948dcc7bb5a7634e04346a8d668ebe3f968",
+      "width": 1440,
+      "height": 1000,
+      "caption": "The NEW HERO lightbox with an exact age and a two-line brief, before WRITE & RENDER.",
+      "source": "web/src/catalog/components/NewCardDialog.tsx",
+      "source_sha256": "1e4d7a840a3fffa46f743bcbe4defde37c680ab92903e37eb13db6f8a4d5b49e",
+      "captured_from": "example-library",
+      "example_renders": {
+        "example-5a71ad85a2ee.jpg": "5a71ad85a2eef79f70d10f56746143ccf521254da30f01cfa9fa36ef9597fcb1",
+        "example-99ad0a3e43db.jpg": "99ad0a3e43db705799dcb89ed1e576134e9ff8346ef6df77eed0c6a5227ebb5d"
+      }
+    },
+    "first-new-set.png": {
+      "sha256": "54121ec0ae1d808bb342400e36ee0b63e59295c9cddc42957dc7586f64edeaf7",
+      "width": 1440,
+      "height": 1000,
+      "caption": "The small NEW SET lightbox on an armor: frame shape, number of pictures, intensity and an optional brief.",
+      "source": "web/src/catalog/components/OutfitDrawer.tsx",
+      "source_sha256": "6f976324a93a423d9a16e976db716fe9363e5a2c87f7bce62bdb077a88902845",
+      "captured_from": "example-library",
+      "example_renders": {
+        "example-05a2af2715c8.jpg": "05a2af2715c8863a874e3d381ee8a179c2196c1db5322184987bdd7fe0a77d04",
+        "example-3d4dbe220b19.jpg": "3d4dbe220b1985aedc24c2895e9456afd75b2324b9d519e354d8983eb1ae57e1",
+        "example-462fafe8ea63.jpg": "462fafe8ea63894ba8c2112d7822877ac69629974c5e88a465258e17ddda4500",
+        "example-6b429d1a2558.jpg": "6b429d1a25584336beb5aaef49e2dc4c830b7d0576740de3bb8ca514464306c5",
+        "example-74045ff15d01.jpg": "74045ff15d017c9ce23bec18494fc6888d8e39dee2b5fbfafcafd8d178a907ae",
+        "example-efe9be4ef689.jpg": "efe9be4ef689f2a5900c6eb2505d4c900cffba634f75744233bcf313440369ca"
+      }
+    },
+    "first-set-advanced.png": {
+      "sha256": "a19db4c864ca0a2b143c6c49d9aab9ad44d3927be1fd9a523f44b20dc4b3c206",
+      "width": 1440,
+      "height": 1000,
+      "caption": "The advanced set editor, the side drawer behind EDIT SET: location, direction, cast, style and writer.",
+      "source": "web/src/catalog/components/SceneDrawer.tsx",
+      "source_sha256": "cc54480812095b008b91b3bf92d6432dbc3f330b69c19209c84d4400dd53c83a",
+      "captured_from": "example-library",
+      "example_renders": {
+        "example-2afa25c747e7.jpg": "2afa25c747e7258ca507ac22ec87e95842aaf7fa0b31c4bd824af24f37a50e2d",
+        "example-2f6fe56a5df0.jpg": "2f6fe56a5df012e0513846b7fd4c131d0f11c3149664b4d64c5bb7821ed21cd4",
+        "example-462fafe8ea63.jpg": "462fafe8ea63894ba8c2112d7822877ac69629974c5e88a465258e17ddda4500",
+        "example-5d28f491b146.jpg": "5d28f491b1460101f47eae590c6e89bfabf1394a13872d2e8bc4cc00c56f2608",
+        "example-665fc6457eef.jpg": "665fc6457eeffd519974411e80956be841855b3c0d0a740d0873743340f2b36b",
+        "example-8187081f2060.jpg": "8187081f2060e6f97d892e2f217fd1c1d9e2d62ba2d385e2c0d04f2b45a37975",
+        "example-9c73f9489fef.jpg": "9c73f9489fef001e8c010623f2b9e1d67606ea2b2c8fb620e1aed84d1ec69d0b",
+        "example-b4e99ca8170a.jpg": "b4e99ca8170a3583efcec204b7ebc3c931180d69324aaae9c5fe0a8bc7063ac0",
+        "example-bb0182ed1426.jpg": "bb0182ed1426f8814ee12f60d8e9952a19ccc6544a1503684569e97171d31377",
+        "example-d4d3b551a860.jpg": "d4d3b551a860b8e157581bb27f5396e2d407caf8fe981f77cf167d58250370f7",
+        "example-e8f1fc0b880b.jpg": "e8f1fc0b880b807cea735e285169dbc2c248e56bdfc056bddbb9219b1e00cf96",
+        "example-efe9be4ef689.jpg": "efe9be4ef689f2a5900c6eb2505d4c900cffba634f75744233bcf313440369ca",
+        "example-ffac83e7025b.jpg": "ffac83e7025bd275a077280a9ab8fabe20568d76b4c6bfffa65cdb446bda6268"
+      }
+    },
+    "first-set.png": {
+      "sha256": "0f48fec100985cb416952376d676f51d5223b3bc4a37d7442e76d18e6fb77072",
+      "width": 1440,
+      "height": 1000,
+      "caption": "The finished set, The Gatekeeper's Vow, with its ten pictures.",
+      "source": "web/src/catalog/components/SetView.tsx",
+      "source_sha256": "6e82b378e70fd50a4e5397c169c21bb592a4f8a3bbdc0a67f1b464a94be1e0e1",
+      "captured_from": "example-library",
+      "example_renders": {
+        "example-2afa25c747e7.jpg": "2afa25c747e7258ca507ac22ec87e95842aaf7fa0b31c4bd824af24f37a50e2d",
+        "example-2f6fe56a5df0.jpg": "2f6fe56a5df012e0513846b7fd4c131d0f11c3149664b4d64c5bb7821ed21cd4",
+        "example-5d28f491b146.jpg": "5d28f491b1460101f47eae590c6e89bfabf1394a13872d2e8bc4cc00c56f2608",
+        "example-665fc6457eef.jpg": "665fc6457eeffd519974411e80956be841855b3c0d0a740d0873743340f2b36b",
+        "example-8187081f2060.jpg": "8187081f2060e6f97d892e2f217fd1c1d9e2d62ba2d385e2c0d04f2b45a37975",
+        "example-9c73f9489fef.jpg": "9c73f9489fef001e8c010623f2b9e1d67606ea2b2c8fb620e1aed84d1ec69d0b",
+        "example-bb0182ed1426.jpg": "bb0182ed1426f8814ee12f60d8e9952a19ccc6544a1503684569e97171d31377",
+        "example-d4d3b551a860.jpg": "d4d3b551a860b8e157581bb27f5396e2d407caf8fe981f77cf167d58250370f7",
+        "example-e8f1fc0b880b.jpg": "e8f1fc0b880b807cea735e285169dbc2c248e56bdfc056bddbb9219b1e00cf96",
+        "example-ffac83e7025b.jpg": "ffac83e7025bd275a077280a9ab8fabe20568d76b4c6bfffa65cdb446bda6268"
+      }
+    },
+    "showcase-armory.png": {
+      "sha256": "860f67f9d8dc79da66b88757f152c646549cf592e74614c7eb2bfaecf41fd8ff",
+      "width": 1400,
+      "height": 822,
+      "caption": "Keldrin Marr beside the two armors in his ARMORY, each on its own reference picture.",
+      "source": "tools/docs_capture/showcase.py",
+      "source_sha256": "5524650cb9de5bf8fb5f2233b7b40b2a188edb37f9a4f3c01ec03fa666bd5a86",
+      "captured_from": "example-renders",
+      "example_renders": {
+        "example-35fcb564fa0a.jpg": "35fcb564fa0a154716daf1a3f46cd45131433393aa851081528cd9c4d292cb95",
+        "example-9e6f6da06170.jpg": "9e6f6da06170493eeafbf2fe08602aefe26d29fec66a96ed616f6c6f5795be17",
+        "example-b996cde721a1.jpg": "b996cde721a123dcfc56a779c3069fe936213e5e5ea4d565ba5203ab30e0e39a"
+      }
+    },
+    "showcase-set.png": {
+      "sha256": "099399f710aef6e17bf644578aefedd1fa67c9aff551dd18b3c9bb28db315e4b",
+      "width": 1400,
+      "height": 785,
+      "caption": "The Lightning Ward, picture 3: Aelith Varyn in a ruined tower during a storm of lightning, sent to hold a pass until a signal fire is lit. RPG theme, recipe rpgv7.3-wide.",
+      "source": "tools/docs_capture/showcase.py",
+      "source_sha256": "5524650cb9de5bf8fb5f2233b7b40b2a188edb37f9a4f3c01ec03fa666bd5a86",
+      "captured_from": "example-renders",
+      "example_renders": {
+        "example-482611837a9e.jpg": "482611837a9e479386c0942865b2886f2def0e94ddfa491a0267423e41e3b996"
+      }
+    },
+    "showcase.png": {
+      "sha256": "aea550b369e3cd9ebebd48c9dc167d47d41dae9f7ae979dd6de630ad09988179",
+      "width": 1400,
+      "height": 785,
+      "caption": "The Gatekeeper's Vow, picture 5: Keldrin Marr at the broken gate of a mountain hold, keeping a vow sworn to a friend. RPG theme, recipe rpgv7.3-wide.",
+      "source": "tools/docs_capture/showcase.py",
+      "source_sha256": "5524650cb9de5bf8fb5f2233b7b40b2a188edb37f9a4f3c01ec03fa666bd5a86",
+      "captured_from": "example-renders",
+      "example_renders": {
+        "example-479843d60e32.jpg": "479843d60e32fef8115f4f5ddf7cc21acdc0690afb4d6aeaf6c841214dea58fe"
+      }
+    }
+  }
+}
