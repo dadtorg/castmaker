@@ -111,6 +111,9 @@ def validate_saved_configuration(data: dict[str, Any]) -> dict[str, Any]:
         raise ValueError
     if setup.get("WRITER_URL"):
         _validate_configuration({"comfy_url": setup["WRITER_URL"]})
+    from installer.connections import FORMER_WRITER_MODEL_DEFAULTS, WRITER_MODEL_DEFAULT, WRITER_URL
+    if (setup.get("WRITER_URL") or WRITER_URL).rstrip("/") == WRITER_URL and values.get("deepinfra_model") in FORMER_WRITER_MODEL_DEFAULTS:
+        values = {**values, "deepinfra_model": WRITER_MODEL_DEFAULT}
     return {"schema": 1, "revision": data["revision"], **values, "setup": setup}
 
 class ReadinessService:

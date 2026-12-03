@@ -12,6 +12,7 @@ SETUP_KEYS = frozenset({"RUNPOD_API_KEY", "CIVITAI_TOKEN", "HUGGINGFACE_TOKEN",
 WRITER_URL = "https://openrouter.ai/api/v1"
 
 WRITER_MODEL_DEFAULT = "deepseek/deepseek-v4.1-flash-1017"
+FORMER_WRITER_MODEL_DEFAULTS = frozenset({"deepseek/deepseek-v4-flash"})
 
 def legacy_values(data_root: Path) -> dict[str, str]:
     from server.readiness_store import ReadinessStore, StorageError

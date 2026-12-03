@@ -332,3 +332,19 @@ def test_a_malformed_thinking_entry_is_refused(local, monkeypatch):
     monkeypatch.setitem(config.ROUTE, 'WRITER_ROUTE_REASONING', f"{PRODUCTION['model']}=maybe")
     with pytest.raises(WriterRefused, match='WRITER_ROUTE_REASONING'):
         _route_for(PRODUCTION['model'])
+
+def test_a_writer_model_saved_by_an_older_release_follows_todays_default_on_openrouter():
+    from server.readiness import validate_saved_configuration, _defaults
+    saved = {**_defaults(), 'schema': 1, 'revision': 3, 'deepinfra_api_key': KEY,
+             'deepinfra_model': 'deepseek/deepseek-v4-flash', 'setup': {}}
+    assert validate_saved_configuration(saved)['deepinfra_model'] == 'deepseek/deepseek-v4.1-flash-1017'
+    saved['setup'] = {'WRITER_URL': 'https://openrouter.ai/api/v1/'}
+    assert validate_saved_configuration(saved)['deepinfra_model'] == 'deepseek/deepseek-v4.1-flash-1017'
+    saved['deepinfra_model'] = ''
+    assert validate_saved_configuration(saved)['deepinfra_model'] == ''
+    saved.update(deepinfra_model='my-model', setup={'WRITER_URL': 'https://writer.example/v1'})
+    assert validate_saved_configuration(saved)['deepinfra_model'] == 'my-model'
+    saved.update(deepinfra_model='studio/OtherModel', setup={})
+    assert validate_saved_configuration(saved)['deepinfra_model'] == 'studio/OtherModel'
+    saved.update(deepinfra_model='deepseek/deepseek-v4-flash', setup={'WRITER_URL': 'https://writer.example/v1'})
+    assert validate_saved_configuration(saved)['deepinfra_model'] == 'deepseek/deepseek-v4-flash'
