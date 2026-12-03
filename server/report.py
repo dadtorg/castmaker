@@ -241,6 +241,35 @@ def _work(settings: dict[str, str], limit: int = 14) -> list[str]:
 _ROUTINE = re.compile(r'^INFO:\s+\S+ - "[A-Z]+ \S+ HTTP/[\d.]+" [23]\d\d\b')
 
 
+def _library_frame(line: str) -> bool:
+    path = line.strip().replace("\\", "/").lower()
+    return "site-packages/" in path or "/lib/python" in path or "/lib/contextlib" in path or "pythoncore-" in path
+
+
+def _short_tracebacks(lines: list[str]) -> list[str]:
+    """"""
+    out: list[str] = []
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if line.strip() != "Traceback (most recent call last):":
+            out.append(line)
+            index += 1
+            continue
+        out.append("Traceback (library frames left out):")
+        index += 1
+        while index < len(lines) and (lines[index][:1] in (" ", "\t") or not lines[index].strip()):
+            frame = lines[index]
+            if frame.lstrip().startswith("File ") and not _library_frame(frame):
+                out.append(frame)
+                if index + 1 < len(lines) and not lines[index + 1].lstrip().startswith("File "):
+                    code = lines[index + 1]
+                    if code.strip() and set(code.strip()) - set("^~ "):
+                        out.append(code)
+            index += 1
+    return out
+
+
 def server_output(lines: int = 40) -> list[str]:
     held = os.environ.get("CASTDEN_SERVER_LOG", "").strip()
     if not held:
@@ -253,13 +282,13 @@ def server_output(lines: int = 40) -> list[str]:
             text = path.read_text(encoding="utf-8", errors="replace").splitlines()
         except OSError:
             continue
-        kept = [line for line in text if not _ROUTINE.match(line)]
+        kept = _short_tracebacks([line for line in text if not _ROUTINE.match(line)])
         if kept:
             found += [f"--- {label}, without routine successful requests", *kept[-lines:]]
     return found or ["the server has printed nothing yet"]
 
 
-def build(document: dict[str, Any] | None = None) -> str:
+def build(document: dict[str, Any] | None = None, *, standalone: bool = False) -> str:
     """"""
     settings = environment.load()
     if document is None:
@@ -272,7 +301,8 @@ def build(document: dict[str, Any] | None = None) -> str:
         ("CASTDEN", [f"version      {running_version()}",
                      f"host         {document.get('this_host', '?')}",
                      f"written      {_when(time.time())}",
-                     f"running since {_when(BOOTED_AT)}"]),
+                     ("running since (this report ran outside the server)" if standalone
+                      else f"running since {_when(BOOTED_AT)}")]),
         ("THIS COMPUTER", _machine()),
         ("SETTINGS", _settings(settings)),
         ("WHERE THE SETUP GOT TO", _stages(document)),

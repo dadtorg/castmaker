@@ -78,7 +78,13 @@ def _models_recorded(store: ManagedStore, manifest: dict) -> bool:
         if before:
             path = store.directory / "runs" / before / "models.json"
     if not path.is_file():
-        return False
+        for prior in store.succeeded_runs("setup"):
+            candidate = store.directory / "runs" / prior["id"] / "models.json"
+            if candidate.is_file():
+                path = candidate
+                break
+        else:
+            return False
     receipt = read_json(path)
     expected = sorted([{key: row[key] for key in ("path", "bytes", "sha256")}
                        for row in manifest["files"]], key=lambda row: row["path"])

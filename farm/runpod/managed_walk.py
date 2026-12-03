@@ -310,7 +310,7 @@ def start_auto_prepare(settings: dict[str, str], after: Any = None, proof: Any =
             installer, _publish = _installer(settings, progress, limit=1)
             progress.say(theme_room(installer.store))
             progress.finished_step()
-            progress.say("Downloading and verifying the files.")
+            progress.say("Checking the files already on the disk and downloading any that are missing.")
             themes = _themes(installer, progress)
             progress.finished_step()
             failed = [row for row in themes if row.get("status") != "ready"]

@@ -1133,6 +1133,13 @@ def _start_long(kind: str, *,
                      else managed_walk.stock_steps() if rehearsing
                      else managed_walk.steps())
         else:
+            from farm.runpod import managed_control
+            if kind in ("rent_pod", "set_up_renderer") and managed_control.machine_answers(settings, fresh=True):
+                raise ApiError(
+                    "conflict",
+                    "Your machine is already running, so nothing new was rented. Castmaker is using it.",
+                    detail={"kind": kind, "running": True},
+                )
 
             report = preflight.run(settings)
             if not report.ready:

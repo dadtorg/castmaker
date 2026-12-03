@@ -23,9 +23,10 @@ LIVE_FOR_SECONDS = 120.0
 
 _lease_accepted_at: float | None = None
 
-def machine_answers(settings: dict[str, str], *, transport: httpx.BaseTransport | None = None) -> bool:
+def machine_answers(settings: dict[str, str], *, transport: httpx.BaseTransport | None = None,
+                    fresh: bool = False) -> bool:
     """"""
-    if _lease_accepted_at is not None and time.monotonic() - _lease_accepted_at < LIVE_FOR_SECONDS:
+    if not fresh and _lease_accepted_at is not None and time.monotonic() - _lease_accepted_at < LIVE_FOR_SECONDS:
         return True
     try:
         saved = ManagedStore(data_directory(settings)).read_settings()

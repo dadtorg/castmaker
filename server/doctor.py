@@ -5,6 +5,7 @@ import platform
 import re
 import socket
 import sqlite3
+import time
 import sys
 from pathlib import Path
 from typing import Any
@@ -69,8 +70,18 @@ def rentals(data: Path, limit: int = 5) -> list[dict[str, Any]]:
     try:
         rows = connection.execute(
             "SELECT id, kind, status, stage, message FROM runs ORDER BY rowid DESC LIMIT ?", (limit,)).fetchall()
-        return [{"run": r["id"][-8:], "kind": r["kind"], "status": r["status"], "stage": r["stage"],
-                 "message": (r["message"] or "")[:300]} for r in rows]
+        out = [{"run": r["id"][-8:], "kind": r["kind"], "status": r["status"], "stage": r["stage"],
+                "message": (r["message"] or "")[:300], "events": []} for r in rows]
+        for row, held in zip(rows[:2], out):
+            try:
+                seen = connection.execute(
+                    "SELECT kind, message, created_at FROM events WHERE run_id=? ORDER BY sequence DESC LIMIT 20",
+                    (row["id"],)).fetchall()
+            except sqlite3.Error:
+                seen = []
+            held["events"] = [{"at": time.strftime("%H:%M:%S", time.gmtime(e["created_at"])), "kind": e["kind"],
+                               "message": (e["message"] or "")[:240]} for e in reversed(seen)]
+        return out
     except sqlite3.Error:
         return []
     finally:
@@ -162,7 +173,7 @@ def build(node: dict[str, Any] | None = None) -> dict[str, Any]:
         document = ladder.build(settings, this_host=_this_host())
         stages = [{"label": str(s.get("label") or s.get("id")), "state": str(s.get("state")), "headline": str(s.get("headline") or "")}
                   for s in document.get("stages", [])]
-        setup_report = report.build(document)
+        setup_report = report.build(document, standalone=True)
     except Exception as exc:
         setup_report = f"The setup report could not be built: {type(exc).__name__}: {exc}"
     errors, runs, jobs = failed_jobs(data), rentals(data), setup_jobs(data)
@@ -212,6 +223,10 @@ def markdown(result: dict[str, Any] | None = None) -> str:
         lines += ["**Rental runs**", "", "| Run | Kind | Status | Stage | Message |", "| --- | --- | --- | --- | --- |"]
         lines += [f"| {r['run']} | {r['kind']} | {r['status']} | {r['stage']} | {r['message'].replace('|', '/')} |" for r in result["rentals"]]
         lines.append("")
+        for r in result["rentals"]:
+            if r.get("events"):
+                lines += [f"**What run {r['run']} did (UTC)**", "", "```text",
+                          *[f"{e['at']}  {e['kind']:<22} {e['message']}" for e in r["events"]], "```", ""]
     for title, key in (("Watchdog log (last lines)", "watchdog"), ("Server output (last lines)", "server_output")):
         if result[key]:
             lines += [f"**{title}**", "", "```text", *result[key], "```", ""]

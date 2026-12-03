@@ -22,6 +22,8 @@ def get_read_db():
     except sqlite3.OperationalError as exc:
         if 'locked' in str(exc).lower() or 'busy' in str(exc).lower():
             raise HTTPException(503, 'The catalogue read is busy; retry shortly.', headers={'Retry-After': '1'}) from exc
+        if 'not created yet' in str(exc):
+            raise HTTPException(503, str(exc), headers={'Retry-After': '5'}) from exc
         raise
     finally:
         if conn is not None:

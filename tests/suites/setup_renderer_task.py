@@ -165,3 +165,19 @@ def test_testing_with_no_key_says_to_add_one(tmp_path, monkeypatch):
     monkeypatch.setattr(routes.environment, "load", lambda: {"FARM_DATA": str(tmp_path)})
     answer = routes.probe_writer({}, None)
     assert answer["ok"] is False and "Add your OpenRouter key" in answer["error"]
+
+def test_a_start_while_the_machine_answers_rents_nothing(tmp_path, monkeypatch):
+    import pytest
+    from farm.runpod import jobs, managed_control, preflight, simulate
+    from server.readiness import record_writer_test
+    settings = _writer(tmp_path)
+    record_writer_test(settings, True)
+    monkeypatch.setattr(routes.environment, "load", lambda: settings)
+    monkeypatch.setattr(simulate, "enabled", lambda _settings: False)
+    monkeypatch.setattr(managed_control, "machine_answers", lambda _settings, **_kwargs: True)
+    monkeypatch.setattr(preflight, "run", lambda _settings: (_ for _ in ()).throw(AssertionError("no rental is planned")))
+    monkeypatch.setattr(jobs, "start", lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("no job starts")))
+    for kind in ("set_up_renderer", "rent_pod"):
+        with pytest.raises(routes.ApiError) as raised:
+            routes._start_long(kind)
+        assert "already running" in str(raised.value.message if hasattr(raised.value, "message") else raised.value)

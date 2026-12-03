@@ -92,7 +92,15 @@ class _TimedConnection(sqlite3.Connection):
 
 def connect_read() -> sqlite3.Connection:
     path = db_path().resolve()
-    conn = sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=0.25, check_same_thread=False, factory=_TimedConnection)
+    if not path.exists():
+        raise sqlite3.OperationalError(f'The library is not created yet at {path}. Finish setup first.')
+    try:
+        conn = sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=0.25, check_same_thread=False, factory=_TimedConnection)
+        conn.execute('SELECT 1 FROM sqlite_master LIMIT 1')
+    except sqlite3.OperationalError as exc:
+        if 'unable to open' not in str(exc).lower():
+            raise
+        conn = sqlite3.connect(path, timeout=0.25, check_same_thread=False, factory=_TimedConnection)
     conn.row_factory = sqlite3.Row
     conn.execute('PRAGMA query_only = ON')
     conn.execute('PRAGMA cache_size = -8192')

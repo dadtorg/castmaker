@@ -688,7 +688,7 @@ class Installer:
             printable = json.dumps(progress, sort_keys=True)
             if printable != last_progress:
                 done, total = progress.get("completed_bytes"), progress.get("total_bytes")
-                message = f"Downloading and verifying the model files for {label}."
+                message = f"Checking the {label} model files on the disk and downloading any that are missing."
                 if type(done) in {int, float} and type(total) in {int, float} and total > 0:
                     message += f" {done / 1e9:.2f} / {total / 1e9:.2f} GB."
                 self._say("models", message, progress=progress)
@@ -780,8 +780,9 @@ class Installer:
                     continue
                 raise
             if observed.get("status") not in {"EXITED", "STOPPED", "TERMINATED"}:
-
-                return None
+                raise InstallationError(
+                    "The machine from your last start is still running, so nothing new was rented. "
+                    "Castmaker keeps using it. Stop it on the RunPod tab first if you want a fresh one.")
         return receipt
 
     def _reattach(self, manifest: dict, *, keep_running: bool) -> dict:

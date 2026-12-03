@@ -109,16 +109,14 @@ def test_reattach_releases_the_renderer_and_refuses_when_a_model_is_missing(setu
     assert not any(row.get("status") == "RUNNING" for row in setup.provider.pod_rows.values())
     assert setup.store.run(setup.installer.run_id)["status"] == "needs_attention"
 
-def test_reattach_is_not_offered_while_a_renderer_from_the_prior_run_is_alive(setup, monkeypatch):
+def test_a_start_while_the_prior_renderer_is_alive_rents_nothing_and_never_redoes_setup(setup, monkeypatch):
     _seed_qualified_prior_run(setup, renderer_alive=True)
     called = []
     monkeypatch.setattr(setup.installer, "_volume", lambda: called.append("volume") or "volume1")
     monkeypatch.setattr(setup.installer, "_pod", lambda role, volume_id, **_: called.append(role) or (_ for _ in ()).throw(orch.InstallationCancelled("stop here")))
-    with pytest.raises(orch.InstallationCancelled):
+    with pytest.raises(InstallationError, match="still running"):
         setup.installer.install(plan=plan(setup.clock), images=IMAGES)
-    
-    assert called[:1] == ["volume"]
-    assert "reattach_of" not in orch.read_json(setup.store.directory / "runs" / setup.installer.run_id / "plan.json")
+    assert called == []
 
 def test_reattach_is_not_offered_when_the_recorded_volume_is_gone(setup, monkeypatch):
     prior = setup.store.start_run(kind="setup")
@@ -552,3 +550,13 @@ def test_a_restart_keeps_the_record_that_the_disk_is_full(setup, monkeypatch):
     assert setup.installer.run_id != prior["id"]
     assert orch.read_json(setup.store.directory / "runs" / setup.installer.run_id / "models.json") == record, (
         "without this record the next restart rents a machine to fill a disk that is already full")
+
+
+def test_a_failed_run_with_no_model_record_does_not_hide_the_full_disk(setup, monkeypatch):
+    from farm.runpod.managed_preflight import _models_recorded
+    prior = _seed_qualified_prior_run(setup)
+    _record_full_disk(setup, prior["id"])
+    failed = setup.store.start_run(kind="setup")
+    setup.store.update_run(failed["id"], "needs_attention", "recovery", "synthetic")
+    assert setup.store.latest_run()["id"] == failed["id"]
+    assert _models_recorded(setup.store, MANIFEST)
