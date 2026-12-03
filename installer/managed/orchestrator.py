@@ -14,7 +14,8 @@ from typing import Any, Callable
 
 from .agent import Agent, AgentError
 from .models import load_manifest, manifest_digest, qualification_cases
-from .planning import choose_plan, download_options, in_stock_order, with_live_cards, NoStock, PlanError
+from .planning import (choose_plan, download_options, in_stock_order, with_live_cards, NoStock, PlanError,
+                       VOLUME_MINIMUM, volume_minimum_said)
 from .provider import ProviderError, RunPod
 from .store import ManagedStore, Conflict
 from installer.runtime import replace_file
@@ -362,7 +363,15 @@ class Installer:
         if intent["resource_id"]:
             return intent
         if intent["status"] == "refused":
-            raise ProviderError("previous_refusal", "The saved resource request was refused.", status=409)
+            # A refusal created nothing, and what RunPod refused (low credit, no stock) can change.
+            # Adopt a resource that appeared under the saved name, otherwise ask again.
+            if not self.store.reopen_refused_intent(intent["id"], self.fence):
+                raise ProviderError("previous_refusal", "The saved resource request was refused.", status=409)
+            found = self._find_created(intent)
+            if found:
+                self.store.claim_intent(intent["id"], self.fence)
+                return self.store.finish_intent(intent["id"], "succeeded", resource_id=found["id"], fence=self.fence)
+            intent = self.store.intent(intent["id"])
         self._budget()
         if self.store.claim_intent(intent["id"], self.fence):
             try:
@@ -386,6 +395,9 @@ class Installer:
         if self.plan.get("volume_id"):
             value = self.provider.volume(self.plan["volume_id"])
         else:
+            balance = self.provider.account()["balance"]
+            if balance < VOLUME_MINIMUM:
+                raise InstallationError(volume_minimum_said(balance))
             target = {"data_center": self.plan["data_center"], "size_gb": self.plan["volume_size_gb"]}
             operation = self._create("volume", "volume", target, lambda name: self.provider.create_volume(
                 name=name, size_gb=target["size_gb"], datacenter=target["data_center"]))

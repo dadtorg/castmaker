@@ -28,6 +28,7 @@ Every problem Castmaker detects comes with a message that names what failed and 
 | "Castmaker is already running at …" | Use that address. When the message asks you to stop the running copy, press Ctrl+C in its terminal and start again. |
 | "Another Castmaker instance is using this Studio." | Another copy of Castmaker, perhaps from a second folder, has the library open. Close it, then reconnect. |
 | Castmaker refuses to start because of the library location. | The library folder is inside the Castmaker folder. Set `FARM_DATA` in `.env` to a folder outside it ([Install and start Castmaker](installation.md#where-your-library-is-stored)). |
+| The library is under `AppData\Local\Packages\Claude_…\LocalCache\Local\castden` instead of `%LOCALAPPDATA%\castden`. | Castmaker was started from the Claude desktop app, and Windows gives that app its own `%LOCALAPPDATA%`. The library there is complete. Start Castmaker the same way each time, or set `FARM_DATA` in `.env` so every start uses one folder. |
 | The browser cannot reach Castmaker. | Check that the terminal running Castmaker is still open and use the address it printed. Run `npm start` if it stopped. |
 
 ## Connections and rendering
@@ -39,6 +40,8 @@ Every problem Castmaker detects comes with a message that names what failed and 
 | Only one style is unavailable. | That style lacks one of its own files. Add the file or choose another style; the rest keep working. |
 | The writer test fails. | Check that the address, the key and the model name all belong to the same service, save them, and test again. Setup rents nothing until this test passes. |
 | Renting refuses because the theme or workflows changed after qualification. | The Castmaker folder differs from the released version that was tested on RunPod. Replace it with an unmodified copy of the release. |
+| "RunPod needs at least $5 in the account before it makes a disk" | RunPod makes a disk only for an account holding $5 or more. Nothing was created. Add credit at [console.runpod.io/user/billing](https://console.runpod.io/user/billing), then choose SET UP THE RENDERER again. |
+| "The rented machine is running, but its renderer has not answered yet." | ComfyUI is still loading on the machine. Wait a minute and try again. Your work is kept. |
 | Setup says no GPU is free in your region. | RunPod has no card free in the region that holds your disk. Setup checks every 15 seconds for up to 30 minutes and rents the first card that comes free. Only the disk bills during that time. If the wait ends, choose SET UP THE RENDERER again, and setup carries on with the same disk. |
 | RunPod shows STOPPING… for a long time. | Castmaker is waiting for RunPod to confirm the release. Keep Castmaker open, and check [console.runpod.io/pods](https://console.runpod.io/pods) if it does not finish. |
 

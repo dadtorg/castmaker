@@ -1333,3 +1333,63 @@ def test_each_wait_says_what_it_looks_for_and_when_it_checks_next(owned, monkeyp
     assert waits[0][2]["waiting"]["every"] == orch.STOCK_POLL and waits[0][2]["waiting"]["limit"] == orch.STOCK_WAIT
     assert "at least 24 GB" in waits[0][1] and "$2.00 an hour" in waits[0][1]
 
+
+def test_a_disk_is_not_asked_for_under_the_five_dollar_minimum(owned):
+    owned.provider.credit = 4.2
+    asked = []
+    owned.provider.create_volume = lambda **kwargs: asked.append(kwargs)
+    with pytest.raises(orch.InstallationError, match=r"at least \$5 .* has \$4\.20\. Nothing was created"):
+        owned.installer._volume()
+    assert asked == []
+    assert owned.store.intents(owned.installer.run_id) == [], "no request is saved, so nothing can be stuck"
+
+def test_a_plan_for_a_new_disk_says_the_five_dollar_minimum():
+    with pytest.raises(PlanError, match=r"at least \$5 in the account before it makes a disk"):
+        choose_plan({"id": "a", "balance": 4.5}, *catalog(), model_bytes=21_000_000_000)
+    kept = choose_plan({"id": "a", "balance": 4.5}, *catalog(), model_bytes=21_000_000_000,
+                       volume={"id": "kept", "dataCenter": "REGION-A", "size": 100})
+    assert kept["volume_id"] == "kept", "a disk that already exists needs no minimum"
+
+def test_a_refused_disk_is_asked_again_once_the_account_can_pay(owned):
+    real = owned.provider.create_volume
+    said = "You must have at least $5 in your account to create a network volume"
+    def refuse(**_kwargs):
+        raise ProviderError("invalid_request", said, status=400, said=said)
+    owned.provider.create_volume = refuse
+    with pytest.raises(ProviderError):
+        owned.installer._volume()
+    [intent] = owned.store.intents(owned.installer.run_id)
+    assert intent["status"] == "refused" and not intent["resource_id"]
+    owned.provider.create_volume = real
+    owned.installer._last_budget_check = -1e9
+    assert owned.installer._volume() == "volume1"
+    [intent] = owned.store.intents(owned.installer.run_id)
+    assert intent["status"] == "succeeded" and intent["resource_id"] == "volume1"
+
+def test_a_refused_request_that_appeared_after_all_is_adopted_not_doubled(owned):
+    intent = owned.store.reserve_intent(owned.installer.run_id, "volume",
+                                        {"data_center": "REGION-A", "size_gb": 50}, key=owned.installer.run_id + ":volume")
+    owned.store.claim_intent(intent["id"], owned.installer.fence)
+    owned.store.finish_intent(intent["id"], "refused", fence=owned.installer.fence)
+    owned.provider.volume_rows["volume9"] = {"id": "volume9", "name": intent["resource_name"],
+                                             "size": 50, "dataCenter": "REGION-A"}
+    owned.provider.create_volume = lambda **_kwargs: pytest.fail("a second disk was asked for")
+    assert owned.installer._volume() == "volume9"
+
+def test_a_resumed_setup_after_a_refused_disk_reaches_a_new_request(setup, monkeypatch):
+    said = "You must have at least $5 in your account to create a network volume"
+    real = setup.provider.create_volume
+    def refuse(**_kwargs):
+        raise ProviderError("invalid_request", said, status=400, said=said)
+    setup.provider.create_volume = refuse
+    monkeypatch.setattr(setup.installer, "_start_renderer", lambda _volume: (_ for _ in ()).throw(ReachedStage("renderer")))
+    with pytest.raises(ProviderError):
+        setup.installer.install(plan=plan(setup.clock), images=IMAGES)
+    run = setup.store.latest_run()
+    assert run["status"] == "needs_attention"
+    setup.provider.create_volume = real
+    setup.installer._last_budget_check = -1e9
+    with pytest.raises(ReachedStage):
+        setup.installer.install()
+    assert setup.store.latest_run()["id"] == run["id"]
+    assert [i["status"] for i in setup.store.intents(run["id"]) if i["kind"] == "volume"] == ["succeeded"]

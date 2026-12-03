@@ -19,6 +19,30 @@ MAX_LEASE_RESPONSE_BYTES = 4_000_000
 class LeaseError(ValueError):
     """"""
 
+LIVE_FOR_SECONDS = 120.0
+
+_lease_accepted_at: float | None = None
+
+def machine_answers(settings: dict[str, str], *, transport: httpx.BaseTransport | None = None) -> bool:
+    """"""
+    if _lease_accepted_at is not None and time.monotonic() - _lease_accepted_at < LIVE_FOR_SECONDS:
+        return True
+    try:
+        saved = ManagedStore(data_directory(settings)).read_settings()
+    except Exception:  # noqa: BLE001 -- no readable record is no recorded machine
+        return False
+    agent_url = str(saved.get("agent_url") or "").strip()
+    token = str(saved.get("agent_token") or "").strip()
+    if not agent_url or not token:
+        return False
+    try:
+        with httpx.Client(timeout=4, follow_redirects=False, trust_env=False, transport=transport) as client:
+            response = client.get(agent_url + "/v1/status",
+                                  headers={"Authorization": "Bearer " + token, "Accept": "application/json"})
+            return response.status_code == 200
+    except httpx.HTTPError:
+        return False
+
 def _foreign_pods(store: ManagedStore, provider: RunPod) -> list[dict[str, Any]]:
     """"""
     owned = store.resource_ids()
@@ -211,6 +235,8 @@ def renew_lease(settings: dict[str, str], *, transport: httpx.BaseTransport | No
         payload = None
     if not isinstance(payload, dict):
         raise LeaseError("The rented machine returned an unreadable lease response.")
+    global _lease_accepted_at
+    _lease_accepted_at = time.monotonic()
     return {"renewed": True, "idle_release_at": payload.get("idle_deadline_at"),
             "deadline_at": payload.get("deadline_at")}
 

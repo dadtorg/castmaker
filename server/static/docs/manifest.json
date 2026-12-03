@@ -154,7 +154,7 @@
     "docs/src/content/docs/user-guide/sharing.md": "ed436d3973b159c346a3d2129fe23c5162671ed465a6f315e6f69fccf981b646",
     "docs/src/content/docs/user-guide/stop-and-uninstall.md": "d7d79773fbd5b97772ad348a90a9a09ef9ebb1fe32b66bdfc2a6d5f27d88061f",
     "docs/src/content/docs/user-guide/studio.md": "d004609247debd8a7de1790f0a76f2e06f2b8635790b360c7c22ddaeb7288c6f",
-    "docs/src/content/docs/user-guide/troubleshooting.md": "6de247b16c47d4dce791a527f9448b2ae6fac01dc064d38e99fc9c93281784d5",
+    "docs/src/content/docs/user-guide/troubleshooting.md": "b0b7dcc6f8cd95d88c3c37d46a0fe885e689c3d9e527095acbf77f36dce5bc4c",
     "docs/src/content/docs/user-guide/updating.md": "2d0f5315f915d4e8a0cc801fa06b9433149ef3ab7bb54b281bd2d4152f3230c2",
     "docs/src/content/docs/user-guide/wardrobe.md": "663c14556c0dde07f4afda9a2d60a24682236e6bab9d23e0f01b47b0aa4c6e95",
     "docs/src/styles/docs.css": "30970d298759714df43242a91794d0a8f12ffb476ffe66421b710761f154b99a",
@@ -959,8 +959,8 @@
       "bytes": 72261
     },
     "search-index.json": {
-      "sha256": "68c79d3ca79b774978f52ce8c91b7f989e4fe855f3eb2bc34d6511839eaea720",
-      "bytes": 408253
+      "sha256": "c3475bb9586bf4147c094956ed3759c2406e1e085638854f98e62632fdecf957",
+      "bytes": 409022
     },
     "user-guide/before-you-start/index.html": {
       "sha256": "5447f2b0a5803ad631bea96c969dd9d1b673e5d399d539661a2d9465db69309c",
@@ -1019,8 +1019,8 @@
       "bytes": 53998
     },
     "user-guide/troubleshooting/index.html": {
-      "sha256": "67954a95f796f3f19c3d50bbaa1e28991e55dd268781b02a43df28e97fd6744f",
-      "bytes": 64384
+      "sha256": "e3e20bd51d261df98ccdf873b4427d687bb55022985a772d2fb2ed28eee37f40",
+      "bytes": 65389
     },
     "user-guide/updating/index.html": {
       "sha256": "9adebdc2f7fed69277c0c66072fb181347f6282b77afffe43a3415d57658090f",

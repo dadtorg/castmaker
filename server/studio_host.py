@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from server.readiness import CHECK_TIMEOUT, DEFAULT_WRITER_URL, get_service
-from server.studio_modules import MachineStopped, ModuleError, RPGModule
+from server.studio_modules import MachineStopped, ModuleError, RendererStarting, RPGModule
 from server.studio_schema import CatalogError
 
 PACKAGES = Path(__file__).resolve().parents[1] / "packages"
@@ -27,6 +27,8 @@ WRITING_NEEDS = ("runtime", "writer")
 ALL_NEEDS = ("runtime", "renderer", "writer")
 MACHINE_LANES = ("render", "lab")
 MACHINE_LOOK_SECONDS = 5.0
+RENDERER_RETRIES = 2
+RENDERER_RETRY_PAUSE = 3.0
 RATE_WINDOW_MINUTES = 5
 
 def _theme_source(payload: dict[str, Any]) -> Path:
@@ -315,20 +317,49 @@ class StudioHost:
                     self._recheck_behind("all")
                     return self._current_configuration(snapshot)
                 snapshot = self.readiness.check("all")
-            deadline = time.monotonic() + CHECK_TIMEOUT + 2
-            while any(c["status"] == "checking" for c in snapshot["components"]) and time.monotonic() < deadline:
-
-                time.sleep(0.1)
-                snapshot = self.readiness.snapshot()
-            if any(c.get("id") == "renderer" and c["status"] != "ready" for c in snapshot["components"]):
-                raise MachineStopped("No rented machine is running. It stops itself when nobody is using it. "
-                                  "Start it from the machine pill at the bottom right. Your work is kept.")
+            snapshot = self._settled(snapshot)
+            if self._renderer_not_ready(snapshot):
+                if not self._rented_machine_answers():
+                    raise MachineStopped("No rented machine is running. It stops itself when nobody is using it. "
+                                      "Start it from the machine pill at the bottom right. Your work is kept.")
+                for _ in range(RENDERER_RETRIES):
+                    time.sleep(RENDERER_RETRY_PAUSE)
+                    snapshot = self._settled(self.readiness.check("renderer"))
+                    if not self._renderer_not_ready(snapshot):
+                        break
+                else:
+                    raise RendererStarting("The rented machine is running, but its renderer has not answered yet. "
+                                           "ComfyUI can take a minute or two to load after the machine starts. "
+                                           "Try again in a minute. Your work is kept.")
             if snapshot["module"]["status"] != "ready" or any(c["status"] != "ready" for c in snapshot["components"]):
                 raise ModuleError("Your services need attention. Reconnect in setup, then retry this task. Your work is kept.")
             config = self.configuration()
             if config["revision"] != snapshot["configuration_revision"]:
                 raise ModuleError("Connection settings changed. Reconnect in setup, then retry this task.")
             return config
+
+    def _settled(self, snapshot: dict[str, Any]) -> dict[str, Any]:
+        """"""
+        deadline = time.monotonic() + CHECK_TIMEOUT + 2
+        while any(c["status"] == "checking" for c in snapshot["components"]) and time.monotonic() < deadline:
+            time.sleep(0.1)
+            snapshot = self.readiness.snapshot()
+        return snapshot
+
+    @staticmethod
+    def _renderer_not_ready(snapshot: dict[str, Any]) -> bool:
+        return any(c.get("id") == "renderer" and c["status"] != "ready" for c in snapshot["components"])
+
+    def _rented_machine_answers(self) -> bool:
+        """"""
+        try:
+            from installer import environment
+            from farm.runpod import managed_control
+            if self.readiness.snapshot().get("renderer_mode") != "runpod":
+                return False
+            return managed_control.machine_answers(environment.load())
+        except Exception:  # noqa: BLE001 -- unknowable is the stopped machine, which setup can start
+            return False
 
     def writer_settings(self) -> tuple[str, str, str]:
         """"""

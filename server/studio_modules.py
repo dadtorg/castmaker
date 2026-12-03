@@ -19,6 +19,9 @@ class ModuleError(ValueError):
 class MachineStopped(ModuleError):
     pass
 
+class RendererStarting(ModuleError):
+    pass
+
 def _join(names: list[str]) -> str:
     """"""
     if len(names) <= 1:

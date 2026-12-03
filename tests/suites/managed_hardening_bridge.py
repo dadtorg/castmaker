@@ -296,6 +296,16 @@ class TestRenewLease:
         assert seen["url"] == "https://owned-pod-19124.proxy.runpod.net/v1/lease"
         assert b'"seconds": 900' in seen["body"] or b'"seconds":900' in seen["body"]
 
+    def test_an_accepted_lease_means_the_machine_answers_without_asking_again(self, tmp_path, monkeypatch):
+        _store, _provider, settings = self._live(tmp_path, monkeypatch)
+        monkeypatch.setattr(managed_control, "_lease_accepted_at", None)
+        transport = httpx.MockTransport(lambda request: httpx.Response(200, json={"deadline_at": 2999.0}))
+        managed_control.renew_lease(settings, transport=transport)
+
+        def forbidden(_request):
+            raise AssertionError("asked the machine again right after it accepted its lease")
+        assert managed_control.machine_answers(settings, transport=httpx.MockTransport(forbidden)) is True
+
     def test_an_oversized_lease_response_is_refused_not_loaded_whole(self, tmp_path, monkeypatch):
         """"""
         _store, _provider, settings = self._live(tmp_path, monkeypatch)
@@ -570,3 +580,40 @@ class TestSimulateStockCarriesTheSimulatedFlag:
         monkeypatch.setattr(simulate, "_sleep", lambda *_a: None)
         result = simulate.stock({"CASTDEN_SIMULATE_SPEED": "60"}, Held())
         assert result == {"simulated": True}
+
+
+class TestMachineAnswers:
+    """A stopped machine and a machine whose renderer is still loading are told apart by asking its agent."""
+
+    @pytest.fixture(autouse=True)
+    def no_recent_lease(self, monkeypatch):
+        monkeypatch.setattr(managed_control, "_lease_accepted_at", None)
+
+    def test_no_recorded_machine_answers_no_without_a_request(self, tmp_path, monkeypatch):
+        _store, _provider, settings = _control(tmp_path, monkeypatch)
+
+        def forbidden(_request):
+            raise AssertionError("asked a machine that is not recorded")
+        assert managed_control.machine_answers(settings, transport=httpx.MockTransport(forbidden)) is False
+
+    @pytest.mark.parametrize("code, answers", [(200, True), (502, False), (404, False)])
+    def test_the_recorded_agent_is_asked(self, tmp_path, monkeypatch, code, answers):
+        _store, _provider, settings = _control(
+            tmp_path, monkeypatch,
+            settings_extra={"agent_url": "https://owned-pod-19124.proxy.runpod.net", "agent_token": "a" * 40})
+        seen = []
+
+        def handler(request):
+            seen.append((str(request.url), request.headers.get("authorization")))
+            return httpx.Response(code, json={})
+        assert managed_control.machine_answers(settings, transport=httpx.MockTransport(handler)) is answers
+        assert seen == [("https://owned-pod-19124.proxy.runpod.net/v1/status", "Bearer " + "a" * 40)]
+
+    def test_an_unreachable_agent_is_a_stopped_machine(self, tmp_path, monkeypatch):
+        _store, _provider, settings = _control(
+            tmp_path, monkeypatch,
+            settings_extra={"agent_url": "https://owned-pod-19124.proxy.runpod.net", "agent_token": "a" * 40})
+
+        def unreachable(request):
+            raise httpx.ConnectError("gone", request=request)
+        assert managed_control.machine_answers(settings, transport=httpx.MockTransport(unreachable)) is False

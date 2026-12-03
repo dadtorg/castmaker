@@ -685,9 +685,30 @@ def lease_pod() -> dict[str, Any]:
 
     settings = environment.load()
     try:
-        return managed_control.renew_lease(settings)
+        renewed = managed_control.renew_lease(settings)
     except managed_control.LeaseError as exc:
         raise ApiError("conflict", str(exc), detail={}) from None
+    _recheck_renderer_behind()
+    return renewed
+
+def _recheck_renderer_behind() -> None:
+    """"""
+    from server.readiness import get_service
+
+    try:
+        service = get_service()
+        if service.machine_seen()["current"]:
+            return
+    except Exception:  # noqa: BLE001 -- the next render checks it anyway
+        return
+
+    def check() -> None:
+        try:
+            service.check("renderer")
+        except Exception:  # noqa: BLE001 -- the next render checks it anyway
+            pass
+
+    threading.Thread(target=check, name="castmaker-renderer-recheck", daemon=True).start()
 
 CHECKS = ("runpod", "downloads", "disk", "machine", "setup")
 

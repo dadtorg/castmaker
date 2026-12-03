@@ -374,6 +374,16 @@ def _credit(account: Rented) -> tuple[float, Row]:
             f"nothing behind, so this refuses under ${FLOOR:.2f}. Add credit at "
             f"https://console.runpod.io/user/billing.",
         )
+    from installer.managed.planning import VOLUME_MINIMUM
+
+    if balance < VOLUME_MINIMUM:
+        return balance, Row(
+            "credit", "Credit", NOTE,
+            f"${balance:.2f} on the account.",
+            f"RunPod needs at least ${VOLUME_MINIMUM:.0f} in the account before it makes a disk. "
+            f"If this account has no Castmaker disk yet, add credit at "
+            f"https://console.runpod.io/user/billing before setting up.",
+        )
     return balance, Row(
         "credit", "Credit", PASS, f"${balance:.2f} on the account.",
     )

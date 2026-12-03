@@ -600,6 +600,17 @@ class ManagedStore:
             changed = conn.execute("UPDATE intents SET status='submitted',fence=?,updated_at=? WHERE id=? AND status='reserved'", (fence, time.time(), intent_id))
             return bool(changed.rowcount)
 
+    def reopen_refused_intent(self, intent_id: str, fence: int) -> bool:
+        """"""
+        self._require_initialized()
+        with self._transaction() as conn:
+            self._check_fence(conn, fence)
+            if conn.execute("SELECT id FROM intents WHERE id=?", (_label(intent_id),)).fetchone() is None:
+                raise StoreError("This resource intent is not saved here.")
+            changed = conn.execute("UPDATE intents SET status='reserved',fence=?,updated_at=? "
+                                   "WHERE id=? AND status='refused' AND resource_id=''", (fence, time.time(), intent_id))
+            return bool(changed.rowcount)
+
     def finish_intent(self, intent_id: str, status: str, *, resource_id: str = "", message: str = "", fence: int) -> dict[str, Any]:
         self._require_initialized()
         if status not in {"ambiguous", "succeeded", "refused"}:

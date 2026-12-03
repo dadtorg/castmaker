@@ -12,6 +12,14 @@ class PlanError(ValueError):
 class NoStock(PlanError):
     pass
 
+VOLUME_MINIMUM = 5.00
+
+def volume_minimum_said(balance: float) -> str:
+    """"""
+    return (f"RunPod needs at least ${VOLUME_MINIMUM:.0f} in the account before it makes a disk, and this account "
+            f"has ${balance:.2f}. Nothing was created. Add credit at https://console.runpod.io/user/billing, "
+            "then set up again.")
+
 FRAME_SECONDS = {
     "NVIDIA GeForce RTX 5090": 34.0,
     "NVIDIA GeForce RTX 4090": 49.0,
@@ -105,6 +113,8 @@ def choose_plan(account: dict[str, Any], gpus: list[dict[str, Any]], cpus: list[
         raise PlanError("The account did not provide a usable available balance.")
     if balance < 2:
         raise PlanError("Add at least $2 of RunPod credit before preparing cloud storage.")
+    if not volume and balance < VOLUME_MINIMUM:
+        raise PlanError(volume_minimum_said(float(balance)))
     budget = min(float(max_total), max(0, float(balance) - 1))
     desired_size = max(50, math.ceil((model_bytes / 1e9 * 1.35 + 10) / 10) * 10)
     if volume:

@@ -331,6 +331,53 @@ def test_work_waits_for_the_check_once_the_proof_is_gone(studio, monkeypatch):
         host.verified_configuration()
     assert checks == ["all"]
 
+def _renderer_down(host, monkeypatch, *, answers, comes_up_after=None):
+    from server import studio_host
+    checks = []
+    revision = host.configuration()["revision"]
+    def state(ready):
+        return {"module": {"status": "ready"}, "renderer_mode": "runpod", "configuration_revision": revision,
+                "components": [{"id": "renderer", "status": "ready" if ready else "unavailable"}]}
+    def check(component):
+        checks.append(component)
+        return state(comes_up_after is not None and checks.count("renderer") >= comes_up_after)
+    monkeypatch.setattr(studio_host, "time", SimpleNamespace(monotonic=lambda: 0.0, sleep=lambda _s: None))
+    monkeypatch.setattr(host.readiness, "snapshot", lambda: state(False))
+    monkeypatch.setattr(host.readiness, "check", check)
+    monkeypatch.setattr(host.readiness, "recently_verified", lambda needs: False)
+    monkeypatch.setattr(host, "_rented_machine_answers", lambda: answers)
+    return checks
+
+def test_a_running_machine_whose_renderer_is_still_loading_is_not_called_stopped(studio, monkeypatch):
+    _client, host = studio
+    from server.studio_modules import MachineStopped, RendererStarting
+    checks = _renderer_down(host, monkeypatch, answers=True)
+    with pytest.raises(RendererStarting, match="machine is running, but its renderer has not answered yet") as caught:
+        host.verified_configuration()
+    assert not isinstance(caught.value, MachineStopped)
+    assert checks == ["all", "renderer", "renderer"], "the renderer is asked again before giving up"
+
+def test_a_renderer_that_answers_on_the_recheck_lets_the_work_through(studio, monkeypatch):
+    _client, host = studio
+    checks = _renderer_down(host, monkeypatch, answers=True, comes_up_after=1)
+    assert host.verified_configuration() == host.configuration()
+    assert checks == ["all", "renderer"]
+
+def test_no_recorded_machine_still_says_none_is_running(studio, monkeypatch):
+    _client, host = studio
+    from server.studio_modules import MachineStopped
+    checks = _renderer_down(host, monkeypatch, answers=False)
+    with pytest.raises(MachineStopped, match="No rented machine is running"):
+        host.verified_configuration()
+    assert checks == ["all"]
+
+def test_a_local_renderer_is_never_asked_about_a_rented_machine(studio, monkeypatch):
+    _client, host = studio
+    from farm.runpod import managed_control
+    monkeypatch.setattr(host.readiness, "snapshot", lambda: {"renderer_mode": "local"})
+    monkeypatch.setattr(managed_control, "machine_answers", lambda _settings: pytest.fail("asked RunPod"))
+    assert host._rented_machine_answers() is False
+
 def test_a_job_start_does_not_rehash_the_package(studio, monkeypatch):
     _client, host = studio
     host.module.recently_installed()
