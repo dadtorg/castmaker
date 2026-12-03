@@ -53,7 +53,8 @@ def describe(*, pod: dict[str, Any], job: dict[str, Any] | None, up: bool, set_u
         state = OFF
     idle = pod.get("idle_release_at")
     volume = pod.get("volume") if isinstance(pod.get("volume"), dict) else None
-    startable = state in {OFF, TROUBLE} and not pod_id and not local
+    unknown = has_key and not pod.get("asked")
+    startable = state in {OFF, TROUBLE} and not pod_id and not local and not up and not unknown
     return {
         "state": state,
         "said": said[:TROUBLE_SAID_LIMIT],

@@ -870,6 +870,20 @@ def renting_automated() -> bool:
     return (Path(__file__).resolve().parent.parent
             / "farm" / "runpod" / "fleet.py").is_file()
 
+def _machine_busy(settings: dict[str, str]) -> bool:
+    """"""
+    try:
+        from farm.runpod import jobs, managed_control
+        if any(held is not None and held.state == jobs.RUNNING
+               for held in (jobs.read("provision"), jobs.read("stock"), jobs.read("themes"))):
+            return True
+        managed = managed_control.state(settings)
+        if managed is not None and managed.get("pod_id") and not managed.get("released"):
+            return True
+        return managed_control.machine_answers(settings)
+    except Exception:  # noqa: BLE001 -- an unknown machine is never offered a paid start
+        return True
+
 def _actions(spec: StageSpec, rows: dict[str, checks.Result], *, mode: str,
              settings: dict[str, str]) -> list[dict[str, object]]:
     """"""
@@ -882,9 +896,10 @@ def _actions(spec: StageSpec, rows: dict[str, checks.Result], *, mode: str,
 
             offered.append(_action("probe_renderer", "Test the connection", "probe"))
         if mode == "rented":
-            offered.append(_stock_action(settings))
-            offered.append(_rent_action(settings))
-            offered.append(_setup_action(settings))
+            if not _machine_busy(settings):
+                offered.append(_stock_action(settings))
+                offered.append(_rent_action(settings))
+                offered.append(_setup_action(settings))
 
             offered.append(_action("keep_pod", "Keep it running", "lease"))
 

@@ -181,3 +181,25 @@ def test_a_start_while_the_machine_answers_rents_nothing(tmp_path, monkeypatch):
         with pytest.raises(routes.ApiError) as raised:
             routes._start_long(kind)
         assert "already running" in str(raised.value.message if hasattr(raised.value, "message") else raised.value)
+
+
+def _described(**over):
+    from server import machine_state
+    base = dict(pod={"asked": True}, job=None, up=False, set_up=True, has_key=True, local=False, work={}, now=0.0)
+    base.update(over)
+    return machine_state.describe(**base)
+
+
+def test_the_pill_offers_start_only_when_the_machine_is_known_to_be_off():
+    assert _described()["can_start"] is True
+    assert _described(up=True)["can_start"] is False
+    assert _described(pod={"asked": False})["can_start"] is False
+
+
+def test_setup_hides_every_paid_start_while_a_machine_is_busy(monkeypatch):
+    monkeypatch.setattr(ladder, "renting_automated", lambda: True)
+    spec = next(s for s in ladder.STAGES if s.id == "renderer")
+    monkeypatch.setattr(ladder, "_machine_busy", lambda _settings: True)
+    ids = [a["id"] for a in ladder._actions(spec, {}, mode="rented", settings={})]
+    assert not {"set_up_renderer", "rent_pod", "stock_drive"} & set(ids)
+    assert "keep_pod" in ids
