@@ -1,9 +1,4 @@
-"""The opt-in finishing blocks `seedvr2` and `model_upscale`, and the photo finish a recipe names.
-
-Absent, a recipe's graph gains no node; present, the block's own node ids appear and the frame keeps the
-render canvas (model_upscale) or grows by `by` (seedvr2); a malformed block fails loudly. The finish adds
-no node: it runs on the CPU where the frame arrives, keeps the frame's size and repeats for a seed.
-"""
+""""""
 from __future__ import annotations
 
 import copy

@@ -433,7 +433,7 @@ def test_a_set_that_already_has_shots_keeps_the_plan_path(studio):
     assert pools.one == [] and [spec["kind"] for spec in pools.many][0] == "scene_plan"
 
 def test_a_closed_studio_says_why_on_every_write(studio):
-    """After a theme install Studio stays closed until Castmaker restarts; a write says that, not 'repair RPG'."""
+    """"""
     client, host = studio
     host.pools = None
     host.error = "Restart Castmaker to use the theme you installed. Its writing rules load when Castmaker starts."

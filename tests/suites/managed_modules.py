@@ -453,7 +453,7 @@ def test_the_renderer_link_answers_from_a_complete_record(installation, monkeypa
 
 
 def big(name="portraits"):
-    """A module whose 40 GB base model cannot fit beside the RPG files on a 50 GB drive."""
+    """"""
     document = manifest(name=name, filename=name + ".safetensors")
     document["files"][0].update(path="diffusion_models/" + name + ".safetensors", bytes=40_000_000_000)
     return document

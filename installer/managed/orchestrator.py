@@ -188,7 +188,7 @@ def ensure_guard(store: ManagedStore, run_id: str, *, guard_start: Callable = la
         pass
 
 def grow_drive(provider: RunPod, volume_id: str, size_gb: int) -> dict[str, Any]:
-    """Enlarge the drive to size_gb in place and confirm it. Nothing on it moves; a drive is never shrunk."""
+    """"""
     observed = provider.volume(volume_id)
     if float(observed.get("size", 0)) >= size_gb:
         return observed
@@ -404,7 +404,7 @@ class Installer:
         raise InstallationError("A resource request has an unknown outcome. Its saved identity will be reconciled on resume; no duplicate was requested.")
 
     def _grow_planned(self, volume_id: str) -> None:
-        """A plan made for a smaller drive enlarges it before any machine mounts it."""
+        """"""
         if self.plan.get("volume_grows_from") is None:
             return
         size = self.plan["volume_size_gb"]

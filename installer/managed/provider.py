@@ -286,7 +286,7 @@ class RunPod:
         return self._resource("POST", "/network-volumes", body=body, mutation=True)
 
     def grow_volume(self, volume_id: str, size_gb: int) -> dict[str, Any]:
-        """Enlarge a drive in place. RunPod only ever grows a network volume; its files stay where they are."""
+        """"""
         return self._resource("PATCH", f"/network-volumes/{_identifier(volume_id)}",
                               body={"size": _integer(size_gb, 10, 4096)}, mutation=True)
 

@@ -297,9 +297,7 @@ class StudioHost:
             raise ModuleError("This theme's rendering components need verification. Prepare its models and reconnect before retrying. RPG remains available.")
 
     def _renderer_checked(self) -> None:
-        """Check the renderer again. When a check is already running (the one a render starts behind
-        itself once the last check is five minutes old), wait for it to finish instead of reading its
-        "checking" state as a refusal."""
+        """"""
         self._settled(self.readiness.check("renderer"))
 
     def configuration(self) -> dict[str, Any]:

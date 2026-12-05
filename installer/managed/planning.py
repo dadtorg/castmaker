@@ -15,7 +15,7 @@ class NoStock(PlanError):
 VOLUME_MINIMUM = 5.00
 
 def drive_size_for(required_bytes: int) -> int:
-    """The drive size in GB, a multiple of ten, that holds required_bytes with 5 GB to spare (never under 50)."""
+    """"""
     return max(50, math.ceil((required_bytes / 1e9 + 5) / 10) * 10)
 
 def volume_minimum_said(balance: float) -> str:
@@ -127,7 +127,6 @@ def choose_plan(account: dict[str, Any], gpus: list[dict[str, Any]], cpus: list[
         if not data_center:
             raise PlanError("The saved drive has no verified region. Keep it and select a compatible drive.")
         if float(volume.get("size", 0)) < desired_size:
-            # The models outgrew the drive: setup enlarges it in place before anything is rented.
             grows_from = int(volume.get("size", 0))
     by_gpu = {item["id"]: item for item in gpus}
     choices = []

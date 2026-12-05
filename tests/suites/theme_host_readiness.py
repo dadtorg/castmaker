@@ -71,8 +71,7 @@ def test_unprepared_optional_theme_never_reaches_renderer_submit(monkeypatch):
 
 
 def test_a_check_already_running_is_waited_for_not_read_as_a_refusal(host, monkeypatch):
-    """A render starts a recheck behind itself once the last check is five minutes old; a theme frame
-    that asks for its own check meanwhile waits for that one to finish."""
+    """"""
     import threading, time
     config, _ = host.readiness._config()
     state, _ = host.readiness._state(config)

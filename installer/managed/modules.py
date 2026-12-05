@@ -131,13 +131,13 @@ def _observe(store: ManagedStore, provider: RunPod, basis: dict) -> tuple[dict, 
     return account, volume
 
 def _target_size(volume: dict, basis: dict) -> int:
-    """The drive's size once this module is on it: as it is, or enlarged to hold the module's files."""
+    """"""
     if volume["size"] * 1e9 >= basis["required_bytes"]:
         return int(volume["size"])
     return drive_size_for(basis["required_bytes"])
 
 class DriveGrown(InstallationError):
-    """The drive was enlarged for a theme while a machine was already running on it."""
+    """"""
 
 def _download(provider: RunPod, region: str, ceiling: float) -> dict:
     choices = []
@@ -382,8 +382,6 @@ def install_on_renderer(store: ManagedStore, installer: Installer, agent, render
     volume = installer.provider.volume(basis["volume_id"])
     size = _target_size(volume, basis)
     if size > volume["size"]:
-        # The running machine measured the drive when it started, so it cannot use the new space.
-        # The drive grows now; the files go on at the next start, which measures it again.
         grow_drive(installer.provider, basis["volume_id"], size)
         store.write_settings({"volume_size_gb": size})
         raise DriveGrown(f"The drive grew from {int(volume['size'])} GB to {size} GB to hold this theme "
