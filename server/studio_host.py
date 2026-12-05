@@ -605,7 +605,7 @@ class StudioHost:
         if not self.module.recently_installed():
             raise HTTPException(409, "RPG needs installation or repair. Open setup to resume; your work is kept.")
         if request.method != "GET" and (self.error or self.pools is None):
-            raise HTTPException(409, "Studio is reconnecting. Open setup and repair RPG to resume.")
+            raise HTTPException(409, self.error or "Studio is reconnecting. Open setup and repair RPG to resume.")
         draft = re.fullmatch(
             r"/api/studio/(?:cards|scenes|labels|labels/assign|cards/export|renders/bulk-delete|"
             r"scenes/bulk-archive|jobs/clear-errors|prompts/restore-all|dropins/(?:read|export)|"

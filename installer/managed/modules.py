@@ -308,7 +308,7 @@ def module_install(store: ManagedStore, provider: RunPod, manifest: dict, plan: 
             installer._say("download", "Starting the model-only preparation service on the qualified drive.")
             download = installer._pod("download", volume["id"])
             agent = installer._wait_agent(download)
-            receipt = installer._install_models(agent, document, accepted_origins=hosts, label=f"the {document['module']} theme")
+            receipt = installer._install_models(agent, document, accepted_origins=hosts, label=f"{document['module']} theme")
             _model_receipt(receipt, document)
             save_json(directory / "models.json", receipt)
             installer.stop(download["id"])
@@ -397,7 +397,7 @@ def install_on_renderer(store: ManagedStore, installer: Installer, agent, render
                                          "volume_id": basis["volume_id"], "images": basis["images"],
                                          "renderer": renderer["pod_id"], "hosts": list(hosts)})
     try:
-        receipt = installer._install_models(agent, document, accepted_origins=hosts, label=f"the {document['module']} theme")
+        receipt = installer._install_models(agent, document, accepted_origins=hosts, label=f"{document['module']} theme")
         _model_receipt(receipt, document)
         save_json(directory / "models.json", receipt)
         complete = {"schema": 1, "mode": "on-renderer", "module": document["module"], "version": document["version"],

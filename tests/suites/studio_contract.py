@@ -431,3 +431,15 @@ def test_a_set_that_already_has_shots_keeps_the_plan_path(studio):
         conn.row_factory = sqlite3.Row
         produce_scene(scene["id"], conn, pools)
     assert pools.one == [] and [spec["kind"] for spec in pools.many][0] == "scene_plan"
+
+def test_a_closed_studio_says_why_on_every_write(studio):
+    """After a theme install Studio stays closed until Castmaker restarts; a write says that, not 'repair RPG'."""
+    client, host = studio
+    host.pools = None
+    host.error = "Restart Castmaker to use the theme you installed. Its writing rules load when Castmaker starts."
+    refused = client.post("/api/studio/cards", json={"category": "rpg", "name": "Ysolde", "age": 30, "brief": "A ranger."})
+    assert refused.status_code == 409
+    assert "Restart Castmaker" in refused.text and "repair RPG" not in refused.text
+    host.error = ""
+    reconnecting = client.post("/api/studio/cards", json={"category": "rpg", "name": "Ysolde", "age": 30, "brief": "A ranger."})
+    assert reconnecting.status_code == 409 and "Studio is reconnecting" in reconnecting.text
