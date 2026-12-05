@@ -383,6 +383,7 @@
   "machine.pill_unknown": "MACHINE",
   "machine.per_minute": "{n} PAR MINUTE",
   "machine.waiting": "{n} EN ATTENTE",
+  "machine.pill_price": "{price} $ DE L'HEURE",
   "machine.stat_per_minute": "Images par minute",
   "machine.stat_rendering": "En rendu",
   "machine.stat_waiting": "En attente",

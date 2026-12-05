@@ -260,7 +260,14 @@ def _disk_is_full(installer: Any) -> bool:
     return bool(_recorded_disk(store, installer.provider)) and _models_recorded(store, models.load_manifest("rpg"))
 
 
-def already_set_up(settings: dict[str, str]) -> bool:
+SETUP_GAPS = {
+    "disk": "This computer has no record of its disk.",
+    "qualified": "No setup has finished on this computer yet.",
+    "models": "The disk's model files are not recorded as complete.",
+    "unreadable": "The setup record could not be read.",
+}
+
+def setup_gaps(settings: dict[str, str]) -> list[str]:
     """"""
     from installer.managed import models
     from installer.managed.store import ManagedStore
@@ -268,11 +275,20 @@ def already_set_up(settings: dict[str, str]) -> bool:
     from .managed_preflight import _models_recorded
     try:
         store = ManagedStore(data_directory(settings))
-        return (bool(store.read_settings().get("volume_id"))
-                and store.latest_succeeded_run("setup") is not None
-                and _models_recorded(store, models.load_manifest("rpg")))
+        gaps = []
+        if not store.read_settings().get("volume_id"):
+            gaps.append("disk")
+        if store.latest_succeeded_run("setup") is None:
+            gaps.append("qualified")
+        if not _models_recorded(store, models.load_manifest("rpg")):
+            gaps.append("models")
+        return gaps
     except Exception:  # noqa: BLE001 -- unknowable takes the whole path, which handles every case
-        return False
+        return ["unreadable"]
+
+def already_set_up(settings: dict[str, str]) -> bool:
+    """"""
+    return not setup_gaps(settings)
 
 def stock(settings: dict[str, str], progress: Any, *,
           acknowledge_foreign: list[str] | None = None, **seams: Any) -> dict[str, Any]:

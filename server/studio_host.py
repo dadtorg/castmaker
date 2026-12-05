@@ -486,7 +486,9 @@ class StudioHost:
         empty = {"writing": 0, "rendering": 0, "waiting": 0, "per_minute": 0.0}
         if self.pools is None:
             return empty
-        from engine.core.db import connect_read
+        from engine.core.db import connect_read, db_path
+        if not db_path().exists():
+            return empty
         since = datetime.now(timezone.utc) - timedelta(minutes=RATE_WINDOW_MINUTES)
         connection = connect_read()
         try:

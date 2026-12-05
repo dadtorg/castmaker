@@ -131,7 +131,7 @@ export interface PerfReport {
     writer: {
         hours: number;
         calls: number;
-        writers: {
+        models: {
             provider: string; model: string; calls: number; failed: number; p50_ms: number; p95_ms: number;
             max_ms: number; prompt_tokens_avg: number; completion_tokens_avg: number; cached_share: number;
         }[];

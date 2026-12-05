@@ -383,6 +383,7 @@
   "machine.pill_unknown": "机器",
   "machine.per_minute": "每分钟 {n}",
   "machine.waiting": "{n} 个等待中",
+  "machine.pill_price": "每小时 ${price}",
   "machine.stat_per_minute": "每分钟帧数",
   "machine.stat_rendering": "渲染中",
   "machine.stat_waiting": "等待中",

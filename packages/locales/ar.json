@@ -383,6 +383,7 @@
   "machine.pill_unknown": "الآلة",
   "machine.per_minute": "{n} في الدقيقة",
   "machine.waiting": "{n} في الانتظار",
+  "machine.pill_price": "${price} في الساعة",
   "machine.stat_per_minute": "الإطارات في الدقيقة",
   "machine.stat_rendering": "قيد التصيير",
   "machine.stat_waiting": "في الانتظار",

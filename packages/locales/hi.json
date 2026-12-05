@@ -383,6 +383,7 @@
   "machine.pill_unknown": "मशीन",
   "machine.per_minute": "{n} प्रति मिनट",
   "machine.waiting": "{n} प्रतीक्षा में",
+  "machine.pill_price": "${price} प्रति घंटा",
   "machine.stat_per_minute": "प्रति मिनट फ़्रेम",
   "machine.stat_rendering": "रेंडर हो रहे",
   "machine.stat_waiting": "प्रतीक्षा में",

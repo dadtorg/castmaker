@@ -165,11 +165,15 @@ def _installation(settings: dict[str, str]) -> list[str]:
         from installer.managed.store import ManagedStore
         from installer.runtime import data_directory
 
+        from farm.runpod import managed_walk
+
         store = ManagedStore(data_directory(dict(os.environ)))
         run = store.latest_run()
         if run is None:
             return ["no installation has started"]
-        lines = [f"run          {run['status']} at {run['stage']}"]
+        gaps = managed_walk.setup_gaps(environment.load())
+        lines = [f"run          {run['status']} at {run['stage']}",
+                 f"set up       {'yes' if not gaps else 'no: ' + ' '.join(managed_walk.SETUP_GAPS[gap] for gap in gaps)}"]
         if run.get("message"):
             lines.append(f"said         {str(run['message'])[:160]}")
         saved = store.directory / "runs" / run["id"] / "plan.json"

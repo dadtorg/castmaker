@@ -14,12 +14,12 @@ after(() => rm(bundleRoot, { recursive: true, force: true }))
 const entry = `
   import React from 'react';
   import {renderToStaticMarkup} from 'react-dom/server';
-  import {MachinePanel, pillWords} from './src/MachinePill.tsx';
+  import {MachinePanel, pillWords, startsItself} from './src/MachinePill.tsx';
   const noop = () => {};
-  export {pillWords};
+  export {pillWords, startsItself};
   export function panel(seen, over = {}) {
     return renderToStaticMarkup(React.createElement(MachinePanel, {
-      seen, busy: '', note: '', asking: false, reportWord: 'COPY REPORT',
+      seen, screen: 'studio', busy: '', note: '', asking: false, reportWord: 'COPY REPORT',
       onStart: noop, onStop: noop, onConfirmStop: noop, onCancelStop: noop, onKeep: noop, onSetup: noop, onCopy: noop, ...over,
     }));
   }
@@ -32,6 +32,7 @@ await build({
 const require = createRequire(import.meta.url)
 const pill = require(join(bundleRoot, 'pill.cjs')) as {
   pillWords: (seen: Record<string, unknown> | null) => string[]
+  startsItself: (seen: Record<string, unknown> | null, screen: 'setup' | 'studio', arrived: boolean, startedFor: number) => boolean
   panel: (seen: Record<string, unknown> | null, over?: Record<string, unknown>) => string
 }
 
@@ -142,4 +143,33 @@ test('report and help are always there, even with no answer yet', () => {
   assert.match(html, /COPY REPORT/)
   assert.match(html, /HELP/)
   assert.match(html, /\/docs\/user-guide\//)
+})
+
+test('a running machine shows its hourly price in the pill', () => {
+  assert.deepEqual(pill.pillWords(seen({ state: 'starting', hourly: 0.59 })), ['MACHINE STARTING', '$0.59 AN HOUR'])
+  assert.deepEqual(pill.pillWords(seen({ state: 'ready', hourly: 1.19 })), ['MACHINE READY', '$1.19 AN HOUR'])
+  assert.deepEqual(pill.pillWords(seen({ state: 'off', hourly: 0 })), ['MACHINE OFF'])
+})
+
+test('on the setup screen the panel shows status and never offers start or setup', () => {
+  const startable = pill.panel(seen({ can_start: true, waiting: 4, quote: { gpu: 'RTX 5090', hourly: 1.19 } }), { screen: 'setup' })
+  assert.doesNotMatch(startable, /START THE MACHINE/)
+  assert.doesNotMatch(startable, /OPEN SETUP/)
+  assert.match(startable, /MACHINE OFF/)
+  assert.doesNotMatch(pill.panel(seen({ open_setup: true }), { screen: 'setup' }), /OPEN SETUP/)
+  assert.doesNotMatch(pill.panel(seen({ state: 'trouble', said: 'RunPod refused.' }), { screen: 'setup', note: 'Confirm the disk first.' }), /OPEN SETUP/)
+  assert.match(pill.panel(seen({ state: 'ready', can_stop: true }), { screen: 'setup' }), /STOP THE MACHINE/)
+})
+
+test('the machine starts by itself only on the Studio', () => {
+  const off = seen({ can_start: true })
+  assert.equal(pill.startsItself(off, 'studio', true, 0), true, 'arriving from a finished setup starts it')
+  assert.equal(pill.startsItself(off, 'studio', false, 0), false, 'opening the Studio with nothing queued does not')
+  assert.equal(pill.startsItself(seen({ can_start: true, waiting: 2 }), 'studio', false, 0), true, 'queued work starts it')
+  assert.equal(pill.startsItself(seen({ can_start: true, waiting: 2 }), 'setup', true, 0), false, 'never during setup')
+  assert.equal(pill.startsItself(seen({ can_start: false, open_setup: true, waiting: 2 }), 'studio', true, 0), false, 'never when not set up')
+  assert.equal(pill.startsItself(seen({ state: 'ready', waiting: 2 }), 'studio', false, 0), false, 'never when it already runs')
+  assert.equal(pill.startsItself(seen({ can_start: true, waiting: 2 }), 'studio', false, 2), false, 'a failed start is not retried for the same work')
+  assert.equal(pill.startsItself(seen({ can_start: true, waiting: 3 }), 'studio', false, 2), true, 'new work tries again')
+  assert.equal(pill.startsItself(null, 'studio', true, 0), false)
 })

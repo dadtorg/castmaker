@@ -10,7 +10,7 @@ import httpx
 from installer.managed.agent import Agent
 from installer.managed.orchestrator import Installer, InstallationError, ensure_guards
 from installer.managed.provider import RunPod, ProviderError
-from installer.managed.store import ManagedStore
+from installer.managed.store import ManagedStore, TERMINAL_RUNS
 from installer.runtime import data_directory
 from .preflight import STORAGE_PER_GB_MONTH
 
@@ -160,6 +160,8 @@ def state(settings: dict[str, str]) -> dict | None:
                 result["released_said"] = f"The machine is released. Your disk and models are kept at about ${monthly:.2f} a month."
             else:
                 result["released_said"] = "The machine is released. Your disk and models are kept, and the disk still bills."
+        if not active and run["status"] in TERMINAL_RUNS:
+            result["stopping"] = False
         if not active:
             return result
         intent, pod = next((pair for pair in active if pair[0]["target"]["role"] == "renderer"), active[0])

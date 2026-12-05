@@ -932,6 +932,9 @@ def read_machine(fresh: int = 0, quote: int = 0, request: Request = None) -> dic
     if quote and said["can_start"]:
         from farm.runpod import managed_preflight
         said["quote"] = managed_preflight.start_quote(settings)
+    if said["open_setup"] and not local and ladder.renting_automated():
+        from farm.runpod import managed_walk
+        said["set_up_missing"] = [managed_walk.SETUP_GAPS[gap] for gap in managed_walk.setup_gaps(settings)]
     return said
 
 @router.post("/setup/pod/stop")

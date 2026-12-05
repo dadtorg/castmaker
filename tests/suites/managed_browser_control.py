@@ -69,3 +69,15 @@ def test_missing_pod_is_observed_as_absent(tmp_path, monkeypatch):
 
     assert result["released"] and result["released_pod_id"] == "owned-pod"
     assert "released" in result["released_said"].lower()
+
+def test_a_stopped_machine_after_a_finished_setup_reads_off_not_stopping(tmp_path, monkeypatch):
+    store, provider, settings = fixture(tmp_path, monkeypatch)
+    run = store.latest_run()
+    store.update_run(run["id"], "succeeded", "complete", "The renderer is ready.")
+    store.request_cancel(run["id"])
+    assert subject.state(settings)["stopping"]
+    provider.pod.return_value["status"] = "EXITED"
+    gone = subject.state(settings)
+    assert gone["asked"] and not gone["stopping"] and gone["pod_id"] == ""
+    provider.pod.side_effect = ProviderError("not_found", "absent", status=404)
+    assert not subject.state(settings)["stopping"]

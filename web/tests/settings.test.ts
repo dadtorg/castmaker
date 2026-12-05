@@ -226,7 +226,7 @@ test('Data tab steps and writer speed are read from the report and worded with t
         { kind: 'card_write', lane: 'writer', jobs: 4, done: 3, failed: 1, open: 0, wait_p50_ms: 120, run_p50_ms: 8200, run_p95_ms: 12000, run_max_ms: 13000 },
         { kind: 'location_description', lane: 'writer', jobs: 1, done: 1, failed: 0, open: 0, wait_p50_ms: 10, run_p50_ms: 900, run_p95_ms: 900, run_max_ms: 900 },
       ] },
-      writer: { hours: 24, calls: 5, writers: [{ provider: 'local', model: 'test-writer', calls: 5, failed: 0, p50_ms: 8000, p95_ms: 12000, max_ms: 13000, prompt_tokens_avg: 900, completion_tokens_avg: 300, cached_share: 0.5 }] },
+      writer: { hours: 24, calls: 5, models: [{ provider: 'local', model: 'test-writer', calls: 5, failed: 0, p50_ms: 8000, p95_ms: 12000, max_ms: 13000, prompt_tokens_avg: 900, completion_tokens_avg: 300, cached_share: 0.5 }] },
     },
   })
   assert.match(html, /hero: write/)

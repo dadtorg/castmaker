@@ -517,6 +517,46 @@ def test_the_speed_report_names_the_page_behind_each_statement(studio):
     assert "models" in perf["writer"]
     assert "ledger" not in perf["writer"]
 
+PERF_FIXTURE = Path(__file__).resolve().parents[2] / "web" / "tests" / "fixtures" / "perf-answer.json"
+
+def _shape(value):
+    """"""
+    if isinstance(value, dict):
+        return {key: _shape(inner) for key, inner in sorted(value.items())}
+    if isinstance(value, list):
+        return [_shape(value[0])] if value else []
+    return type(value).__name__ if value is not None else "null"
+
+def _same_shape(real, drawn, where="perf"):
+    """"""
+    if isinstance(drawn, dict):
+        assert isinstance(real, dict), where
+        assert sorted(real) == sorted(drawn), (where, sorted(real), sorted(drawn))
+        for key in drawn:
+            _same_shape(real[key], drawn[key], f"{where}.{key}")
+    elif isinstance(drawn, list):
+        assert isinstance(real, list) and real and drawn, where
+        _same_shape(real[0], drawn[0], f"{where}[0]")
+
+def test_the_data_tab_fixture_has_the_real_speed_answer_shape(studio, tmp_path, monkeypatch):
+    from engine.core import db_timing
+
+    ledger = tmp_path / "writer.jsonl"
+    ledger.write_text(json.dumps({"at": "2999-01-01T00:00:00+00:00", "provider": "openrouter", "model": "m", "ok": True,
+                                  "duration_ms": 900, "prompt_tokens": 10, "completion_tokens": 5, "cached_tokens": 0}) + "\n")
+    monkeypatch.setenv("CASTDEN_WRITER_LEDGER", str(ledger))
+    host, client = studio
+    db_timing.reset()
+    with db(host) as conn:
+        add_job(conn, "job_w", "done", "card", "c", lane="writer", kind="card_write",
+                created="2999-01-01T00:00:00.000+00:00", finished="2999-01-01T00:00:01.000+00:00")
+        conn.execute("UPDATE jobs SET started_at = '2999-01-01T00:00:00.500+00:00' WHERE id = 'job_w'")
+        conn.commit()
+    assert client.get(f"{OPS}/report").status_code == 200
+    real = client.get(f"{OPS}/perf", params={"hours": 1}).json()
+    assert real["writer"]["models"], real["writer"]
+    _same_shape(real, json.loads(PERF_FIXTURE.read_text()))
+
 def test_step_timings_read_the_job_log_inside_one_theme(studio):
     host, client = studio
     with db(host) as conn:

@@ -12,6 +12,8 @@ const GREEN = '#8FBF8F'
 
 export type MachineWord = 'off' | 'starting' | 'ready' | 'rendering' | 'stopping' | 'trouble'
 
+export type PillScreen = 'setup' | 'studio'
+
 export interface MachineState {
   state: MachineWord
   said: string
@@ -34,6 +36,7 @@ export interface MachineState {
   waiting: number
   per_minute: number
   quote?: { gpu: string, hourly: number } | null
+  set_up_missing?: string[]
 }
 
 const clock = (seconds: number): string =>
@@ -57,9 +60,15 @@ function stateWord(seen: MachineState): string {
 export function pillWords(seen: MachineState | null): string[] {
   if (seen === null) return [t('machine.pill_unknown')]
   const words = [stateWord(seen)]
+  if (seen.hourly > 0 && ['starting', 'ready', 'rendering'].includes(seen.state)) words.push(t('machine.pill_price', { price: seen.hourly.toFixed(2) }))
   if (seen.state === 'rendering' && seen.per_minute > 0) words.push(t('machine.per_minute', { n: rate(seen.per_minute) }))
   if (seen.waiting > 0) words.push(t('machine.waiting', { n: seen.waiting }))
   return words
+}
+
+export function startsItself(seen: MachineState | null, screen: PillScreen, arrived: boolean, startedFor: number): boolean {
+  if (seen === null || screen !== 'studio' || !seen.can_start) return false
+  return arrived || seen.waiting > startedFor
 }
 
 const dotColour = (word: MachineWord | undefined): string => {
@@ -76,8 +85,9 @@ const ACTION = (colour: string, off: boolean) => ({
   border: `1px solid ${off ? cream(0.14) : colour}`, borderRadius: 99, padding: '7px 0', cursor: off ? 'default' : 'pointer', width: '100%',
 })
 
-export function MachinePanel({ seen, busy, note, asking, reportWord, onStart, onStop, onConfirmStop, onCancelStop, onKeep, onSetup, onCopy }: {
+export function MachinePanel({ seen, screen, busy, note, asking, reportWord, onStart, onStop, onConfirmStop, onCancelStop, onKeep, onSetup, onCopy }: {
   seen: MachineState | null
+  screen: PillScreen
   busy: string
   note: string
   asking: boolean
@@ -114,7 +124,7 @@ export function MachinePanel({ seen, busy, note, asking, reportWord, onStart, on
           {seen.stop_for_good_at !== null && <div>{t('machine.final_stop', { time: clock(seen.stop_for_good_at) })}</div>}
         </div>
       )}
-      {seen !== null && seen.can_start && seen.quote != null && (
+      {seen !== null && screen === 'studio' && seen.can_start && seen.quote != null && (
         <div style={LINE}>
           {seen.quote.gpu !== ''
             ? t('machine.price', { gpu: seen.quote.gpu, price: seen.quote.hourly.toFixed(2) })
@@ -146,12 +156,15 @@ export function MachinePanel({ seen, busy, note, asking, reportWord, onStart, on
         </div>
       ))}
       {note !== '' && <div style={{ ...LINE, color: AMBER }}>{note}</div>}
-      {seen !== null && seen.can_start && (
+      {seen !== null && screen === 'studio' && seen.can_start && (
         <button type="button" disabled={busy !== ''} onClick={onStart} style={ACTION(AMBER, busy !== '')}>
           {busy === 'start' ? t('machine.starting') : t('machine.start')}
         </button>
       )}
-      {seen !== null && (seen.open_setup || note !== '') && (
+      {seen !== null && screen === 'studio' && seen.open_setup && (seen.set_up_missing ?? []).map((gap) => (
+        <div key={gap} style={{ ...LINE, color: AMBER }}>{gap}</div>
+      ))}
+      {seen !== null && screen === 'studio' && (seen.open_setup || note !== '') && (
         <button type="button" onClick={onSetup} style={ACTION(CREAM, false)}>{t('machine.open_setup')}</button>
       )}
       {seen !== null && seen.keep_soon && (
@@ -177,7 +190,7 @@ export function MachinePanel({ seen, busy, note, asking, reportWord, onStart, on
   )
 }
 
-export function MachinePill({ onSetup }: { onSetup: () => void }) {
+export function MachinePill({ onSetup, screen, arrived, onArrived }: { onSetup: () => void, screen: PillScreen, arrived: boolean, onArrived: () => void }) {
   const [seen, setSeen] = useState<MachineState | null>(null)
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState('')
@@ -186,15 +199,14 @@ export function MachinePill({ onSetup }: { onSetup: () => void }) {
   const [report, setReport] = useState(t('machine.copy_report'))
   const openRef = useRef(open)
   openRef.current = open
-  const waitingBefore = useRef(0)
+  const startedFor = useRef(0)
+  const autoBusy = useRef(false)
 
   const look = useCallback(async (fresh = false): Promise<void> => {
     try {
       const query = [fresh ? 'fresh=1' : '', openRef.current ? 'quote=1' : ''].filter(Boolean).join('&')
       const answer = await api.get<MachineState>(`/api/setup/machine${query === '' ? '' : `?${query}`}`)
       setSeen(answer)
-      if (answer.can_start && answer.waiting > waitingBefore.current) setOpen(true)
-      waitingBefore.current = answer.waiting
     } catch (cause) {
       trace('machine_poll_failed', shapeOf(cause))
     }
@@ -211,7 +223,7 @@ export function MachinePill({ onSetup }: { onSetup: () => void }) {
     }
     void look().finally(() => { if (alive) next() })
     return () => { alive = false; if (timer !== undefined) clearTimeout(timer) }
-  }, [look, quiet, open])
+  }, [look, quiet, open, screen])
 
   useEffect(() => {
     if (!open) return
@@ -228,18 +240,38 @@ export function MachinePill({ onSetup }: { onSetup: () => void }) {
     }
   }, [open])
 
-  const act = async (word: string, work: () => Promise<unknown>, fallback: string): Promise<void> => {
+  const act = async (word: string, work: () => Promise<unknown>, fallback: string): Promise<boolean> => {
     setBusy(word)
     setNote('')
+    let done = true
     try {
       await work()
     } catch (cause) {
+      done = false
       setNote(cause instanceof ApiError && cause.said !== '' ? cause.said : fallback)
     }
     await look(true)
     window.dispatchEvent(new Event(MACHINE_CHANGED))
     setBusy('')
+    return done
   }
+
+  const start = (): Promise<boolean> =>
+    act('start', () => api.post('/api/setup/tasks', { kind: 'set_up_renderer', confirm: 'set_up_renderer' }), t('machine.start_failed'))
+
+  useEffect(() => {
+    if (seen === null) return
+    if (seen.waiting === 0) startedFor.current = 0
+    const arrivedNow = arrived && screen === 'studio'
+    if (arrivedNow) onArrived()
+    if (autoBusy.current || busy !== '' || !startsItself(seen, screen, arrivedNow, startedFor.current)) return
+    startedFor.current = seen.waiting
+    autoBusy.current = true
+    void start().then((done) => {
+      autoBusy.current = false
+      if (!done) setOpen(true)
+    })
+  }, [seen, screen, arrived])
 
   const stop = (): void => {
     setAsking(false)
@@ -277,11 +309,12 @@ export function MachinePill({ onSetup }: { onSetup: () => void }) {
       {open && (
         <MachinePanel
           seen={seen}
+          screen={screen}
           busy={busy}
           note={note}
           asking={asking}
           reportWord={report}
-          onStart={() => void act('start', () => api.post('/api/setup/tasks', { kind: 'set_up_renderer', confirm: 'set_up_renderer' }), t('machine.start_failed'))}
+          onStart={() => void start()}
           onStop={() => { if (seen?.setup_running) setAsking(true); else stop() }}
           onConfirmStop={stop}
           onCancelStop={() => setAsking(false)}

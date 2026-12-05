@@ -383,6 +383,7 @@
   "machine.pill_unknown": "МАШИНА",
   "machine.per_minute": "{n} В МИНУТУ",
   "machine.waiting": "{n} ЖДУТ",
+  "machine.pill_price": "${price} В ЧАС",
   "machine.stat_per_minute": "Кадров в минуту",
   "machine.stat_rendering": "Рендерится",
   "machine.stat_waiting": "Ждут",

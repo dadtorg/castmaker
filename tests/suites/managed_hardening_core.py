@@ -533,10 +533,24 @@ def test_already_set_up_means_a_finished_setup_and_a_full_disk(setup, monkeypatc
     monkeypatch.setattr(runtime, "data_directory", lambda _settings: setup.store.directory.parent)
     monkeypatch.setattr(models, "load_manifest", lambda *_args, **_kwargs: MANIFEST)
     assert managed_walk.already_set_up({}) is False
+    assert managed_walk.setup_gaps({}) == ["disk", "qualified", "models"]
     prior = _seed_qualified_prior_run(setup)
     assert managed_walk.already_set_up({}) is False, "a disk with no record of its models is not ready"
+    assert managed_walk.setup_gaps({}) == ["models"]
     _record_full_disk(setup, prior["id"])
     assert managed_walk.already_set_up({}) is True
+    assert managed_walk.setup_gaps({}) == []
+
+def test_an_unreadable_setup_record_is_named_not_hidden(monkeypatch):
+    from farm.runpod import managed_walk
+    from installer import runtime
+
+    def broken(_settings):
+        raise OSError("no such folder")
+    monkeypatch.setattr(runtime, "data_directory", broken)
+    assert managed_walk.setup_gaps({}) == ["unreadable"]
+    assert managed_walk.already_set_up({}) is False
+    assert set(managed_walk.SETUP_GAPS) == {"disk", "qualified", "models", "unreadable"}
 
 def test_a_restart_keeps_the_record_that_the_disk_is_full(setup, monkeypatch):
     prior = _seed_qualified_prior_run(setup)

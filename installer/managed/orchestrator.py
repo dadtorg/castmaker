@@ -807,6 +807,14 @@ class Installer:
                     "Castmaker keeps using it. Stop it on the RunPod tab first if you want a fresh one.")
         return receipt
 
+    def _use_engine(self) -> None:
+        """"""
+        import engine
+        try:
+            engine.runtime()
+        except RuntimeError:
+            engine.configure(data_dir=self.store.directory.parent, packages_dir=ROOT / "packages")
+
     def _reattach(self, manifest: dict, *, keep_running: bool) -> dict:
         """"""
         volume_id = self.plan["volume_id"]
@@ -817,8 +825,7 @@ class Installer:
         token = self._renderer_credential(renderer_agent)
         comfy = self.agent_factory(renderer["id"], token, port=8188)
 
-        import engine
-        engine.configure(data_dir=self.store.directory.parent, packages_dir=ROOT / "packages")
+        self._use_engine()
         self._wait_comfy(comfy, renderer_agent)
 
         paths = ["ComfyUI/models/" + row["path"] for row in manifest["files"]]
@@ -1087,8 +1094,7 @@ class Installer:
                 comfy = self.agent_factory(renderer["id"], token, port=8188)
                 self.store.write_settings({"comfy_token": token, "comfy_url": comfy.url,
                                            "agent_url": renderer_agent.url, "renderer_mode": "runpod"})
-                import engine
-                engine.configure(data_dir=self.store.directory.parent, packages_dir=ROOT / "packages")
+                self._use_engine()
                 info = self._wait_comfy(comfy, renderer_agent)
                 from .proof import qualify, _workflow
                 from engine.rendering.requirements import readiness_problems

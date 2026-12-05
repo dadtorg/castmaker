@@ -652,8 +652,9 @@ class TestAFailureCanBeReportedWithoutLeakingAnything:
             store.event(run["id"], "renderer", f"message {number}")
         lines = report._installation({})
         assert lines[0].startswith("run ")
-        assert lines[1] == "plan         EUR-IS-1: NVIDIA GeForce RTX 4090"
-        assert len(lines) == 14 and lines[-1].endswith("message 14")
+        assert lines[1].startswith("set up       no: This computer has no record of its disk.")
+        assert lines[2] == "plan         EUR-IS-1: NVIDIA GeForce RTX 4090"
+        assert len(lines) == 15 and lines[-1].endswith("message 14")
 
     def test_the_report_says_when_and_where_a_failure_happened(self, monkeypatch, tmp_path) -> None:
         from farm import config

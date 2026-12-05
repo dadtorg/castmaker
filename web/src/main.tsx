@@ -171,6 +171,7 @@ function Application() {
   const [screen, setScreen] = useState<Screen>(currentScreen)
   const [entry, setEntry] = useState<'writer' | null>(() => (writerEntry() ? 'writer' : null))
   const [cameFrom, setCameFrom] = useState<'studio' | 'renderer' | null>(null)
+  const [arrived, setArrived] = useState(false)
 
   useEffect(() => {
     const update = () => setScreen(currentScreen())
@@ -227,11 +228,12 @@ function Application() {
     if (screen === 'studio') {
       return <CatalogStudio onSetup={(target) => { setCameFrom(target ?? 'studio'); navigate('setup') }} />
     }
-    return <Onboard cameFrom={cameFrom} onStudio={() => navigate('studio')} />
+    return <Onboard cameFrom={cameFrom} onStudio={() => { setArrived(true); navigate('studio') }} />
   }
   const studio = entry !== 'writer' && screen === 'studio'
   return <>
-    <MachinePill onSetup={() => { setCameFrom('renderer'); navigate('setup') }} />
+    <MachinePill screen={studio ? 'studio' : 'setup'} arrived={arrived} onArrived={() => setArrived(false)}
+      onSetup={() => { setCameFrom('renderer'); navigate('setup') }} />
     {                                                                      
                                                                             }
     <style>{`.castden-screen--studio > div { height: 100vh !important; height: 100dvh !important; }

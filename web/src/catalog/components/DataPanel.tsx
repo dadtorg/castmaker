@@ -404,21 +404,21 @@ function Speed({ cat, w }: {
                 slow: num(dbr.slow), slow_ms: ms(dbr.slow_ms),
             })}
           </div>
-          <Table title={t('data.db_by_page')} head={[t('data.col_page'), t('data.col_calls'), t('data.col_total'), t('data.col_slow'), t('data.col_worst')]} rows={dbr.origins.slice(0, cap).map((o) => [o.origin, num(o.calls), ms(o.total_ms), ms(o.p95_ms), ms(o.max_ms)])}/>
-          <Table title={t('data.db_by_query')} head={[t('data.col_query'), t('data.col_calls'), t('data.col_typical'), t('data.col_slow'), t('data.col_worst'), t('data.col_total')]} rows={dbr.shapes.slice(0, cap).map((s) => [
+          <Table title={t('data.db_by_page')} head={[t('data.col_page'), t('data.col_calls'), t('data.col_total'), t('data.col_slow'), t('data.col_worst')]} rows={(dbr.origins ?? []).slice(0, cap).map((o) => [o.origin, num(o.calls), ms(o.total_ms), ms(o.p95_ms), ms(o.max_ms)])}/>
+          <Table title={t('data.db_by_query')} head={[t('data.col_query'), t('data.col_calls'), t('data.col_typical'), t('data.col_slow'), t('data.col_worst'), t('data.col_total')]} rows={(dbr.shapes ?? []).slice(0, cap).map((s) => [
                 <span key="q" title={s.sql} style={{ wordBreak: 'break-all' }}>{s.sql.slice(0, 110)}</span>,
                 num(s.calls), ms(s.p50_ms), ms(s.p95_ms), ms(s.max_ms), ms(s.total_ms),
             ])}/>
         </>)}
-      {p?.steps && (<Table title={t('data.steps_title', { theme: w.theme })} head={[t('data.col_step'), t('data.col_jobs'), t('data.col_failed'), t('data.col_wait'), t('data.col_typical'), t('data.col_slow'), t('data.col_worst')]} rows={p.steps.steps.map((s) => [
+      {p?.steps && (<Table title={t('data.steps_title', { theme: w.theme })} head={[t('data.col_step'), t('data.col_jobs'), t('data.col_failed'), t('data.col_wait'), t('data.col_typical'), t('data.col_slow'), t('data.col_worst')]} rows={(p.steps.steps ?? []).map((s) => [
                 STEP_LABEL[s.kind] ? STEP_LABEL[s.kind]!(w) : s.kind.replace(/_/g, ' '),
                 num(s.jobs), num(s.failed), dur(s.wait_p50_ms), dur(s.run_p50_ms), dur(s.run_p95_ms), dur(s.run_max_ms),
             ])} empty={t('data.steps_none')}/>)}
-      {p?.writer && (<Table title={t('data.writer_title')} head={[t('data.col_model'), t('data.col_calls'), t('data.col_failed'), t('data.col_typical'), t('data.col_slow'), t('data.col_tokens'), t('data.col_cached')]} rows={p.writer.writers.map((m) => [
+      {p?.writer && (<Table title={t('data.writer_title')} head={[t('data.col_model'), t('data.col_calls'), t('data.col_failed'), t('data.col_typical'), t('data.col_slow'), t('data.col_tokens'), t('data.col_cached')]} rows={(p.writer.models ?? []).map((m) => [
                 m.model, num(m.calls), num(m.failed), dur(m.p50_ms), dur(m.p95_ms),
                 `${num(m.prompt_tokens_avg)} / ${num(m.completion_tokens_avg)}`, `${Math.round(m.cached_share * 100)}%`,
             ])} empty={t('data.writer_none')}/>)}
-      {dbr && (dbr.origins.length > 10 || dbr.shapes.length > 10) && (<div>
+      {dbr && ((dbr.origins ?? []).length > 10 || (dbr.shapes ?? []).length > 10) && (<div>
           <button type="button" onClick={() => setAll(!all)} style={ghostBtn}>
             {all ? t('data.show_less') : t('data.show_all')}
           </button>

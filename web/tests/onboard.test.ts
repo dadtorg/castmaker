@@ -755,12 +755,15 @@ test('Studio shows the machine from the pill and has no strip of its own', () =>
   assert.ok(pill.includes("api.post('/api/setup/tasks', { kind: 'set_up_renderer', confirm: 'set_up_renderer' })"), 'it starts from where you are')
 })
 
-test('a render waiting on a stopped machine opens the panel on its START button', () => {
+test('a render waiting on a stopped machine starts it from the Studio, never from setup', () => {
   const pill = readFileSync(new URL('../src/MachinePill.tsx', import.meta.url), 'utf8')
   const api = readFileSync(new URL('../src/catalog/api.ts', import.meta.url), 'utf8')
   const store = readFileSync(new URL('../src/catalog/store.tsx', import.meta.url), 'utf8')
   const onboard = readFileSync(new URL('../src/onboard/Onboard.tsx', import.meta.url), 'utf8')
-  assert.ok(pill.includes('if (answer.can_start && answer.waiting > waitingBefore.current) setOpen(true)'))
+  assert.ok(pill.includes('startsItself(seen, screen, arrivedNow, startedFor.current)'))
+  assert.ok(!pill.includes('waitingBefore'), 'the panel no longer opens by itself on queued work')
+  const main = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8')
+  assert.ok(main.includes("<MachinePill screen={studio ? 'studio' : 'setup'}"), 'the pill knows which screen is showing')
   assert.ok(!api.includes('MACHINE_STOPPED') && !store.includes('MACHINE_STOPPED'), 'no render is refused for it any more')
   assert.ok(onboard.includes("one.action?.id === 'set_up_renderer'"), 'OPEN SETUP lands on the screen that rents')
   assert.ok(onboard.includes('window.addEventListener(MACHINE_CHANGED, look)'), 'a start from the pill shows on the setup page too')

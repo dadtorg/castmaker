@@ -595,7 +595,7 @@ def full_flow(setup, monkeypatch):
     monkeypatch.setattr(setup.installer, "stop", value.stops.append)
     monkeypatch.setattr(setup.installer, "cleanup", lambda: value.cleanups.append(value.instance))
     setup.installer.agent_factory = lambda pod_id, token, **_kwargs: SimpleNamespace(url=f"https://{pod_id}-8188.proxy.runpod.net")
-    monkeypatch.setitem(sys.modules, "engine", SimpleNamespace(configure=lambda **_kwargs: None))
+    monkeypatch.setitem(sys.modules, "engine", SimpleNamespace(configure=lambda **_kwargs: None, runtime=lambda: None))
     monkeypatch.setattr(orch, "qualification_cases", lambda: [{"id": "portrait", "workflow": {"fixture": True}, "workflow_sha256": "c" * 64}])
 
     def qualify(_agent, _workflow, operation, _directory, **_kwargs):
@@ -1426,3 +1426,16 @@ def test_a_resumed_setup_after_a_refused_disk_reaches_a_new_request(setup, monke
         setup.installer.install()
     assert setup.store.latest_run()["id"] == run["id"]
     assert [i["status"] for i in setup.store.intents(run["id"]) if i["kind"] == "volume"] == ["succeeded"]
+
+def test_starting_the_machine_keeps_the_studios_engine_configuration(tmp_path, monkeypatch):
+    import engine
+    monkeypatch.setattr(engine, "_runtime", None)
+    installer = orch.Installer(ManagedStore.initialize(tmp_path / "data"), object(), emit=lambda *_: None)
+    installer._use_engine()
+    assert engine.runtime().data_dir == tmp_path / "data"
+    studio = engine.configure(data_dir=tmp_path / "data" / "studio", packages_dir=orch.ROOT / "packages",
+                              writer_model="writer", comfy_url="https://renderer")
+    installer._use_engine()
+    assert engine.runtime() is studio
+    source = (orch.ROOT / "installer/managed/orchestrator.py").read_text()
+    assert source.count("engine.configure(") == 1

@@ -210,6 +210,13 @@ def test_with_studio_closed_there_is_no_work_to_count(host):
     host.pools = None
     assert host.work_counts() == {"writing": 0, "rendering": 0, "waiting": 0, "per_minute": 0.0}
 
+def test_before_the_library_exists_the_machine_still_answers(host, monkeypatch):
+    from engine.core import db
+    monkeypatch.setattr(db, "db_path", lambda: host.module.catalog.parent / "not-created-yet.db")
+    assert host.work_counts() == {"writing": 0, "rendering": 0, "waiting": 0, "per_minute": 0.0}
+    answer = host.client.get("/api/setup/machine")
+    assert answer.status_code == 200, answer.text
+
 def test_the_route_answers_for_a_new_install_without_asking_a_provider(host, monkeypatch):
     from server import ladder
     monkeypatch.setattr(ladder, "renting_automated", lambda: False)
@@ -249,3 +256,16 @@ def test_a_quote_is_only_worked_out_when_a_start_is_on_offer(host, monkeypatch):
     monkeypatch.setattr(managed_preflight, "start_quote", lambda _s: {"gpu": "RTX 5090", "hourly": 1.19})
     assert "quote" not in host.client.get("/api/setup/machine").json()
     assert host.client.get("/api/setup/machine?quote=1").json()["quote"]["gpu"] == "RTX 5090"
+
+def test_open_setup_names_the_missing_setup_record(host, monkeypatch):
+    from server import ladder
+    from farm.runpod import managed_walk
+    monkeypatch.setattr(ladder, "renting_automated", lambda: True)
+    monkeypatch.setattr(managed_walk, "setup_gaps", lambda _s: ["models"])
+    monkeypatch.setattr(routes, "read_pod", lambda: {"asked": True})
+    answer = host.client.get("/api/setup/machine?fresh=1").json()
+    assert answer["open_setup"] is True and answer["can_start"] is False
+    assert answer["set_up_missing"] == [managed_walk.SETUP_GAPS["models"]]
+    monkeypatch.setattr(managed_walk, "setup_gaps", lambda _s: [])
+    answer = host.client.get("/api/setup/machine?fresh=1").json()
+    assert answer["can_start"] is True and "set_up_missing" not in answer
