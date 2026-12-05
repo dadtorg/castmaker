@@ -162,9 +162,12 @@ def test_reconnect_applies_current_configuration_before_allowing_generation(stud
     assert requests == []
     assert host.require_catalog(generation) is None
     assert not [request for request in requests if request.url.host == "renderer.test"], "writing asks nothing of the machine"
-    assert host.readiness.machine_seen() == {"address": True, "answered": False, "current": False}
+    assert host.readiness.machine_seen() == {"address": True, "answered": False, "current": False, "verified_at": 0.0}
+    before = host.readiness.clock()
     host.readiness.check("renderer")
-    assert host.readiness.machine_seen() == {"address": True, "answered": True, "current": True}
+    seen = host.readiness.machine_seen()
+    assert {key: seen[key] for key in ("address", "answered", "current")} == {"address": True, "answered": True, "current": True}
+    assert seen["verified_at"] >= before
     checked = client.get("/api/readiness")
     assert checked.status_code == 200, checked.text
     assert checked.json()["stage"] == "studio"
@@ -443,3 +446,107 @@ def test_a_closed_studio_says_why_on_every_write(studio):
     host.error = ""
     reconnecting = client.post("/api/studio/cards", json={"category": "rpg", "name": "Ysolde", "age": 30, "brief": "A ranger."})
     assert reconnecting.status_code == 409 and "Studio is reconnecting" in reconnecting.text
+
+def _jobs_table():
+    connection = sqlite3.connect(":memory:")
+    connection.execute("CREATE TABLE jobs (id TEXT PRIMARY KEY, lane TEXT, state TEXT, error TEXT, started_at TEXT, "
+                       "finished_at TEXT, payload TEXT)")
+    return connection
+
+def test_a_render_lost_with_the_machine_waits_again_three_times_then_fails(studio):
+    from server.studio_host import requeue_machine_loss
+    connection = _jobs_table()
+    connection.execute("INSERT INTO jobs VALUES ('job_a', 'render', 'running', NULL, 'now', NULL, '{\"card_id\": \"c\"}')")
+    lost = "ComfyRenderUnreachable: The original submission could not be reconciled."
+    for turn in (1, 2, 3):
+        assert requeue_machine_loss(connection, job_id="job_a", message=lost) == 1
+        state, payload, started = connection.execute("SELECT state, payload, started_at FROM jobs").fetchone()
+        assert state == "queued" and started is None
+        assert __import__("json").loads(payload) == {"card_id": "c", "machine_requeues": turn}
+        connection.execute("UPDATE jobs SET state = 'running'")
+    assert requeue_machine_loss(connection, job_id="job_a", message=lost) == 0
+    assert requeue_machine_loss(connection, job_id="job_a", message="ValueError: a broken prompt") == 0
+
+def test_studio_start_puts_recent_machine_losses_back_in_the_queue(studio):
+    from datetime import datetime, timedelta, timezone
+    from server.studio_host import requeue_machine_loss
+    connection = _jobs_table()
+    now = datetime.now(timezone.utc)
+    rows = [("lost_now", "render", "MachineStopped: No rented machine is running.", now.isoformat(timespec="milliseconds")),
+            ("lost_lab", "lab", "ComfyRenderUnreachable: Rendering could not finish.", now.strftime("%Y-%m-%d %H:%M:%S")),
+            ("lost_long_ago", "render", "MachineStopped: No rented machine is running.",
+             (now - timedelta(days=4)).isoformat(timespec="milliseconds")),
+            ("interrupted", "render", "Rendering was interrupted before its result arrived.", now.isoformat()),
+            ("writer", "writer", "MachineStopped: No rented machine is running.", now.isoformat()),
+            ("prompt", "render", "ValueError: a broken prompt", now.isoformat())]
+    for job_id, lane, error, finished in rows:
+        connection.execute("INSERT INTO jobs VALUES (?, ?, 'error', ?, ?, ?, '{}')", (job_id, lane, error, finished, finished))
+    assert requeue_machine_loss(connection) == 2
+    states = dict(connection.execute("SELECT id, state FROM jobs").fetchall())
+    assert states == {"lost_now": "queued", "lost_lab": "queued", "lost_long_ago": "error", "interrupted": "error",
+                      "writer": "error", "prompt": "error"}
+
+def _render_record(operation_id: str, url: str, *, complete: bool = False):
+    import hashlib
+    import engine
+    from engine.rendering import durable
+    directory = (engine.runtime().data_dir.absolute() / "render-operations"
+                 / hashlib.sha256(operation_id.encode()).hexdigest())
+    directory.mkdir(parents=True, exist_ok=True)
+    identity = {"operation_id": operation_id, "endpoint_sha256": hashlib.sha256(url.rstrip("/").encode()).hexdigest(),
+                "workflow_sha256": "w", "submitted_workflow_sha256": "s"}
+    durable.save(directory / "intent.json", {"schema": 1, **identity, "status": "accepted", "prompt_id": "p1"})
+    if complete:
+        durable.save(directory / "complete.json", {"schema": 1, **identity, "status": "succeeded"})
+    return directory
+
+def test_a_render_requeued_onto_a_new_machine_sets_the_old_machines_record_aside(studio):
+    from server.studio_host import retire_a_lost_machines_record
+    old = "https://first-8188.proxy.runpod.net"
+    new = "https://second-8188.proxy.runpod.net/"
+    directory = _render_record("job_lost", old)
+    original = (directory / "intent.json").read_bytes()
+    assert retire_a_lost_machines_record("job_lost", new) is True
+    assert not directory.exists()
+    kept = list((directory.parent / "retired").glob(directory.name + "-*"))
+    assert len(kept) == 1 and (kept[0] / "intent.json").read_bytes() == original
+    assert retire_a_lost_machines_record("job_lost", new) is False
+
+def test_a_render_on_the_same_machine_keeps_its_record_to_reconcile(studio):
+    from server.studio_host import retire_a_lost_machines_record
+    url = "https://first-8188.proxy.runpod.net"
+    directory = _render_record("job_same", url, complete=True)
+    assert retire_a_lost_machines_record("job_same", url + "/") is False
+    assert (directory / "intent.json").is_file() and (directory / "complete.json").is_file()
+    assert retire_a_lost_machines_record(None, url) is False
+    assert retire_a_lost_machines_record("job_never_sent", url) is False
+
+def test_a_render_an_older_build_failed_on_a_new_machine_waits_again_at_start(studio):
+    from datetime import datetime, timezone
+    from server.studio_host import requeue_machine_loss
+    connection = _jobs_table()
+    finished = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+    connection.execute("INSERT INTO jobs VALUES ('stuck', 'render', 'error', ?, ?, ?, '{}')",
+                       ("DurableRenderUnresolved: This job belongs to a different workflow or renderer. "
+                        "Preserve its original record before planning a separate render", finished, finished))
+    assert requeue_machine_loss(connection) == 1
+    assert connection.execute("SELECT state FROM jobs").fetchone()[0] == "queued"
+
+def test_a_lost_machine_keeps_the_render_lane_shut_until_it_answers_again(studio, monkeypatch):
+    _client, host = studio
+    from server import studio_host
+    ticks = iter(range(0, 10_000, 10))
+    monkeypatch.setattr(studio_host, "time", SimpleNamespace(monotonic=lambda: float(next(ticks))))
+    seen = {"address": True, "answered": True, "current": True, "verified_at": 100.0}
+    asked = threading.Event()
+    monkeypatch.setattr(host.readiness, "clock", lambda: 200.0)
+    monkeypatch.setattr(host.readiness, "machine_seen", lambda: dict(seen))
+    monkeypatch.setattr(host.readiness, "recently_verified", lambda needs: True)
+    monkeypatch.setattr(host.readiness, "check", lambda component: asked.set())
+    assert host.machine_answers() is True
+    host.machine_lost()
+    assert asked.wait(timeout=2), "the machine is asked again at once"
+    for _ in range(3):
+        assert host.machine_answers() is False, "an answer from before the loss no longer opens the lane"
+    seen["verified_at"] = 250.0
+    assert host.machine_answers() is True

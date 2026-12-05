@@ -211,6 +211,35 @@ def _seconds_between(first: Any, second: Any) -> float | None:
         return None
 
 
+def _machine_ready_times(settings: dict[str, str]) -> list[float]:
+    """"""
+    try:
+        from installer.managed.store import ManagedStore
+        from installer.runtime import data_directory
+        store = ManagedStore(data_directory(settings))
+        return sorted(float(run["updated_at"]) for run in store.succeeded_runs("setup"))
+    except Exception:  # noqa: BLE001 -- without the record, a wait is counted from the queue
+        return []
+
+
+def _machine_wait(lane: str, created: Any, started: Any, ready: list[float]) -> tuple[float | None, float]:
+    """"""
+    from datetime import datetime
+
+    waited = _seconds_between(created, started)
+    if waited is None or lane not in ("render", "lab") or not ready:
+        return waited, 0.0
+    try:
+        queued_at = datetime.fromisoformat(str(created)).timestamp()
+        started_at = datetime.fromisoformat(str(started)).timestamp()
+    except (TypeError, ValueError):
+        return waited, 0.0
+    up = max((moment for moment in ready if moment <= started_at), default=None)
+    if up is None or up <= queued_at:
+        return waited, 0.0
+    return max(0.0, started_at - up), up - queued_at
+
+
 def _work(settings: dict[str, str], limit: int = 14) -> list[str]:
     import sqlite3
 
@@ -231,12 +260,16 @@ def _work(settings: dict[str, str], limit: int = 14) -> list[str]:
         return [f"could not be read: {type(exc).__name__}"]
     if not rows:
         return ["nothing has been written or rendered yet"]
+    ready = _machine_ready_times(settings)
     lines = []
     for lane, kind, state, created, started, finished, error in rows:
-        waited = _seconds_between(created, started)
+        waited, before = _machine_wait(lane, created, started, ready)
         ran = _seconds_between(started, finished) if finished else None
-        lines.append(f"{lane:<7} {kind:<18} {state:<8} waited "
-                     f"{'?' if waited is None else f'{waited:.0f}s':<6} ran {'...' if ran is None else f'{ran:.0f}s'}")
+        line = (f"{lane:<7} {kind:<18} {state:<8} waited "
+                f"{'?' if waited is None else f'{waited:.0f}s':<6} ran {'...' if ran is None else f'{ran:.0f}s'}")
+        if before:
+            line += f" (queued {before / 3600:.1f} h before the machine was up)"
+        lines.append(line)
         if error:
             lines.append(f"{'':<8}ERROR: {str(error)[:300]}")
     return lines

@@ -223,3 +223,23 @@ test('arriving at a card drops the previous card\'s answer first', () => {
   assert.ok(before !== -1 && before < decides,
     'the previous answer must go before this card decides what to ask')
 })
+
+test('a set-up disk shows a settled card and never a start on setup', () => {
+  const resting = stage('renderer', {
+    ...RENDERER('rented'), state: 'done',
+    headline: 'Off, ready to start. The machine starts by itself when the Studio needs it.',
+    actions: [{ id: 'recheck', label: 'Check', kind: 'reload', danger: false, enabled: true, disabled_reason: '' }],
+  })
+  const card = cardsFor(ladder(resting)).find((one) => one.id === 'renderer.setup')
+  assert.ok(card !== undefined)
+  assert.equal(card.question, 'Your disk is ready.')
+  assert.equal(card.headline, resting.headline)
+  assert.equal(card.action, undefined)
+  const first = stage('renderer', {
+    ...RENDERER('rented'),
+    actions: [{ id: 'set_up_renderer', label: 'Set up the renderer', kind: 'task', danger: true, enabled: true, disabled_reason: '' }],
+  })
+  const setUp = cardsFor(ladder(first)).find((one) => one.id === 'renderer.setup')
+  assert.equal(setUp?.question, 'Set up the renderer.')
+  assert.equal(setUp?.action?.id, 'set_up_renderer')
+})

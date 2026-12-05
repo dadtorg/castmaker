@@ -770,10 +770,12 @@ test('a render waiting on a stopped machine starts it from the Studio, never fro
   assert.ok(onboard.includes('BACK TO STUDIO'), 'a restart never holds you on its progress')
 })
 
-test('a finished setup opens Studio on the next start, even with the machine stopped', () => {
+test('setup opens Studio by itself only when every setup stage is settled', () => {
   const main = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8')
-  assert.ok(main.includes('setupFinishedOnce(ladder)'))
+  assert.ok(main.includes('if (!allWalkStagesSettled(ladder)) return'), 'a setup still showing a current step is never left')
+  assert.ok(!main.includes('setupFinishedOnce'), 'one frame long ago is not a finished setup')
   assert.ok(main.includes('jobs.some((one) => one.running)'), 'a refresh during a restart stays on its progress')
+  assert.ok(main.includes("one.state === 'queued' || one.state === 'running'"), 'the heartbeat reads the jobs the route returns')
 })
 
 test('a report can be copied from any screen without a terminal', () => {

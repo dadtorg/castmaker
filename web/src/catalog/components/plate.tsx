@@ -25,20 +25,45 @@ export function useViewportActivation() {
     }, []);
     return { ref, active };
 }
+const missingMedia = new Set<string>();
+const askingMedia = new Map<string, Promise<boolean>>();
+export function mediaIsMissing(url: string): Promise<boolean> {
+    if (missingMedia.has(url))
+        return Promise.resolve(true);
+    let asked = askingMedia.get(url);
+    if (asked === undefined) {
+        asked = fetch(url, { cache: 'no-store' })
+            .then((answer) => {
+            if (answer.status === 404)
+                missingMedia.add(url);
+            return answer.status === 404;
+        })
+            .catch(() => false)
+            .finally(() => askingMedia.delete(url));
+        askingMedia.set(url, asked);
+    }
+    return asked;
+}
+const fresh = (url: string | null) => {
+    const gone = url !== null && missingMedia.has(url);
+    return { url, attempt: 0, cycle: 0, done: false, failed: gone, missing: gone };
+};
 export function useImageRecovery(url: string | null) {
-    const [state, setState] = useState({ url, attempt: 0, cycle: 0, done: false, failed: false });
+    const [state, setState] = useState(() => fresh(url));
     if (state.url !== url)
-        setState({ url, attempt: 0, cycle: 0, done: false, failed: false });
+        setState(fresh(url));
     const current = useRef(state);
     current.current = state;
     const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
     const retry = useCallback(() => {
         clearTimeout(timer.current);
-        setState(prev => ({ ...prev, attempt: 0, cycle: prev.cycle + 1, done: false, failed: false }));
+        if (current.current.url !== null)
+            missingMedia.delete(current.current.url);
+        setState(prev => ({ ...prev, attempt: 0, cycle: prev.cycle + 1, done: false, failed: false, missing: false }));
     }, []);
     useEffect(() => {
         const recover = () => {
-            if (document.visibilityState !== 'hidden' && current.current.failed)
+            if (document.visibilityState !== 'hidden' && current.current.failed && !current.current.missing)
                 retry();
         };
         window.addEventListener('online', recover);
@@ -53,6 +78,7 @@ export function useImageRecovery(url: string | null) {
         key: `${url}#${state.cycle}:${state.attempt}`,
         loaded: state.url === url && state.done,
         failed: state.url === url && state.failed,
+        missing: state.url === url && state.missing,
         retry,
         onLoad: () => {
             clearTimeout(timer.current);
@@ -60,19 +86,29 @@ export function useImageRecovery(url: string | null) {
         },
         onError: () => {
             clearTimeout(timer.current);
-            setState(prev => prev.url === url ? { ...prev, done: false, failed: prev.attempt >= 8 } : prev);
-            if (state.url !== url || state.attempt >= 8)
+            if (url === null || state.url !== url)
                 return;
-            const wait = Math.min(400 * 2 ** state.attempt, 6000) + Math.random() * 400;
-            timer.current = setTimeout(() => {
-                setState(prev => prev.url === url ? { ...prev, attempt: prev.attempt + 1 } : prev);
-            }, wait);
+            const attempt = state.attempt;
+            void mediaIsMissing(url).then((gone) => {
+                if (gone) {
+                    setState(prev => prev.url === url ? { ...prev, done: false, failed: true, missing: true } : prev);
+                    return;
+                }
+                setState(prev => prev.url === url ? { ...prev, done: false, failed: prev.attempt >= 8 } : prev);
+                if (attempt >= 8)
+                    return;
+                const wait = Math.min(400 * 2 ** attempt, 6000) + Math.random() * 400;
+                timer.current = setTimeout(() => {
+                    setState(prev => prev.url === url ? { ...prev, attempt: prev.attempt + 1 } : prev);
+                }, wait);
+            });
         },
     };
 }
 export const RecoverableImage = React.forwardRef<HTMLImageElement, React.ImgHTMLAttributes<HTMLImageElement>>(function RecoverableImage({ src, onLoad, onError, ...props }, ref) {
     const recovery = useImageRecovery(src ?? null);
-    return <><img {...props} ref={ref} key={recovery.key} src={src} onLoad={event => { recovery.onLoad(); onLoad?.(event); }} onError={event => { recovery.onError(); onError?.(event); }}/>
+    return <><img {...props} ref={ref} key={recovery.key} src={recovery.missing ? undefined : src} onLoad={event => { recovery.onLoad(); onLoad?.(event); }} onError={event => { recovery.onError(); onError?.(event); }}/>
+      {recovery.missing && <MissingImage />}
       {recovery.failed && <button type="button" onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); recovery.retry(); }} style={{ position: 'absolute', bottom: 8, left: 8, zIndex: 4 }}>{t('package.retry')}</button>}
     </>;
 });
@@ -101,7 +137,7 @@ export function Frame({ src, seed, alt = '', fit = 'cover', eager = false, tier,
             borderRadius: radius,
             ...style,
         }}>
-      {url && (<img key={recovery.key} src={url} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} ref={(node) => {
+      {url && !recovery.missing && (<img key={recovery.key} src={url} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} ref={(node) => {
                 if (node?.complete && node.naturalWidth > 0 && !recovery.loaded)
                     recovery.onLoad();
             }} onLoad={recovery.onLoad} onError={recovery.onError} style={{
@@ -117,8 +153,14 @@ export function Frame({ src, seed, alt = '', fit = 'cover', eager = false, tier,
                 ...imgStyle,
             }}/>)}
       {!loaded && url && !recovery.failed && <Shimmer />}
+      {recovery.missing && <MissingImage />}
       {recovery.failed && <button type="button" onClick={event => { event.stopPropagation(); recovery.retry(); }} style={{ position: 'absolute', bottom: 8, left: 8, zIndex: 4 }}>{t('package.retry')}</button>}
       {children}
+    </div>);
+}
+function MissingImage() {
+    return (<div role="status" style={{ position: 'absolute', top: 8, left: 8, zIndex: 3, font: `600 8.5px ${mono}`, letterSpacing: '.14em', color: CREAM, background: 'rgba(29,25,22,.82)', border: `1px dashed ${cream(0.5)}`, borderRadius: 4, padding: '4px 7px', textTransform: 'uppercase' }}>
+      {t('media.missing')}
     </div>);
 }
 function Shimmer() {

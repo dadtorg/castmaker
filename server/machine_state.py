@@ -28,8 +28,9 @@ def describe(*, pod: dict[str, Any], job: dict[str, Any] | None, up: bool, set_u
     running_job = job if job is not None and job.get("running") else None
     failed = str(job.get("error") or "") if job is not None and not job.get("running") and job.get("failed") else ""
     renderer = bool(pod.get("address"))
-    said = ""
+    said = step_name = ""
     step = steps = 0
+    began_at = files_done = files_total = None
     if pod.get("stopping"):
         state = STOPPING
     elif running_job is not None:
@@ -37,6 +38,9 @@ def describe(*, pod: dict[str, Any], job: dict[str, Any] | None, up: bool, set_u
         said = str(running_job.get("step") or "")
         steps = int(running_job.get("steps_total") or 0)
         step = min(int(running_job.get("steps_done") or 0) + 1, steps) if steps else 0
+        step_name = str(running_job.get("step_name") or "")
+        began_at = running_job.get("began_at")
+        files_done, files_total = running_job.get("files_done"), running_job.get("files_total")
     elif pod.get("anomaly"):
         state, said = TROUBLE, str(pod["anomaly"])
     elif pod_id and not renderer:
@@ -60,6 +64,12 @@ def describe(*, pod: dict[str, Any], job: dict[str, Any] | None, up: bool, set_u
         "said": said[:TROUBLE_SAID_LIMIT],
         "step": step,
         "steps": steps,
+        "step_name": step_name,
+        "began_at": began_at if isinstance(began_at, (int, float)) and not isinstance(began_at, bool) else None,
+        "estimate_seconds": None,
+        "files_done": files_done if type(files_done) is int else None,
+        "files_total": files_total if type(files_total) is int else None,
+        "last_finished_at": str(work.get("last_finished_at") or ""),
         "gpu": str(pod.get("gpu") or "") if pod_id else "",
         "hourly": float(pod.get("hourly") or 0.0) if pod_id else 0.0,
         "spent": _spent(pod, now) if pod_id else None,

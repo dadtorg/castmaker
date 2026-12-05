@@ -430,8 +430,10 @@ def build(settings: dict[str, str], *, this_host: str) -> dict[str, object]:
     mode = renderer_mode(settings)
     frames = frames_made(settings)
 
+    resting = mode == "rented" and _set_up(settings)
     settled = {
-        spec.id: _settlement(spec, rows, mode=mode, frames=frames)
+        spec.id: ("done" if resting and spec.id in RESTING_STAGES
+                  else _settlement(spec, rows, mode=mode, frames=frames))
         for spec in STAGES
     }
     current = next(
@@ -441,7 +443,7 @@ def build(settings: dict[str, str], *, this_host: str) -> dict[str, object]:
 
     stages = [
         _stage(spec, rows, settled=settled, current=current, mode=mode,
-               frames=frames, settings=settings)
+               frames=frames, settings=settings, resting=resting)
         for spec in STAGES
     ]
 
@@ -544,7 +546,7 @@ def inventory(settings: dict[str, str]) -> dict[str, object]:
 
 def _stage(spec: StageSpec, rows: dict[str, checks.Result], *,
            settled: dict[str, str], current: str, mode: str, frames: int,
-           settings: dict[str, str]) -> dict[str, object]:
+           settings: dict[str, str], resting: bool = False) -> dict[str, object]:
     """"""
     blocker = _blocker(spec, settled)
     if blocker is not None:
@@ -560,13 +562,16 @@ def _stage(spec: StageSpec, rows: dict[str, checks.Result], *,
         results = []
         headline = _CHOOSE_FIRST
         preflight_rows = []
-    elif renders_modes and mode == "rented" and not settled[spec.id]:
+    elif renders_modes and mode == "rented" and (not settled[spec.id] or resting):
         results = []
 
         renderer_said = _result(rows, "renderer")
         told = str(settings.get("COMFY_URL") or "").strip() != ""
         if not renting_automated():
             headline = _RENTING_BRANCH
+        elif resting and renderer_said.status != PASS:
+            headline = _resting_said(settings)
+            told = False
         else:
 
             released_said = _release_notice(settings)
@@ -578,6 +583,10 @@ def _stage(spec: StageSpec, rows: dict[str, checks.Result], *,
                 headline = _rented_headline(settings) or _RENTING_NOT_YET
 
         preflight_rows = [check_row(renderer_said)] if told else []
+    elif spec.id == "stocked" and resting and _result(rows, "adapters").status != PASS:
+        results = []
+        headline = _STOCKED_RESTING
+        preflight_rows = []
     else:
         headline = _headline(results, blocker=blocker, frames=frames)
         preflight_rows = None
@@ -711,6 +720,11 @@ _NO_RENTING = (
     "directory, so nothing here can start a machine, stop one, or say what a "
     "running one is costing."
 )
+
+RESTING_STAGES = ("renderer", "stocked")
+
+_STOCKED_RESTING = ("The disk holds every model file the recipes need. They were checked "
+                    "when the disk was set up, and the machine checks them again each time it starts.")
 
 _RENTING_NOT_YET = (
     "Nothing has been rented yet, so there is no renderer to report on. "
@@ -896,7 +910,7 @@ def _actions(spec: StageSpec, rows: dict[str, checks.Result], *, mode: str,
 
             offered.append(_action("probe_renderer", "Test the connection", "probe"))
         if mode == "rented":
-            if not _machine_busy(settings):
+            if not _set_up(settings) and not _machine_busy(settings):
                 offered.append(_stock_action(settings))
                 offered.append(_rent_action(settings))
                 offered.append(_setup_action(settings))
@@ -987,11 +1001,31 @@ def _rent_action(settings: dict[str, str]) -> dict[str, object]:
 
     return _action("rent_pod", label, "task", danger=True, enabled=True)
 
+def _set_up(settings: dict[str, str]) -> bool:
+    """"""
+    if not renting_automated():
+        return False
+    from farm.runpod import managed_walk
+    return managed_walk.already_set_up(settings)
+
+def _resting_said(settings: dict[str, str]) -> str:
+    """"""
+    monthly = None
+    try:
+        from farm.runpod import managed_control
+        managed = managed_control.state(settings) or {}
+        monthly = (managed.get("volume") or {}).get("monthly_usd")
+    except Exception:  # noqa: BLE001 -- the price is a detail, the resting state holds without it
+        monthly = None
+    if isinstance(monthly, (int, float)) and not isinstance(monthly, bool):
+        kept = f"The disk keeps your models for about ${monthly:.2f} a month."
+    else:
+        kept = "The disk keeps your models."
+    return f"Off, ready to start. {kept} The machine starts by itself when the Studio needs it."
+
 def _setup_action(settings: dict[str, str]) -> dict[str, object]:
     """"""
-    from farm.runpod import managed_walk
-
-    label = "Start the machine" if managed_walk.already_set_up(settings) else "Set up the renderer"
+    label = "Set up the renderer"
     if not renting_automated():
         return _action("set_up_renderer", label, "task", danger=True, enabled=False,
                        disabled_reason=_NO_RENTING)

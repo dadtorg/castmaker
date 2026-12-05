@@ -642,6 +642,36 @@ def test_keep_running_does_not_skip_cleanup_if_final_receipt_write_fails(full_fl
     assert flow.cleanups == [flow.instance]
     assert setup.store.run(setup.installer.run_id)["status"] == "needs_attention"
 
+def test_a_start_left_unfinished_on_a_set_up_disk_is_retired_and_the_next_start_begins_fresh(full_flow, monkeypatch):
+    setup, flow = full_flow
+    setup.installer.install(plan=plan(setup.clock), images=IMAGES)
+    flow.fail_proof = True
+    with pytest.raises(ReachedStage):
+        setup.installer.install(plan=plan(setup.clock), images=IMAGES, allow_reattach=False)
+    stale = setup.installer.run_id
+    assert setup.store.run(stale)["status"] == "needs_attention"
+    flow.fail_proof = False
+    released = len(flow.cleanups)
+    looked = []
+    monkeypatch.setattr(setup.installer, "_reattach_target", lambda manifest: looked.append(setup.installer.run_id))
+    receipt = setup.installer.install(plan=plan(setup.clock), images=IMAGES)
+    assert setup.store.run(stale)["status"] == "cancelled"
+    assert receipt["run_id"] != stale and setup.store.run(receipt["run_id"])["status"] == "succeeded"
+    assert looked == [receipt["run_id"]], "the new start is a fresh plan, so it may reattach"
+    assert len(flow.cleanups) > released, "the unfinished start's machine is released first"
+    kinds = [event["kind"] for event in setup.store.events(stale, limit=200)["items"]]
+    assert "start_retired" in kinds
+
+def test_an_unfinished_first_setup_is_resumed_not_retired(full_flow):
+    setup, flow = full_flow
+    flow.fail_proof = True
+    with pytest.raises(ReachedStage):
+        setup.installer.install(plan=plan(setup.clock), images=IMAGES)
+    first = setup.installer.run_id
+    flow.fail_proof = False
+    receipt = setup.installer.install(plan=plan(setup.clock), images=IMAGES)
+    assert receipt["run_id"] == first
+
 def test_completed_run_returns_receipt_without_new_resource_or_proof_work(full_flow):
     setup, flow = full_flow
     first = setup.installer.install(plan=plan(setup.clock), images=IMAGES)
@@ -1439,3 +1469,53 @@ def test_starting_the_machine_keeps_the_studios_engine_configuration(tmp_path, m
     assert engine.runtime() is studio
     source = (orch.ROOT / "installer/managed/orchestrator.py").read_text()
     assert source.count("engine.configure(") == 1
+
+def test_the_studio_sees_the_renderer_only_after_qualification_and_a_busy_ack_keeps_the_machine(full_flow, monkeypatch):
+    setup, flow = full_flow
+    proof_module = sys.modules["installer.managed.proof"]
+    qualified = proof_module.qualify
+    seen_while_proving = []
+
+    def qualify(*args, **kwargs):
+        seen_while_proving.append(setup.store.read_settings().get("comfy_url") or "")
+        return qualified(*args, **kwargs)
+
+    def busy(*_args):
+        raise AgentError("The managed service is not ready for this request (HTTP 409). It said: Wait for renderer work "
+                         "to finish before acknowledging artifacts.", status=409)
+
+    monkeypatch.setattr(proof_module, "qualify", qualify)
+    monkeypatch.setattr(setup.installer, "_ack_proofs", busy)
+    receipt = setup.installer.install(plan=plan(setup.clock), images=IMAGES, keep_running=True)
+    assert seen_while_proving == [""]
+    assert setup.store.read_settings()["comfy_url"] == "https://rendererpod-8188.proxy.runpod.net"
+    assert setup.store.run(setup.installer.run_id)["status"] == "succeeded"
+    assert receipt["compute"] == "running" and flow.cleanups == [] and flow.stops == []
+    deferred = [event for event in setup.store.events(setup.installer.run_id, limit=200)["items"] if event["kind"] == "ack_deferred"]
+    assert deferred and "Wait for renderer work" in deferred[0]["data"]["error"]
+
+def test_a_busy_renderer_delays_the_acknowledgement_instead_of_failing_it(owned, tmp_path):
+    proof, _path = local_proof(tmp_path)
+    answers = [409, 409, 200]
+    posts = []
+
+    def request(method, endpoint, body=None):
+        if method == "GET":
+            return {"items": [{"path": "output/castden-qualified/proof-one_00001_.png", "sha256": proof["sha256"]}]}
+        posts.append(endpoint)
+        if answers.pop(0) == 409:
+            raise AgentError("busy", status=409)
+        return {}
+
+    owned.installer._ack_proofs(SimpleNamespace(request=request), [proof])
+    assert answers == [] and len(posts) == 3 and owned.clock.waits[-2:] == [orch.ACK_PAUSE_SECONDS] * 2
+
+def test_an_agent_refusal_carries_the_agents_own_reason():
+    def respond(_request):
+        return httpx.Response(409, json={"error": "Wait for renderer work to finish before acknowledging artifacts."})
+
+    remote = Agent("fixturepod", KEY, transport=httpx.MockTransport(respond))
+    with pytest.raises(AgentError) as raised:
+        remote.request("POST", "/v1/artifacts/ack", {"items": []})
+    assert raised.value.status == 409
+    assert str(raised.value).endswith("It said: Wait for renderer work to finish before acknowledging artifacts.")

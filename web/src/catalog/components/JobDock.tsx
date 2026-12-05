@@ -56,9 +56,9 @@ export function JobDock() {
         pod: t('job.pod'),
     };
     const lanes = [
-        'writer',
         'render',
-        ...Array.from(ourLanes).filter((lane) => lane !== 'writer' && lane !== 'render'),
+        'writer',
+        ...Array.from(ourLanes).filter((lane) => !DOCK_SKIPS.includes(lane)),
     ];
     return (<div style={{ position: 'fixed', left: '50%', transform: 'translateX(-50%)', bottom: 14, zIndex: 35, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, maxWidth: 'calc(100vw - 28px)' }}>
       {open && (<div style={{ background: 'rgba(29,25,22,.96)', border: `1px solid ${cream(0.14)}`, borderRadius: 10, boxShadow: '0 18px 44px rgba(0,0,0,.6)', overflow: 'hidden', maxWidth: '100%', width: errored.length ? 'min(960px, calc(100vw - 28px))' : undefined }}>
@@ -130,7 +130,17 @@ export function JobDock() {
       </div>
     </div>);
 }
-const faultKey = (error: string | null) => (error ?? '')
+const DOCK_SKIPS = ['render', 'writer', 'lab'];
+const MACHINE_LOSS = ['MachineStopped', 'RendererStarting', 'ComfyRenderUnreachable', 'DurableRenderUnresolved'];
+export function plainFault(error: string | null): string {
+    const text = (error ?? '').trim();
+    if (MACHINE_LOSS.includes(text.split(':', 1)[0]!.trim()))
+        return t('job.fault_machine_lost');
+    if (text.startsWith('Rendering was interrupted before its result arrived'))
+        return t('job.fault_interrupted');
+    return '';
+}
+const faultKey = (error: string | null) => plainFault(error) || (error ?? '')
     .replace(/\b[0-9a-f]{8,}\b/gi, '#')
     .replace(/\s+/g, ' ')
     .trim()
@@ -187,7 +197,9 @@ function ErrorPanel({ errored, onClearAll, onRetry, onDismiss, }: {
 
       <div style={{ maxHeight: '46vh', overflowY: 'auto' }}>
         {groups.map((group) => {
-            const message = group.jobs[0]!.error || t('job.no_message');
+            const raw = group.jobs[0]!.error || t('job.no_message');
+            const plain = plainFault(group.jobs[0]!.error);
+            const message = plain || raw;
             const n = group.jobs.length;
             return (<div key={group.key} style={{ padding: '10px 18px 12px', borderTop: `1px solid ${cream(0.08)}` }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
@@ -197,6 +209,7 @@ function ErrorPanel({ errored, onClearAll, onRetry, onDismiss, }: {
                 }}>
                   {n > 1 && (<span style={{ color: AMBER, font: `600 11px ${mono}` }}>{n}× </span>)}
                   {message}
+                  {plain !== '' && (<div style={{ font: `9.5px/1.5 ${mono}`, color: cream(0.4), marginTop: 3 }}>{raw}</div>)}
                 </div>
                 <div style={{ display: 'flex', gap: 6, flex: 'none', paddingTop: 1 }}>
                   

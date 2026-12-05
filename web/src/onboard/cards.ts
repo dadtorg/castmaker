@@ -173,15 +173,17 @@ export function cardsFor(ladder: Ladder): Card[] {
         headline: '',
         action: ACT(renderer, 'recheck'),
       })
+      const setUp = ACT(renderer, 'set_up_renderer')
+      const resting = setUp === undefined && renderer.state === 'done'
       out.push({
         id: 'renderer.setup',
         stage: 'renderer',
         eyebrow: renderer.label,
-        question: `${ACT(renderer, 'set_up_renderer')?.label ?? 'Set up the renderer'}.`,
+        question: setUp !== undefined ? `${setUp.label}.` : resting ? 'Your disk is ready.' : 'Set up the renderer.',
         fields: [],
         checks: KEEP(renderer, ['renderer.drive', 'renderer.price', 'renderer.disk.foreign']),
-        headline: '',
-        action: ACT(renderer, 'set_up_renderer'),
+        headline: resting ? renderer.headline : '',
+        action: setUp,
       })
     }
   }

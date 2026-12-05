@@ -109,6 +109,28 @@ def test_reattach_releases_the_renderer_and_refuses_when_a_model_is_missing(setu
     assert not any(row.get("status") == "RUNNING" for row in setup.provider.pod_rows.values())
     assert setup.store.run(setup.installer.run_id)["status"] == "needs_attention"
 
+def test_a_machine_without_the_survey_still_reports_every_model_file_checked(setup, monkeypatch):
+    """"""
+    _seed_qualified_prior_run(setup)
+    _stub_health_check(setup, monkeypatch)
+
+    class NoSurvey(FakeRendererAgent):
+        def survey(self, paths):
+            raise AgentError("The managed service is not ready for this request (HTTP 404).", status=404)
+
+    monkeypatch.setattr(setup.installer, "_wait_agent", lambda pod, **_: NoSurvey(_manifest_sizes()))
+    monkeypatch.setattr(setup.installer, "agent_factory",
+                        lambda pod_id, token, **_kwargs: type("Comfy", (), {"url": f"https://{pod_id}-8188.proxy.runpod.net"})())
+    receipt = setup.installer.install(plan=plan(setup.clock), images=IMAGES, keep_running=True)
+    assert "reattach_of" in receipt
+    events = setup.store.events(setup.installer.run_id, limit=200)["items"]
+    progress = [(event.get("data") or {}).get("progress") for event in events if event["kind"] == "models"]
+    progress = [one for one in progress if one]
+    assert progress[0]["phase"] == "checking" and progress[0]["file_index"] == 0
+    assert progress[-1]["phase"] == "complete"
+    assert progress[-1]["file_index"] == progress[-1]["file_count"] == len(MANIFEST["files"])
+    assert any(event["kind"] == "survey_unavailable" for event in events)
+
 def test_a_start_while_the_prior_renderer_is_alive_rents_nothing_and_never_redoes_setup(setup, monkeypatch):
     _seed_qualified_prior_run(setup, renderer_alive=True)
     called = []

@@ -208,12 +208,12 @@ def test_work_is_counted_from_the_jobs_themselves(host):
 
 def test_with_studio_closed_there_is_no_work_to_count(host):
     host.pools = None
-    assert host.work_counts() == {"writing": 0, "rendering": 0, "waiting": 0, "per_minute": 0.0}
+    assert host.work_counts() == {"writing": 0, "rendering": 0, "waiting": 0, "per_minute": 0.0, "last_finished_at": ""}
 
 def test_before_the_library_exists_the_machine_still_answers(host, monkeypatch):
     from engine.core import db
     monkeypatch.setattr(db, "db_path", lambda: host.module.catalog.parent / "not-created-yet.db")
-    assert host.work_counts() == {"writing": 0, "rendering": 0, "waiting": 0, "per_minute": 0.0}
+    assert host.work_counts() == {"writing": 0, "rendering": 0, "waiting": 0, "per_minute": 0.0, "last_finished_at": ""}
     answer = host.client.get("/api/setup/machine")
     assert answer.status_code == 200, answer.text
 
@@ -269,3 +269,35 @@ def test_open_setup_names_the_missing_setup_record(host, monkeypatch):
     monkeypatch.setattr(managed_walk, "setup_gaps", lambda _s: [])
     answer = host.client.get("/api/setup/machine?fresh=1").json()
     assert answer["can_start"] is True and "set_up_missing" not in answer
+
+
+def test_a_start_names_its_step_counts_its_model_files_and_says_when_it_began():
+    from server import machine_state
+    job = {"running": True, "step": "Checking the 7 model files on the disk.", "steps_done": 4, "steps_total": 6,
+           "step_name": "Checking the model files", "began_at": 1000.0, "files_done": 3, "files_total": 7}
+    said = machine_state.describe(pod={"asked": True}, job=job, up=False, set_up=True, has_key=True, local=False,
+                                  work={"last_finished_at": "2026-12-05T21:00:00.000+00:00"}, now=1100.0)
+    assert (said["state"], said["step"], said["steps"], said["step_name"]) == ("starting", 5, 6, "Checking the model files")
+    assert (said["began_at"], said["files_done"], said["files_total"]) == (1000.0, 3, 7)
+    assert said["idle_stop_at"] is None and said["stop_for_good_at"] is None
+    assert said["last_finished_at"] == "2026-12-05T21:00:00.000+00:00"
+
+def test_model_files_count_as_done_only_once_verified():
+    from farm.runpod.managed_walk import telemetry
+    assert telemetry({"phase": "downloading", "file_index": 3, "file_count": 7}) == {"files_done": 2, "files_total": 7}
+    assert telemetry({"phase": "verified", "file_index": 3, "file_count": 7}) == {"files_done": 3, "files_total": 7}
+    assert telemetry({"phase": "complete", "file_count": 7}) == {"files_done": 7, "files_total": 7}
+    assert telemetry({"phase": "checking", "file_index": 0, "file_count": 7}) == {"files_done": 0, "files_total": 7}
+    assert telemetry({"phase": "downloading", "file_index": 3}) == {}
+
+def test_a_render_queued_before_the_machine_was_up_counts_its_wait_from_the_start():
+    from datetime import datetime, timezone
+    from server import report
+    up = datetime(2026, 12, 5, 21, 10, tzinfo=timezone.utc).timestamp()
+    queued = "2026-12-03T19:46:00.000+00:00"
+    started = "2026-12-05T21:10:30.000+00:00"
+    waited, before = report._machine_wait("render", queued, started, [up - 86400 * 3, up])
+    assert waited == 30.0
+    assert round(before / 3600, 1) == 49.4
+    assert report._machine_wait("writer", queued, started, [up]) == (report._seconds_between(queued, started), 0.0)
+    assert report._machine_wait("render", "2026-12-05T21:11:00.000+00:00", "2026-12-05T21:11:05.000+00:00", [up]) == (5.0, 0.0)

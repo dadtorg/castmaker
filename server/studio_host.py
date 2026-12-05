@@ -26,6 +26,71 @@ THEME_FILES_WAIT = 1800.0
 WRITING_NEEDS = ("runtime", "writer")
 ALL_NEEDS = ("runtime", "renderer", "writer")
 MACHINE_LANES = ("render", "lab")
+MACHINE_LOSS = ("MachineStopped", "RendererStarting", "ComfyRenderUnreachable", "DurableRenderUnresolved")
+MACHINE_REQUEUES = 3
+MACHINE_LOSS_HOURS = 72
+
+def requeue_machine_loss(connection: Any, *, job_id: str | None = None, message: str = "") -> int:
+    """"""
+    if job_id is not None:
+        if message.split(":", 1)[0].strip() not in MACHINE_LOSS:
+            return 0
+        rows = connection.execute("SELECT id, payload FROM jobs WHERE id = ? AND state = 'running' AND lane IN ('render','lab')",
+                                  (job_id,)).fetchall()
+    else:
+        since = (datetime.now(timezone.utc) - timedelta(hours=MACHINE_LOSS_HOURS)).isoformat(timespec="milliseconds")
+        rows = [row for row in connection.execute(
+                    "SELECT id, payload, error FROM jobs WHERE state = 'error' AND lane IN ('render','lab') "
+                    "AND julianday(finished_at) >= julianday(?)",
+                    (since,)).fetchall()
+                if str(row[2] or "").split(":", 1)[0].strip() in MACHINE_LOSS]
+    requeued = 0
+    for row in rows:
+        try:
+            payload = json.loads(row[1] or "{}")
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(payload, dict):
+            continue
+        seen = int(payload.get("machine_requeues") or 0) + 1
+        if seen > MACHINE_REQUEUES:
+            continue
+        payload["machine_requeues"] = seen
+        connection.execute("UPDATE jobs SET state = 'queued', error = NULL, started_at = NULL, finished_at = NULL, payload = ? "
+                           "WHERE id = ?", (json.dumps(payload, ensure_ascii=False), row[0]))
+        requeued += 1
+    connection.commit()
+    return requeued
+
+def retire_a_lost_machines_record(operation_id: Any, url: str) -> bool:
+    """"""
+    if not isinstance(operation_id, str) or not operation_id or not url:
+        return False
+    from engine import runtime
+    root = Path(runtime().data_dir).absolute() / "render-operations"
+    directory = root / hashlib.sha256(operation_id.encode()).hexdigest()
+    endpoint = hashlib.sha256(url.rstrip("/").encode()).hexdigest()
+    named = []
+    for name in ("intent.json", "complete.json"):
+        path = directory / name
+        if not path.is_file():
+            continue
+        try:
+            record = json.loads(path.read_bytes())
+        except (OSError, ValueError):
+            return False
+        if not isinstance(record, dict) or record.get("operation_id") != operation_id:
+            return False
+        named.append(record.get("endpoint_sha256"))
+    if not named or all(one == endpoint for one in named):
+        return False
+    retired = root / "retired"
+    try:
+        retired.mkdir(parents=True, exist_ok=True, mode=0o700)
+        directory.replace(retired / f"{directory.name}-{time.time_ns()}")
+    except OSError:
+        return False
+    return True
 MACHINE_LOOK_SECONDS = 5.0
 RENDERER_RETRIES = 2
 RENDERER_RETRY_PAUSE = 3.0
@@ -48,6 +113,12 @@ def _held_by_the_machine(pools: type, host: "StudioHost") -> type:
                 if waiting is None or not host.machine_answers():
                     return None
             return super()._claim(conn, lane)
+
+        def _fail(self, conn: Any, job_id: str, message: str) -> None:
+            if requeue_machine_loss(conn, job_id=job_id, message=message):
+                host.machine_lost()
+                return
+            super()._fail(conn, job_id, message)
     return MachineHeldPools
 
 class LiveWriter:
@@ -131,6 +202,7 @@ class LiveRenderer:
                 names = missing[0] if len(missing) == 1 else ", ".join(missing[:-1]) + " and " + missing[-1]
                 raise RuntimeError(f"This style needs {names}, which is not on your renderer. "
                                    f"Choose another style, or use the rented renderer.")
+        await run_in_threadpool(retire_a_lost_machines_record, recipe.get("_render_operation_id"), config["comfy_url"])
         result = await provider.render(prompt, negative, recipe, seed)
         self.host.record_renderer_files()
         return result
@@ -152,6 +224,7 @@ class StudioHost:
         self.machine_looked = -MACHINE_LOOK_SECONDS
         self.machine_up = False
         self.machine_asking = False
+        self.machine_doubt = 0.0
         self.recheck_lock = threading.Lock()
         self.rechecking = False
 
@@ -462,13 +535,31 @@ class StudioHost:
             self.machine_looked = now
         seen = self.readiness.machine_seen()
         with self.machine_lock:
-            self.machine_up = seen["current"] or self.readiness.recently_verified(("renderer",))
-            ask = not seen["current"] and seen["address"] and not self.machine_asking
+            if self.machine_doubt and seen["current"] and seen["verified_at"] > self.machine_doubt:
+                self.machine_doubt = 0.0
+            if self.machine_doubt:
+                self.machine_up = False
+                ask = seen["address"] and not self.machine_asking
+            else:
+                self.machine_up = seen["current"] or self.readiness.recently_verified(("renderer",))
+                ask = not seen["current"] and seen["address"] and not self.machine_asking
             if ask:
                 self.machine_asking = True
         if ask:
             threading.Thread(target=self._ask_machine, name="castmaker-machine-check", daemon=True).start()
         return self.machine_up
+
+    def machine_lost(self) -> None:
+        """"""
+        with self.machine_lock:
+            self.machine_up = False
+            self.machine_doubt = self.readiness.clock()
+            self.machine_looked = time.monotonic()
+            ask = not self.machine_asking
+            if ask:
+                self.machine_asking = True
+        if ask:
+            threading.Thread(target=self._ask_machine, name="castmaker-machine-check", daemon=True).start()
 
     def _ask_machine(self) -> None:
         """"""
@@ -483,7 +574,7 @@ class StudioHost:
 
     def work_counts(self) -> dict[str, Any]:
         """"""
-        empty = {"writing": 0, "rendering": 0, "waiting": 0, "per_minute": 0.0}
+        empty = {"writing": 0, "rendering": 0, "waiting": 0, "per_minute": 0.0, "last_finished_at": ""}
         if self.pools is None:
             return empty
         from engine.core.db import connect_read, db_path
@@ -495,6 +586,7 @@ class StudioHost:
             counts = connection.execute("SELECT lane, state, COUNT(*) FROM jobs WHERE state IN ('queued','running') GROUP BY lane, state").fetchall()
             finished = connection.execute("SELECT finished_at FROM jobs WHERE lane IN ('render','lab') AND state='done' AND finished_at >= ?",
                                           (since.isoformat(timespec="milliseconds"),)).fetchall()
+            newest = connection.execute("SELECT MAX(finished_at) FROM jobs WHERE lane IN ('render','lab') AND state='done'").fetchone()
         finally:
             connection.close()
         for lane, state, count in counts:
@@ -502,6 +594,7 @@ class StudioHost:
                 empty["writing"] += count
             elif lane in MACHINE_LANES:
                 empty["rendering" if state == "running" else "waiting"] += count
+        empty["last_finished_at"] = str(newest[0] or "") if newest else ""
         if finished:
             minutes = (datetime.now(timezone.utc) - datetime.fromisoformat(min(row[0] for row in finished))).total_seconds() / 60
             empty["per_minute"] = round(len(finished) / max(1.0, minutes), 1)
@@ -567,6 +660,7 @@ class StudioHost:
                         ("Rendering was interrupted before its result arrived. Render the column again.",))
                     connection.commit()
                     recover_interrupted(connection, lanes=["writer"])
+                    requeue_machine_loss(connection)
                 if any((self.module.catalog.parent / name).is_symlink() for name in ("renders", "sources", "previews")):
                     raise ModuleError("Studio image storage needs repair. Your existing files are kept.")
                 render_dir().mkdir(parents=True, exist_ok=True)

@@ -12,12 +12,37 @@ def test_the_ladder_offers_the_combined_action_where_renting_is_automated(monkey
     action = ladder._setup_action({})
     assert (action["id"], action["kind"], action["danger"], action["enabled"]) == ("set_up_renderer", "task", True, True)
 
-def test_a_machine_already_set_up_is_offered_as_a_restart(monkeypatch):
+def test_setup_never_offers_a_start_on_a_disk_that_is_set_up(monkeypatch):
     from farm.runpod import managed_walk
     monkeypatch.setattr(ladder, "renting_automated", lambda: True)
     monkeypatch.setattr(managed_walk, "already_set_up", lambda _settings: True)
-    action = ladder._setup_action({})
-    assert (action["id"], action["label"], action["enabled"]) == ("set_up_renderer", "Start the machine", True)
+    monkeypatch.setattr(ladder, "_machine_busy", lambda _settings: False)
+    spec = next(s for s in ladder.STAGES if s.id == "renderer")
+    ids = [a["id"] for a in ladder._actions(spec, {}, mode="rented", settings={})]
+    assert not {"set_up_renderer", "rent_pod", "stock_drive"} & set(ids)
+    assert ladder._setup_action({})["label"] == "Set up the renderer"
+
+def test_a_set_up_disk_with_its_machine_off_is_the_settled_resting_state(monkeypatch, tmp_path):
+    from farm.runpod import managed_walk
+    from installer import checks
+    monkeypatch.setattr(ladder, "renting_automated", lambda: True)
+    monkeypatch.setattr(managed_walk, "already_set_up", lambda _settings: True)
+    monkeypatch.setattr(ladder, "_machine_busy", lambda _settings: False)
+    monkeypatch.setattr(ladder, "_resting_said", lambda _settings: "Off, ready to start.")
+    monkeypatch.setattr(ladder, "renderer_mode", lambda _settings: "rented")
+    names = {name for spec in ladder.STAGES for name in spec.check_names}
+    measured = [checks.Result(name=name, status=checks.FAIL if name in ("renderer", "adapters") else checks.PASS,
+                              summary="the machine is off" if name in ("renderer", "adapters") else "fine")
+                for name in sorted(names)]
+    monkeypatch.setattr(checks, "run", lambda _settings: measured)
+    built = ladder.build({"FARM_DATA": str(tmp_path)}, this_host="test")
+    states = {one["id"]: one["state"] for one in built["stages"]}
+    assert states["renderer"] == "done" and states["stocked"] == "done"
+    renderer = next(one for one in built["stages"] if one["id"] == "renderer")
+    stocked = next(one for one in built["stages"] if one["id"] == "stocked")
+    assert renderer["headline"] == "Off, ready to start."
+    assert "every model file" in stocked["headline"]
+    assert "set_up_renderer" not in [a["id"] for a in renderer["actions"]]
 
 def test_a_first_frame_that_cannot_render_is_reported_not_raised(monkeypatch):
     import server.setup_proof as proof

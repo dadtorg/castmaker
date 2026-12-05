@@ -884,8 +884,14 @@ def _machine_job() -> dict[str, Any] | None:
                  if seen is not None and seen.state == jobs.RUNNING), None) or jobs.read("provision")
     if held is None:
         return None
+    from farm.runpod import managed_walk
+    named = managed_walk.STOCK_STEPS if held.kind == "stock" else managed_walk.STEPS
+    detail = held.detail if isinstance(held.detail, dict) else {}
     return {"running": held.state == jobs.RUNNING, "step": held.step, "steps_done": held.steps_done,
             "steps_total": held.steps_total, "error": held.error,
+            "step_name": named[min(held.steps_done, len(named) - 1)].saying if named else "",
+            "began_at": held.began_at or None,
+            "files_done": detail.get("files_done"), "files_total": detail.get("files_total"),
             "failed": held.state == jobs.FAILED and not (held.earlier and held.version != running_version())}
 
 def _machine_lookup(settings: dict[str, str], fresh: bool) -> tuple[dict[str, Any], bool]:
@@ -919,9 +925,10 @@ def read_machine(fresh: int = 0, quote: int = 0, request: Request = None) -> dic
     local = settings.get("SETUP_RENDERER_MODE") == "local"
     pod, set_up = ({"asked": True}, False) if not ladder.renting_automated() else _machine_lookup(settings, bool(fresh))
     studio = getattr(getattr(getattr(request, "app", None), "state", None), "studio", None)
+    job = _machine_job()
     said = machine_state.describe(
         pod=pod,
-        job=_machine_job(),
+        job=job,
         up=studio.machine_answers() if studio is not None else False,
         set_up=set_up,
         has_key=bool(settings.get("RUNPOD_API_KEY", "").strip()),
@@ -929,6 +936,9 @@ def read_machine(fresh: int = 0, quote: int = 0, request: Request = None) -> dic
         work=studio.work_counts() if studio is not None else {},
         now=time.time(),
     )
+    if said["state"] == "starting" and ladder.renting_automated():
+        from farm.runpod import managed_walk
+        said["estimate_seconds"] = managed_walk.start_estimate(settings)
     if quote and said["can_start"]:
         from farm.runpod import managed_preflight
         said["quote"] = managed_preflight.start_quote(settings)

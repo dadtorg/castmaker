@@ -31,7 +31,7 @@ await build({
 })
 const require = createRequire(import.meta.url)
 const pill = require(join(bundleRoot, 'pill.cjs')) as {
-  pillWords: (seen: Record<string, unknown> | null) => string[]
+  pillWords: (seen: Record<string, unknown> | null, celebrate?: boolean) => string[]
   startsItself: (seen: Record<string, unknown> | null, screen: 'setup' | 'studio', arrived: boolean, startedFor: number) => boolean
   panel: (seen: Record<string, unknown> | null, over?: Record<string, unknown>) => string
 }
@@ -86,7 +86,7 @@ test('a machine that is up shows what it costs and only a stop', () => {
   }))
   assert.match(html, /RTX 5090 · \$1\.19 an hour/)
   assert.match(html, /\$0\.42 so far/)
-  assert.match(html, /Stops if idle at/)
+  assert.match(html, /Stops itself at .* if nobody uses it/)
   assert.match(html, /Stops for good at/)
   assert.match(html, /STOP THE MACHINE/)
   assert.doesNotMatch(html, /START THE MACHINE/)
@@ -172,4 +172,27 @@ test('the machine starts by itself only on the Studio', () => {
   assert.equal(pill.startsItself(seen({ can_start: true, waiting: 2 }), 'studio', false, 2), false, 'a failed start is not retried for the same work')
   assert.equal(pill.startsItself(seen({ can_start: true, waiting: 3 }), 'studio', false, 2), true, 'new work tries again')
   assert.equal(pill.startsItself(null, 'studio', true, 0), false)
+})
+
+test('a start shows its step by name, a running clock, the usual time and the model files as squares', () => {
+  const starting = seen({
+    state: 'starting', step: 5, steps: 6, step_name: 'Checking the model files', said: 'Checking the 7 model files on the disk.',
+    gpu: 'RTX 5090', hourly: 1.19, idle_stop_at: 1_700_000_000, stop_for_good_at: 1_700_050_000,
+    began_at: 1_000, estimate_seconds: 170, files_done: 3, files_total: 7,
+  })
+  assert.deepEqual(pill.pillWords(starting).slice(0, 2), ['MACHINE STARTING 5/6', 'Checking the model files'])
+  const html = pill.panel(starting, { now: 1_102 })
+  assert.match(html, />1:42</)
+  assert.match(html, /A start usually takes about 3 min/)
+  assert.match(html, /3 of 7 model files checked/)
+  assert.equal((html.match(/border-radius:2px/g) ?? []).length, 7, 'one square per model file')
+  assert.doesNotMatch(html, /Stops itself at/, 'no stop time while it is still starting')
+  assert.doesNotMatch(html, /Stops for good at/)
+})
+
+test('the first frame after a start is celebrated in one line', () => {
+  const ready = seen({ state: 'rendering', can_stop: true })
+  assert.ok(pill.pillWords(ready, true).includes('It works. Your first frame is here.'))
+  assert.ok(!pill.pillWords(ready, false).includes('It works. Your first frame is here.'))
+  assert.match(pill.panel(ready, { celebrate: true }), /It works\. Your first frame is here\./)
 })

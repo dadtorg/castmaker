@@ -97,7 +97,7 @@ def test_theme_telemetry_names_the_file_by_its_base_name():
     from farm.runpod.managed_walk import theme_telemetry
     held = theme_telemetry({'phase': 'downloading', 'path': 'loras/x.safetensors', 'file_index': 1, 'file_count': 4,
                             'overall_completed_bytes': 5e8, 'overall_total_bytes': 2e9, 'bytes_per_second': 9e7, 'connections': 8})
-    assert held == {'gb_done': 0.5, 'gb_total': 2.0, 'mbps': 90.0, 'connections': 8,
+    assert held == {'gb_done': 0.5, 'gb_total': 2.0, 'mbps': 90.0, 'connections': 8, 'files_done': 0, 'files_total': 4,
                     'file': 'x.safetensors', 'file_index': 1, 'file_count': 4, 'phase': 'downloading'}
     assert theme_telemetry([]) == {}
 

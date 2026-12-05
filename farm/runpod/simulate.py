@@ -78,6 +78,8 @@ SAYINGS: dict[str, str] = {
              "and charging.",
 }
 
+SIMULATED_FILES = 7
+
 def _sleep(seconds: float, rate: float) -> None:
     time.sleep(max(0.0, seconds) / rate)
 
@@ -91,6 +93,7 @@ def _transfer(progress: Any, rate: float) -> None:
         progress.say("Fetching the model files")
         progress.detail(gb_done=round(done, 2), gb_total=round(total, 2),
                         mbps=round(mbps, 1), connections=links,
+                        files_done=int(SIMULATED_FILES * done / total), files_total=SIMULATED_FILES,
                         elapsed=round(at, 1), of=CURVE[-1][0])
 
 def _walk(progress: Any, *, stocking: bool,

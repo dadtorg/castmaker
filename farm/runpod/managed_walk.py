@@ -20,7 +20,7 @@ STEPS: tuple[Step, ...] = (
          expect="Usually a few seconds once a card is free."),
     Step("boot", "Waiting for the machine to answer", spends=True,
          expect="Usually one to three minutes. After 7 minutes setup releases the machine and tries the next card."),
-    Step("models", "Fetching the model files", spends=True,
+    Step("models", "Checking the model files", spends=True,
          expect="Usually under two minutes. The files are already on the disk, so setup checks them and no download speed appears."),
     Step("proof", "Rendering a frame to prove it works", spends=True, expect="Usually one to three minutes."),
 )
@@ -78,14 +78,15 @@ def telemetry(progress_fields: Any) -> dict[str, Any]:
 
     if not isinstance(progress_fields, dict):
         return {}
+    held: dict[str, Any] = _files(progress_fields)
     done = _gigabytes(progress_fields.get("overall_completed_bytes"))
     total = _gigabytes(progress_fields.get("overall_total_bytes"))
     if done is None or total is None:
         done = _gigabytes(progress_fields.get("completed_bytes"))
         total = _gigabytes(progress_fields.get("total_bytes"))
     if done is None or total is None or total <= 0:
-        return {}
-    held: dict[str, Any] = {"gb_done": done, "gb_total": total}
+        return held
+    held.update(gb_done=done, gb_total=total)
     rate = progress_fields.get("bytes_per_second")
     if isinstance(rate, (int, float)) and not isinstance(rate, bool):
         held["mbps"] = round(rate / 1e6, 1)
@@ -93,6 +94,44 @@ def telemetry(progress_fields: Any) -> dict[str, Any]:
     if isinstance(links, int) and not isinstance(links, bool):
         held["connections"] = links
     return held
+
+FILE_DONE_PHASES = ("verified", "checked")
+
+def _files(progress_fields: dict[str, Any]) -> dict[str, Any]:
+    """"""
+    index, count = progress_fields.get("file_index"), progress_fields.get("file_count")
+    if type(count) is not int or count <= 0:
+        return {}
+    if progress_fields.get("phase") == "complete":
+        return {"files_done": count, "files_total": count}
+    if type(index) is not int or index < 0:
+        return {}
+    done = index if progress_fields.get("phase") in FILE_DONE_PHASES else index - 1
+    return {"files_done": max(0, min(done, count)), "files_total": count}
+
+def start_estimate(settings: dict[str, str]) -> float | None:
+    """"""
+    from installer.managed.store import ManagedStore
+    from installer.runtime import data_directory
+    from installer.managed.orchestrator import read_json
+    try:
+        store = ManagedStore(data_directory(settings))
+        seconds = []
+        for run in store.succeeded_runs("setup")[:ESTIMATE_RUNS * 3]:
+            receipt = store.directory / "runs" / run["id"] / "complete.json"
+            if not receipt.is_file() or "reattach_of" not in read_json(receipt):
+                continue
+            took = float(run["updated_at"]) - float(run["created_at"])
+            if 0 < took < ESTIMATE_LONGEST:
+                seconds.append(took)
+            if len(seconds) == ESTIMATE_RUNS:
+                break
+    except Exception:  # noqa: BLE001 -- no estimate is better than a wrong one
+        return None
+    return round(sum(seconds) / len(seconds)) if seconds else None
+
+ESTIMATE_RUNS = 5
+ESTIMATE_LONGEST = 3600
 
 class _Publisher:
     """"""

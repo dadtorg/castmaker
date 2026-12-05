@@ -113,10 +113,6 @@ function writerEntry(): boolean {
                                                    
 const WALK_STAGES = ['machine', 'renderer', 'stocked', 'first'] as const
 
-function setupFinishedOnce(ladder: Ladder): boolean {
-  return isSettled(ladder.stages.find((one) => one.id === 'first'))
-}
-
 function allWalkStagesSettled(ladder: Ladder): boolean {
   const byId = new Map(ladder.stages.map((one) => [one.id, one]))
   return WALK_STAGES.every((id) => isSettled(byId.get(id)))
@@ -149,8 +145,8 @@ function startHeartbeat(): () => void {
     let working = false
     try {
       const active = await api.get<unknown>('/api/studio/jobs?active=1')
-      const items = Array.isArray(active) ? active : (active as { items?: unknown[] })?.items ?? []
-      working = items.length > 0
+      const jobs = (active as { jobs?: { state?: string }[] } | null)?.jobs ?? []
+      working = jobs.some((one) => one.state === 'queued' || one.state === 'running')
     } catch {
       working = false
     }
@@ -206,8 +202,7 @@ function Application() {
     void api.get<Ladder>('/api/setup/ladder')
       .then(async (ladder) => {
         if (!alive) return
-        if (allWalkStagesSettled(ladder)) { navigate('studio'); return }
-        if (!setupFinishedOnce(ladder)) return
+        if (!allWalkStagesSettled(ladder)) return
         const jobs = await Promise.all((ladder.jobs ?? []).map((kind) => api.get<JobState>(`/api/setup/job/${kind}`)))
         if (alive && !jobs.some((one) => one.running)) navigate('studio')
       })

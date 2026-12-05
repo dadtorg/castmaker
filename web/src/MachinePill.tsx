@@ -8,6 +8,7 @@ export const MACHINE_CHANGED = 'castmaker:machine-changed'
 
 const LOOK_BUSY_MS = 4000
 const LOOK_QUIET_MS = 20000
+const CELEBRATE_MS = 90000
 const GREEN = '#8FBF8F'
 
 export type MachineWord = 'off' | 'starting' | 'ready' | 'rendering' | 'stopping' | 'trouble'
@@ -19,6 +20,12 @@ export interface MachineState {
   said: string
   step: number
   steps: number
+  step_name?: string
+  began_at?: number | null
+  estimate_seconds?: number | null
+  files_done?: number | null
+  files_total?: number | null
+  last_finished_at?: string
   gpu: string
   hourly: number
   spent: number | null
@@ -43,6 +50,11 @@ const clock = (seconds: number): string =>
   new Date(seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 const rate = (perMinute: number): string => String(Math.round(perMinute * 10) / 10)
+const elapsed = (seconds: number): string => {
+  const whole = Math.max(0, Math.floor(seconds))
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
+}
+const running = (seen: MachineState | null): boolean => seen !== null && (seen.state === 'ready' || seen.state === 'rendering')
 
 function stateWord(seen: MachineState): string {
   switch (seen.state) {
@@ -57,9 +69,11 @@ function stateWord(seen: MachineState): string {
   }
 }
 
-export function pillWords(seen: MachineState | null): string[] {
+export function pillWords(seen: MachineState | null, celebrate = false): string[] {
   if (seen === null) return [t('machine.pill_unknown')]
   const words = [stateWord(seen)]
+  if (seen.state === 'starting' && (seen.step_name ?? '') !== '') words.push(seen.step_name as string)
+  if (celebrate && running(seen)) words.push(t('machine.first_frame'))
   if (seen.hourly > 0 && ['starting', 'ready', 'rendering'].includes(seen.state)) words.push(t('machine.pill_price', { price: seen.hourly.toFixed(2) }))
   if (seen.state === 'rendering' && seen.per_minute > 0) words.push(t('machine.per_minute', { n: rate(seen.per_minute) }))
   if (seen.waiting > 0) words.push(t('machine.waiting', { n: seen.waiting }))
@@ -85,7 +99,42 @@ const ACTION = (colour: string, off: boolean) => ({
   border: `1px solid ${off ? cream(0.14) : colour}`, borderRadius: 99, padding: '7px 0', cursor: off ? 'default' : 'pointer', width: '100%',
 })
 
-export function MachinePanel({ seen, screen, busy, note, asking, reportWord, onStart, onStop, onConfirmStop, onCancelStop, onKeep, onSetup, onCopy }: {
+export function StartProgress({ seen, now }: { seen: MachineState, now: number }) {
+  const began = seen.began_at ?? null
+  const estimate = seen.estimate_seconds ?? null
+  const total = seen.files_total ?? null
+  const done = Math.min(seen.files_done ?? 0, total ?? 0)
+  return (
+    <div className="machine-start" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      {began !== null && (
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+          <span style={{ font: `600 26px/1 ${mono}`, color: CREAM, fontVariantNumeric: 'tabular-nums', animation: 'catPulse 2.8s infinite' }}>
+            {elapsed(now - began)}
+          </span>
+          <span style={LINE}>{t('machine.elapsed')}</span>
+        </div>
+      )}
+      {estimate !== null && <div style={LINE}>{t('machine.estimate', { n: Math.max(1, Math.round(estimate / 60)) })}</div>}
+      {total !== null && total > 0 && (
+        <div>
+          <div aria-hidden="true" style={{ display: 'flex', flexWrap: 'wrap', gap: 4, margin: '2px 0 4px' }}>
+            {Array.from({ length: total }, (_unused, index) => (
+              <span key={index} style={{
+                width: 11, height: 11, borderRadius: 2, boxSizing: 'border-box',
+                border: `1.5px solid ${index < done ? CREAM : cream(0.35)}`,
+                background: index < done ? CREAM : 'transparent',
+                animation: index === done ? 'catPulse 1.4s infinite' : 'none',
+              }} />
+            ))}
+          </div>
+          <div style={LINE}>{t('machine.files', { done, total })}</div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function MachinePanel({ seen, screen, busy, note, asking, reportWord, onStart, onStop, onConfirmStop, onCancelStop, onKeep, onSetup, onCopy, now = Date.now() / 1000, celebrate = false }: {
   seen: MachineState | null
   screen: PillScreen
   busy: string
@@ -99,6 +148,8 @@ export function MachinePanel({ seen, screen, busy, note, asking, reportWord, onS
   onKeep: () => void
   onSetup: () => void
   onCopy: () => void
+  now?: number
+  celebrate?: boolean
 }) {
   const stats = seen === null ? [] : [
     [t('machine.stat_per_minute'), seen.per_minute > 0 ? rate(seen.per_minute) : '—'],
@@ -115,13 +166,15 @@ export function MachinePanel({ seen, screen, busy, note, asking, reportWord, onS
       <div style={{ font: `600 9px ${mono}`, letterSpacing: '.18em', color: seen?.state === 'trouble' ? AMBER : CREAM }}>
         {seen === null ? t('machine.pill_unknown') : stateWord(seen)}
       </div>
+      {celebrate && running(seen) && <div style={{ ...LINE, color: CREAM, fontWeight: 600 }}>{t('machine.first_frame')}</div>}
       {seen !== null && seen.said !== '' && <div style={{ ...LINE, color: seen.state === 'trouble' ? AMBER : cream(0.62) }}>{seen.said}</div>}
+      {seen !== null && seen.state === 'starting' && <StartProgress seen={seen} now={now} />}
       {seen !== null && seen.gpu !== '' && (
         <div style={LINE}>
           <div>{t('machine.price', { gpu: seen.gpu, price: seen.hourly.toFixed(2) })}</div>
           {seen.spent !== null && <div>{t('machine.spent', { n: seen.spent.toFixed(2) })}</div>}
-          {seen.idle_stop_at !== null && <div>{t('machine.idle_stop', { time: clock(seen.idle_stop_at) })}</div>}
-          {seen.stop_for_good_at !== null && <div>{t('machine.final_stop', { time: clock(seen.stop_for_good_at) })}</div>}
+          {running(seen) && seen.idle_stop_at !== null && <div>{t('machine.idle_stop', { time: clock(seen.idle_stop_at) })}</div>}
+          {running(seen) && seen.stop_for_good_at !== null && <div>{t('machine.final_stop', { time: clock(seen.stop_for_good_at) })}</div>}
         </div>
       )}
       {seen !== null && screen === 'studio' && seen.can_start && seen.quote != null && (
@@ -201,6 +254,10 @@ export function MachinePill({ onSetup, screen, arrived, onArrived }: { onSetup: 
   openRef.current = open
   const startedFor = useRef(0)
   const autoBusy = useRef(false)
+  const sawStart = useRef(false)
+  const lastFrame = useRef('')
+  const [celebrate, setCelebrate] = useState(false)
+  const [now, setNow] = useState(() => Date.now() / 1000)
 
   const look = useCallback(async (fresh = false): Promise<void> => {
     try {
@@ -212,6 +269,27 @@ export function MachinePill({ onSetup, screen, arrived, onArrived }: { onSetup: 
     }
   }, [])
 
+  useEffect(() => {
+    if (seen === null) return
+    const newest = seen.last_finished_at ?? ''
+    if (seen.state === 'starting') {
+      sawStart.current = true
+      lastFrame.current = newest
+      return
+    }
+    if (!sawStart.current || !running(seen)) return
+    if (newest !== '' && newest !== lastFrame.current) {
+      sawStart.current = false
+      setCelebrate(true)
+      const id = window.setTimeout(() => setCelebrate(false), CELEBRATE_MS)
+      return () => window.clearTimeout(id)
+    }
+  }, [seen])
+  useEffect(() => {
+    if (seen?.state !== 'starting') return
+    const id = window.setInterval(() => setNow(Date.now() / 1000), 1000)
+    return () => window.clearInterval(id)
+  }, [seen?.state])
   const quiet = seen === null || (['off', 'ready', 'trouble'].includes(seen.state) && seen.waiting === 0 && seen.writing === 0)
   useEffect(() => {
     let alive = true
@@ -302,7 +380,7 @@ export function MachinePill({ onSetup, screen, arrived, onArrived }: { onSetup: 
           width: 5, height: 5, borderRadius: 99, flex: 'none', background: dotColour(seen?.state),
           animation: moving ? 'catPulse 1.4s infinite' : 'none',
         }} />
-        {pillWords(seen).map((word, index) => (
+        {pillWords(seen, celebrate).map((word, index) => (
           <span key={word} className={index === 0 ? undefined : 'machine-pill-detail'}>{index === 0 ? word : `· ${word}`}</span>
         ))}
       </button>
@@ -321,6 +399,8 @@ export function MachinePill({ onSetup, screen, arrived, onArrived }: { onSetup: 
           onKeep={() => void act('keep', () => api.post('/api/setup/pod/lease', {}), t('machine.keep_failed'))}
           onSetup={() => { setOpen(false); onSetup() }}
           onCopy={() => void copy()}
+          now={now}
+          celebrate={celebrate}
         />
       )}
     </>

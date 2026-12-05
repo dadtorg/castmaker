@@ -278,7 +278,8 @@ class ReadinessService:
         answered = (not config_issue and not state_issue and entry.get("status") == "ready"
                     and entry.get("session_id") == self.session_id and state["config_revision"] == config["revision"])
         return {"address": bool(config["comfy_url"]), "answered": answered,
-                "current": answered and entry.get("expires_at", 0) > self.clock()}
+                "current": answered and entry.get("expires_at", 0) > self.clock(),
+                "verified_at": entry.get("expires_at", 0) - VERIFY_SECONDS if answered else 0.0}
 
     def configure(self, payload: dict[str, Any], *, setup: dict[str, str] | None = None) -> dict[str, Any]:
         fields = dict(payload)

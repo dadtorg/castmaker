@@ -19,6 +19,25 @@ def proxy_url(pod_id: str, port: int) -> str:
         raise AgentError("The managed service identity is invalid.")
     return f"https://{pod_id}-{port}.proxy.runpod.net"
 
+REFUSAL_BYTES = 4096
+REFUSAL_CHARACTERS = 240
+
+def _refusal(response: httpx.Response) -> str:
+    """"""
+    held = bytearray()
+    try:
+        for chunk in response.iter_bytes():
+            held.extend(chunk)
+            if len(held) > REFUSAL_BYTES:
+                return ""
+        answer = json.loads(held)
+    except (httpx.HTTPError, OSError, ValueError, UnicodeError):
+        return ""
+    said = answer.get("error") if isinstance(answer, dict) else None
+    if not isinstance(said, str):
+        return ""
+    return " ".join(said.split())[:REFUSAL_CHARACTERS]
+
 class Agent:
     def __init__(self, pod_id: str, token: str, *, port: int = 19124,
                  transport: httpx.BaseTransport | None = None) -> None:
@@ -45,7 +64,9 @@ class Agent:
                               transport=self._transport) as client:
                 with client.stream(method, self.url + path, content=payload, headers=headers) as response:
                     if not 200 <= response.status_code < 300:
-                        raise AgentError(f"The managed service is not ready for this request (HTTP {response.status_code}).",
+                        said = _refusal(response)
+                        raise AgentError(f"The managed service is not ready for this request (HTTP {response.status_code})."
+                                         + (f" It said: {said}" if said else ""),
                                          status=response.status_code, uncertain=method != "GET" and response.status_code >= 500)
                     data = bytearray()
                     for chunk in response.iter_bytes():

@@ -72,6 +72,9 @@ def read_json(path: Path) -> dict:
     except (ValueError, OSError):
         raise InstallationError("The saved installation receipt could not be verified. Preserve the data folder.") from None
 
+ACK_BUSY_SECONDS = 180
+ACK_PAUSE_SECONDS = 5
+
 def release_images(path: Path = ROOT / "infra/runpod/release.json", *, allow_candidate: bool = False) -> dict[str, str]:
     if not path.exists():
         raise InstallationError("The renderer release has not been published and qualified yet.")
@@ -283,6 +286,23 @@ class Installer:
         if not planned:
             return run
         self.store.update_run(run["id"], "cancelled", "disk_deleted", "The disk this installation made was deleted at RunPod.")
+        fresh = self.store.start_run()
+        self.run_id = fresh["id"]
+        return fresh
+
+    def _retire_a_stale_start(self, run: dict) -> dict:
+        """"""
+        if run["status"] == "succeeded" or not self._plan_file().exists():
+            return run
+        if self.store.latest_succeeded_run("setup") is None:
+            return run
+        self.plan = read_json(self._plan_file())
+        if "reattach_of" in self.plan:
+            return run
+        self.cleanup()
+        self.store.event(run["id"], "start_retired",
+                         "An earlier start on this disk never finished. Its machine is released and a new start begins.")
+        self.store.update_run(run["id"], "cancelled", "retired", "A later start replaced this one. Its machine was released.")
         fresh = self.store.start_run()
         self.run_id = fresh["id"]
         return fresh
@@ -763,8 +783,22 @@ class Installer:
                 if (item.get("path", "").startswith("output/castden-qualified/" + operation + "_")
                         and item.get("sha256") == digest):
                     items.append({"path": item["path"], "sha256": digest})
-        if items:
-            agent.request("POST", "/v1/artifacts/ack", {"items": items})
+        if not items:
+            return
+        waited = 0.0
+        while True:
+            try:
+                agent.request("POST", "/v1/artifacts/ack", {"items": items})
+                return
+            except AgentError as error:
+                if error.status != 409 or waited >= ACK_BUSY_SECONDS:
+                    raise
+            self.wait(ACK_PAUSE_SECONDS)
+            waited += ACK_PAUSE_SECONDS
+
+    def _publish_renderer(self, url: str, token: str) -> None:
+        """"""
+        self.store.write_settings({"comfy_token": token, "comfy_url": url, "renderer_mode": "runpod"})
 
     def _reattach_target(self, manifest: dict) -> dict | None:
         """"""
@@ -830,6 +864,8 @@ class Installer:
 
         paths = ["ComfyUI/models/" + row["path"] for row in manifest["files"]]
         expected_bytes = {"ComfyUI/models/" + row["path"]: row["bytes"] for row in manifest["files"]}
+        self._say("models", f"Checking the {len(paths)} model files on the disk.",
+                  progress={"phase": "checking", "file_index": 0, "file_count": len(paths)})
         try:
             survey = renderer_agent.survey(paths)
         except AgentError as error:
@@ -843,8 +879,11 @@ class Installer:
             if broken:
                 self.stop(renderer["id"])
                 raise InstallationError("Some model files on the disk need repair. Use Set up the disk to verify and repair them, then rent again.")
-        self.store.write_settings({"comfy_token": token, "comfy_url": comfy.url,
-                                   "agent_url": renderer_agent.url, "renderer_mode": "runpod"})
+        said = (f"All {len(paths)} model files are on the disk." if survey is not None
+                else f"The renderer lists all {len(paths)} model files.")
+        self._say("models", said, progress={"phase": "complete", "file_index": len(paths), "file_count": len(paths)})
+        self.store.write_settings({"agent_url": renderer_agent.url})
+        self._publish_renderer(comfy.url, token)
         models_before = self.store.directory / "runs" / self.plan["reattach_of"] / "models.json"
         if models_before.is_file():
             save_json(location / "models.json", read_json(models_before))
@@ -980,6 +1019,7 @@ class Installer:
             self.run_id = run["id"]
             if run_id is None:
                 run = self._forget_a_deleted_disk(run)
+                run = self._retire_a_stale_start(run)
             location = self.store.directory / "runs" / self.run_id
             plan_file = location / "plan.json"
             receipt_file = location / "complete.json"
@@ -1092,8 +1132,7 @@ class Installer:
                 save_json(location / "models.json", models)
                 token = self._renderer_credential(renderer_agent)
                 comfy = self.agent_factory(renderer["id"], token, port=8188)
-                self.store.write_settings({"comfy_token": token, "comfy_url": comfy.url,
-                                           "agent_url": renderer_agent.url, "renderer_mode": "runpod"})
+                self.store.write_settings({"agent_url": renderer_agent.url})
                 self._use_engine()
                 info = self._wait_comfy(comfy, renderer_agent)
                 from .proof import qualify, _workflow
@@ -1117,7 +1156,13 @@ class Installer:
                     proofs.append({"case": case["id"], **proof})
                     seen[case["workflow_sha256"]] = case["id"]
                 self._check_cancel()
-                self._ack_proofs(renderer_agent, proofs)
+                self._say("proof", "Clearing the qualification frames from the machine.")
+                try:
+                    self._ack_proofs(renderer_agent, proofs)
+                except AgentError as error:
+                    self.store.event(self.run_id, "ack_deferred",
+                                     "The machine keeps its qualification frames until it stops. The frames are proven and saved here.",
+                                     {"error": str(error)[:300]})
                 from server.readiness import ReadinessService
                 from server.studio_modules import RPGModule
                 readiness = ReadinessService(self.store.directory.parent)
@@ -1138,6 +1183,10 @@ class Installer:
                            "account_balance_after": self.provider.balance()}
                 self._check_cancel()
                 save_json(receipt_file, receipt)
+                if keep_running:
+                    self._publish_renderer(comfy.url, token)
+                else:
+                    self.store.write_settings({"renderer_mode": "runpod"})
                 self.store.update_run(self.run_id, "succeeded", "complete", "RPG rendering installation is qualified.")
                 completed = True
                 return receipt
