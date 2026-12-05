@@ -211,7 +211,9 @@ def test_a_version_ten_catalog_gains_prompt_rows_text_versions_and_places_and_ke
     schema.verify(path)
     with sqlite3.connect(path) as db:
         db.execute('PRAGMA foreign_keys = ON')
-        assert db.execute('PRAGMA user_version').fetchone()[0] == schema.VERSION == 14
+        assert db.execute('PRAGMA user_version').fetchone()[0] == schema.VERSION == 15
+        assert db.execute("SELECT worn FROM images WHERE id = 'img_a'").fetchone() == ('',)
+        assert db.execute('SELECT count(*) FROM scene_novels').fetchone() == (0,)
         assert db.execute("SELECT title FROM workshop_grids WHERE id = 'wsg_a'").fetchone() == ('kept',)
         assert db.execute("SELECT starred FROM workshop_cells WHERE id = 'wsc_a'").fetchone() == (1,)
         assert db.execute("SELECT set_variant FROM scenes WHERE id = 'scn_a'").fetchone() == ('',)

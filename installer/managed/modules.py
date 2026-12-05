@@ -9,8 +9,8 @@ import time
 from typing import Callable
 
 from . import models
-from .orchestrator import Installer, InstallationError, launch_guard, read_json, save_json
-from .planning import PlanError
+from .orchestrator import Installer, InstallationError, grow_drive, launch_guard, read_json, save_json
+from .planning import PlanError, drive_size_for
 from .provider import RunPod
 from .store import ManagedStore
 
@@ -126,10 +126,18 @@ def _observe(store: ManagedStore, provider: RunPod, basis: dict) -> tuple[dict, 
     volume = provider.volume(basis["volume_id"])
     size = volume.get("size")
     if (volume.get("id") != basis["volume_id"] or volume.get("dataCenter") != basis["data_center"]
-            or type(size) not in {int, float} or not math.isfinite(size) or size <= 0
-            or size * 1e9 < basis["required_bytes"]):
-        raise InstallationError("The qualified drive is missing, has changed region or lacks space for this module. No replacement drive was created.")
+            or type(size) not in {int, float} or not math.isfinite(size) or size <= 0):
+        raise InstallationError("The qualified drive is missing or has changed region. No replacement drive was created.")
     return account, volume
+
+def _target_size(volume: dict, basis: dict) -> int:
+    """The drive's size once this module is on it: as it is, or enlarged to hold the module's files."""
+    if volume["size"] * 1e9 >= basis["required_bytes"]:
+        return int(volume["size"])
+    return drive_size_for(basis["required_bytes"])
+
+class DriveGrown(InstallationError):
+    """The drive was enlarged for a theme while a machine was already running on it."""
 
 def _download(provider: RunPod, region: str, ceiling: float) -> dict:
     choices = []
@@ -212,14 +220,16 @@ def module_plan(store: ManagedStore, provider: RunPod, manifest: dict, *,
         return saved
     budget = min(float(max_total), account["balance"] - 1)
     download = _download(provider, basis["data_center"], max_hourly)
+    size = _target_size(volume, basis)
+    grown = {"volume_grows_from": int(volume["size"])} if size > volume["size"] else {}
     if download["hourly"] > budget:
         raise PlanError("The available download compute exceeds the module installation budget.")
     return {"schema": 1, "mode": "model-only", "module": document["module"], "version": document["version"],
             "observed_at": time.time(), "manifest_digest": inventory["manifest_sha256"], "inventory": inventory,
             "base_run_id": basis["run_id"], "base_manifest_digest": basis["manifest_digest"],
             "account_id": account["id"], "balance": account["balance"], "max_total": budget, "max_hourly": max_hourly,
-            "volume_id": volume["id"], "volume_size_gb": int(volume["size"]), "data_center": basis["data_center"],
-            "volume_monthly_usd": round(volume["size"] * .07, 2), "images": basis["images"],
+            "volume_id": volume["id"], "volume_size_gb": size, "data_center": basis["data_center"],
+            "volume_monthly_usd": round(size * .07, 2), "images": basis["images"], **grown,
             "download": download, "render": [], "model_bytes": inventory["bytes"], "hosts": list(hosts),
             "capacity_note": "Model files only; no new drive, rendering, custom nodes or catalog activation."}
 
@@ -245,7 +255,8 @@ def module_install(store: ManagedStore, provider: RunPod, manifest: dict, plan: 
                 return receipt
         account, volume = _observe(store, provider, basis)
         _matching_plan(plan, document, basis)
-        if plan["volume_size_gb"] != volume["size"]:
+        grows = plan.get("volume_grows_from") == volume["size"] and plan["volume_size_gb"] > volume["size"]
+        if plan["volume_size_gb"] != volume["size"] and not grows:
             raise InstallationError("The drive's capacity changed after planning. Recheck the module plan before starting compute.")
         if latest and latest["status"] not in {"succeeded", "cancelled"}:
             saved = read_json(saved_directory / "plan.json")
@@ -290,6 +301,10 @@ def module_install(store: ManagedStore, provider: RunPod, manifest: dict, plan: 
         try:
             installer.guard_start(store, run["id"])
             installer._budget()
+            if grows:
+                installer._say("storage", f"Enlarging the drive from {int(volume['size'])} GB to {plan['volume_size_gb']} GB for this module.")
+                volume = grow_drive(provider, volume["id"], plan["volume_size_gb"])
+                store.write_settings({"volume_size_gb": plan["volume_size_gb"]})
             installer._say("download", "Starting the model-only preparation service on the qualified drive.")
             download = installer._pod("download", volume["id"])
             agent = installer._wait_agent(download)
@@ -364,6 +379,15 @@ def install_on_renderer(store: ManagedStore, installer: Installer, agent, render
     basis = _basis(store, document, inventory)
     hosts = _origins(document, accepted_origins, basis)
     models.preflight_access(document, {"civitai": basis["settings"].get("civitai_token", "")}, accepted_origins=hosts)
+    volume = installer.provider.volume(basis["volume_id"])
+    size = _target_size(volume, basis)
+    if size > volume["size"]:
+        # The running machine measured the drive when it started, so it cannot use the new space.
+        # The drive grows now; the files go on at the next start, which measures it again.
+        grow_drive(installer.provider, basis["volume_id"], size)
+        store.write_settings({"volume_size_gb": size})
+        raise DriveGrown(f"The drive grew from {int(volume['size'])} GB to {size} GB to hold this theme "
+                         f"(about ${size * .07:.2f} a month). Its model files go on the drive the next time the machine starts.")
     run = store.start_run("module:" + document["module"])
     installer.run_id = run["id"]
     directory = store.directory / "runs" / run["id"]
@@ -407,7 +431,11 @@ def prepare_themes(store: ManagedStore, provider: RunPod, *, installer: Installe
         installer.plan = read_json(store.directory / "runs" / run["id"] / "plan.json") if run else {}
     agent = installer.agent_factory(renderer["pod_id"], renderer["token"])
     results = []
+    grown = ""
     for theme in pending:
+        if grown:
+            results.append({"id": theme["id"], "status": "waiting", "message": grown})
+            continue
         if theme["model_budget"] is None and not explicit:
             results.append({"id": theme["id"], "status": "waiting",
                             "message": "This theme's model files wait for you to prepare them."})
@@ -417,6 +445,9 @@ def prepare_themes(store: ManagedStore, provider: RunPod, *, installer: Installe
                                            accepted_origins=theme["hosts"])
             results.append({"id": theme["id"], "status": "ready", "run_id": complete["run_id"],
                             "message": "Model files are verified on the drive."})
+        except DriveGrown as error:
+            grown = str(error)
+            results.append({"id": theme["id"], "status": "waiting", "message": grown})
         except (InstallationError, PlanError, models.ModelManifestError, models.ModelAccessError) as error:
             results.append({"id": theme["id"], "status": "needs_attention", "message": str(error)})
     return results

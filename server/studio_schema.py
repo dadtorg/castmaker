@@ -6,8 +6,13 @@ import uuid
 from pathlib import Path
 
 SCHEMA = Path(__file__).with_suffix(".sql")
-VERSION = 14
+VERSION = 15
 MIGRATIONS = {
+    15: (
+         "CREATE TABLE scene_novels ( id TEXT PRIMARY KEY, scene_id TEXT NOT NULL REFERENCES scenes(id) ON DELETE CASCADE, model TEXT NOT NULL DEFAULT '', reference TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', intro TEXT NOT NULL DEFAULT '', scenes TEXT NOT NULL DEFAULT '[]', raw TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL )",
+         'CREATE INDEX idx_scene_novels_scene ON scene_novels (scene_id, created_at)',
+         "ALTER TABLE images ADD COLUMN worn TEXT NOT NULL DEFAULT ''",
+    ),
     14: (
          "CREATE TABLE places ( id TEXT PRIMARY KEY, category TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', description TEXT NOT NULL, source_scene_id TEXT, archived INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, rev INTEGER NOT NULL DEFAULT 1 )",
          'CREATE INDEX idx_places_category ON places (category, archived, created_at)',

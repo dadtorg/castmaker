@@ -122,7 +122,7 @@ def test_prompt_settings_preserve_full_detail_and_package_authored_rules(catalog
     response = client.get("/api/studio/prompts?genre=rpg")
     assert response.status_code == 200, response.text
     listing = response.json()
-    assert len(listing["prompts"]) == 21
+    assert len(listing["prompts"]) == 22 and "scene_novel" in {row["kind"] for row in listing["prompts"]}
     assert not {row["kind"] for row in listing["prompts"]} & {"motion_prompt", "motion_revise"}
     assert "look_design" in {row["kind"] for row in listing["prompts"]}
     assert listing["groups"] and listing["total_compiled_chars"] > 0

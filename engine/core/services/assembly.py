@@ -771,9 +771,17 @@ def _basic_outfit_text(outfit: dict | None, genre: str | None=None) -> str:
 
 def _freedom_layers(conn: sqlite3.Connection, scene: dict, image: dict) -> list[dict]:
     out: list[dict] = _scene_attributes(scene)
+    from .. import genres
+    novel = genres.novelist(scene['category']) if (image.get('brief') or '').strip() else None
     for member in _cast_members(conn, scene, image):
         out.append({'label': 'PERSON', 'source': 'card', 'source_id': member['card']['id'], 'text': ' '.join((part for part in (_basic_identity_text(member['card']), _attribute_text(member['card'], 'card')) if part))})
-        wardrobe = ' '.join((part for part in (_basic_outfit_text(member['outfit'], scene['category']), _attribute_text(member['outfit'], 'outfit', scene['category'])) if part))
+        basic = _basic_outfit_text(member['outfit'], scene['category'])
+        worn = str(image.get('worn') or '').strip()
+        if novel is not None and worn:
+            basic = f"{novel['worn_lead'].strip()} {worn}"
+        elif novel is not None and basic.startswith('Wearing '):
+            basic = f"{novel['look_lead'].strip()} {basic[len('Wearing '):]} {novel['look_close'].strip()}"
+        wardrobe = ' '.join((part for part in (basic, _attribute_text(member['outfit'], 'outfit', scene['category'])) if part))
         if wardrobe:
             out.append({'label': 'CLOTHES', 'source': 'outfit', 'source_id': member['outfit']['id'], 'text': wardrobe})
     if (image.get('brief') or '').strip():

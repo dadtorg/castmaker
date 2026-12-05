@@ -187,6 +187,18 @@ def ensure_guard(store: ManagedStore, run_id: str, *, guard_start: Callable = la
     except Exception:
         pass
 
+def grow_drive(provider: RunPod, volume_id: str, size_gb: int) -> dict[str, Any]:
+    """Enlarge the drive to size_gb in place and confirm it. Nothing on it moves; a drive is never shrunk."""
+    observed = provider.volume(volume_id)
+    if float(observed.get("size", 0)) >= size_gb:
+        return observed
+    provider.grow_volume(volume_id, size_gb)
+    observed = provider.volume(volume_id)
+    if float(observed.get("size", 0)) < size_gb:
+        raise InstallationError(f"RunPod did not confirm the drive at {size_gb} GB. Nothing was rented. "
+                                "Check the drive on the RunPod tab, then try again.")
+    return observed
+
 def ensure_guards(store: ManagedStore, *, guard_start: Callable = launch_guard) -> None:
     """"""
     try:
@@ -391,8 +403,18 @@ class Installer:
             self.wait(5)
         raise InstallationError("A resource request has an unknown outcome. Its saved identity will be reconciled on resume; no duplicate was requested.")
 
+    def _grow_planned(self, volume_id: str) -> None:
+        """A plan made for a smaller drive enlarges it before any machine mounts it."""
+        if self.plan.get("volume_grows_from") is None:
+            return
+        size = self.plan["volume_size_gb"]
+        self._say("storage", f"Enlarging the drive from {self.plan['volume_grows_from']} GB to {size} GB for the new model files.")
+        grow_drive(self.provider, volume_id, size)
+        self.store.write_settings({"volume_size_gb": size})
+
     def _volume(self) -> str:
         if self.plan.get("volume_id"):
+            self._grow_planned(self.plan["volume_id"])
             value = self.provider.volume(self.plan["volume_id"])
         else:
             balance = self.provider.account()["balance"]
@@ -789,6 +811,7 @@ class Installer:
         """"""
         volume_id = self.plan["volume_id"]
         location = self.store.directory / "runs" / self.run_id
+        self._grow_planned(volume_id)
         self._say("renderer", "Starting the machine on your disk.")
         renderer, renderer_agent = self._start_renderer(volume_id)
         token = self._renderer_credential(renderer_agent)

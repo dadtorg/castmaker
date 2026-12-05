@@ -391,6 +391,39 @@ def test_existing_volume_capacity_is_preserved_in_quote():
                         volume={"id": "kept", "dataCenter": "REGION-A", "size": 100})
     assert value["volume_size_gb"] == 100 and value["volume_id"] == "kept"
 
+def test_a_saved_drive_smaller_than_the_models_is_enlarged_not_refused():
+    value = choose_plan({"id": "a", "balance": 20}, *catalog(), model_bytes=60_000_000_000,
+                        volume={"id": "kept", "dataCenter": "REGION-A", "size": 50})
+    assert value["volume_id"] == "kept" and value["volume_grows_from"] == 50
+    assert value["volume_size_gb"] == 100 and value["volume_monthly_usd"] == 7.0
+
+def test_a_saved_drive_that_holds_the_models_is_never_marked_to_grow():
+    value = choose_plan({"id": "a", "balance": 20}, *catalog(), model_bytes=21_000_000_000,
+                        volume={"id": "kept", "dataCenter": "REGION-A", "size": 50})
+    assert "volume_grows_from" not in value and value["volume_size_gb"] == 50
+
+class GrowingDrive:
+    def __init__(self, size, *, honours=True):
+        self.size, self.honours, self.patches = size, honours, []
+
+    def volume(self, identifier):
+        return {"id": identifier, "size": self.size, "dataCenter": "REGION-A"}
+
+    def grow_volume(self, identifier, size_gb):
+        self.patches.append((identifier, size_gb))
+        if self.honours:
+            self.size = size_gb
+        return {"id": identifier, "size": self.size}
+
+def test_growing_a_drive_patches_once_and_confirms_the_new_size():
+    drive = GrowingDrive(50)
+    assert orch.grow_drive(drive, "kept", 60)["size"] == 60 and drive.patches == [("kept", 60)]
+    assert orch.grow_drive(drive, "kept", 60)["size"] == 60 and drive.patches == [("kept", 60)]
+
+def test_a_drive_runpod_did_not_enlarge_stops_before_anything_is_rented():
+    with pytest.raises(orch.InstallationError, match="did not confirm the drive at 60 GB"):
+        orch.grow_drive(GrowingDrive(50, honours=False), "kept", 60)
+
 @pytest.mark.parametrize("code", [301, 307, 401, 403, 408, 500])
 def test_agent_errors_do_not_leak_tokens_or_replay_mutations(code):
     requests = []

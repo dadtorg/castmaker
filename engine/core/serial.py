@@ -244,6 +244,10 @@ def scene_out(conn: sqlite3.Connection, scene: dict, full: bool=False, bulk: dic
     variants = genres.set_variant_options(scene['category']) if genres.exists(scene['category']) else []
     if variants:
         out['set_variant_options'] = variants
+    if (scene.get('set_variant') or '').strip():
+        _novel = one(conn, 'SELECT title, reference, model FROM scene_novels WHERE scene_id = ? ORDER BY created_at DESC LIMIT 1', (scene['id'],))
+        if _novel is not None:
+            out['novel'] = dict(_novel)
     out['locations'] = bulk['locations'].get(scene['id'], []) if bulk and 'locations' in bulk else rows(conn, 'SELECT * FROM locations WHERE scene_id = ? ORDER BY position', (scene['id'],))
     out['cast'] = cast_out(conn, scene['id'], bulk=bulk)
     if bulk and 'cards' in bulk:

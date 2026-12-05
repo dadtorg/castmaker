@@ -151,6 +151,38 @@ def test_provider_passes_operation_and_records_actual_prompt_id(tmp_path, monkey
     assert result.execution_receipt["workflow"] == WORKFLOW
     assert result.execution_receipt["submitted_workflow"]["10"]["class_type"] == "SaveImage"
 
+def test_a_recipe_finish_runs_where_the_frame_arrives_and_the_receipt_keeps_the_source(tmp_path, monkeypatch):
+    from engine.core.providers.comfy import ComfyRenderer
+    from engine.core.services.render_specs import fingerprint, seal_request
+    from engine.rendering import durable, finish
+    import engine
+    renderer = Renderer(engine.runtime().data_dir / "render-operations")
+    monkeypatch.setattr(durable, "request", renderer.request)
+    provider = ComfyRenderer()
+    request = seal_request({"schema_version":1,"provider":"comfy","prompt":"A tower","negative":"","seed":42,
+                           "recipe_id":provider.default_recipe_id,"width":8,"height":12,"resolved_recipe":{"finish":"finc-v1"},
+                           "composed_prompt":"A tower","workflow":WORKFLOW,"workflow_sha256":fingerprint(WORKFLOW)})
+    result = asyncio.run(provider.render("", "", {"_render_spec":request,"_render_operation_id":"job-finish"},42))
+    record = result.execution_receipt["finish"]
+    assert record["name"] == "finc-v1" and record["source_sha256"] == hashlib.sha256(renderer.data).hexdigest()
+    assert result.image_bytes == finish.apply(renderer.data, "finc-v1", 42)
+    assert (result.width, result.height) == (8, 12)
+    assert result.execution_receipt["artifact"]["sha256"] == hashlib.sha256(result.image_bytes).hexdigest()
+
+def test_a_recipe_without_a_finish_returns_the_frame_untouched(tmp_path, monkeypatch):
+    from engine.core.providers.comfy import ComfyRenderer
+    from engine.core.services.render_specs import fingerprint, seal_request
+    from engine.rendering import durable
+    import engine
+    renderer = Renderer(engine.runtime().data_dir / "render-operations")
+    monkeypatch.setattr(durable, "request", renderer.request)
+    provider = ComfyRenderer()
+    request = seal_request({"schema_version":1,"provider":"comfy","prompt":"A tower","negative":"","seed":42,
+                           "recipe_id":provider.default_recipe_id,"width":8,"height":12,"resolved_recipe":{},
+                           "composed_prompt":"A tower","workflow":WORKFLOW,"workflow_sha256":fingerprint(WORKFLOW)})
+    result = asyncio.run(provider.render("", "", {"_render_spec":request,"_render_operation_id":"job-plain"},42))
+    assert result.execution_receipt["finish"] is None and result.image_bytes == renderer.data
+
 def test_legacy_websocket_receive_has_bounded_deadline(monkeypatch):
     import websocket
     from engine.rendering import client

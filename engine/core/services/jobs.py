@@ -2907,6 +2907,66 @@ class JobPools:
         written = await self._write('location_description', {'genre': scene['category'] if scene else None, 'brief': location['name'], 'description': location['description'], 'shoot': {'title': scene['title'], 'brief': scene['brief'], 'style': scene['style'], 'direction': scene['direction']} if scene else None})
         conn.execute('UPDATE locations SET description = ?, rev = rev + 1 WHERE id = ?', (written['description'], location['id']))
 
+    def _novel_writer(self):
+        from ..config import optional
+        from ..providers.local import LocalWriter
+        model = optional('NOVELIST_MODEL', '').strip()
+        if not model:
+            raise JobRefused('NOVELIST_MODEL is not set in server/.env. A novelist set needs its writer named there (and routed in WRITER_ROUTE_MODELS); nothing was planned.')
+        try:
+            built = LocalWriter(model=model, timeout=float(optional('NOVELIST_TIMEOUT', '900')), max_tokens=int(optional('NOVELIST_MAX_TOKENS', '60000')), temperature=float(optional('NOVELIST_TEMPERATURE', '1.0')))
+        except Exception as exc:
+            raise JobRefused(f'The novelist {model!r} will not build: {exc}') from exc
+        return owner_proxy(built, self.owner_loop)
+
+    async def _novel_plan(self, conn: sqlite3.Connection, scene: dict, existing: list, missing: int, payload: dict) -> None:
+        category = scene['category']
+        cast = []
+        for member in rows(conn, 'SELECT card_id, outfit_id FROM scene_cast WHERE scene_id = ? ORDER BY position', (scene['id'],)):
+            card = one(conn, 'SELECT * FROM cards WHERE id = ?', (member['card_id'],))
+            if card is None:
+                continue
+            outfit = one(conn, 'SELECT * FROM outfits WHERE id = ? AND card_id = ?', (member['outfit_id'], card['id'])) if member['outfit_id'] else None
+            cast.append({'who': ' '.join((p for p in (assembly._basic_identity_text(card), assembly._attribute_text(card, 'card')) if p)), 'arrives_wearing': ' '.join((p for p in (assembly._basic_outfit_text(outfit, category), assembly._attribute_text(outfit, 'outfit', category)) if p)) if outfit else ''})
+        if not cast:
+            raise JobRefused('A novelist set needs its cast before it is planned.')
+        rungs = genres.ladder(category)['rungs']
+        top = max(1, min(len(rungs), int(scene['intensity'] or 1)))
+        shot_lead = str((genres.novelist(category) or {}).get('shot_lead') or '').strip()
+        before = one(conn, 'SELECT reference FROM scene_novels WHERE scene_id = ? ORDER BY created_at DESC LIMIT 1', (scene['id'],))
+        briefs = rows(conn, 'SELECT brief, worn FROM images WHERE scene_id = ? ORDER BY position', (scene['id'],))
+        context = {'genre': category, 'operator_brief': scene['brief'] or '', 'cast': cast, 'scenes': missing, 'how_far_the_set_goes': str(rungs[top - 1].get('wardrobe') or ''), 'places': [{'name': loc['name'], 'description': loc['description']} for loc in rows(conn, 'SELECT name, description FROM locations WHERE scene_id = ? ORDER BY position', (scene['id'],))], **({'scenes_so_far': [{'scene': str(b['brief'] or '').split('\n\n' + shot_lead)[0] if shot_lead else str(b['brief'] or ''), 'wearing': str(b['worn'] or '')} for b in briefs]} if existing else {}), **({'your_reference': before['reference']} if before and before['reference'] else {})}
+        from ..config import optional
+        writer = self._novel_writer()
+        model = optional('NOVELIST_MODEL', '').strip()
+        conn.commit()
+        answer = await self._write('scene_novel', context, writer=writer)
+        scenes = []
+        for entry in answer.get('scenes') or [] if isinstance(answer, dict) else []:
+            text, worn, shot = (entry.get('scene'), entry.get('wearing'), entry.get('shot')) if isinstance(entry, dict) else (entry, '', '')
+            if str(text or '').strip():
+                scenes.append((str(text).strip(), str(worn or '').strip(), str(shot or '').strip()))
+        texts = [t for t, _, _ in scenes]
+        if not texts:
+            raise JobRefused('The novelist answered no scenes; nothing was planned.')
+        ts = now_iso()
+        conn.execute('INSERT INTO scene_novels (id, scene_id, model, reference, title, intro, scenes, raw, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', (new_id('nov'), scene['id'], model, str(answer.get('reference') or ''), str(answer.get('title') or ''), str(answer.get('intro') or ''), json.dumps([{'scene': t, 'wearing': w, 'shot': c} for t, w, c in scenes], ensure_ascii=False), json.dumps(answer, ensure_ascii=False), ts))
+        if len(texts) != missing:
+            note = f'novelist: asked for {missing} scene(s), answered {len(texts)}; {min(missing, len(texts))} planned'
+            logger.info('scene_plan %s scene=%s', note, scene['id'])
+            conn.execute("UPDATE scenes SET plan_faults = CASE WHEN plan_faults = '' THEN ? ELSE plan_faults || char(10) || ? END WHERE id = ?", (note, note, scene['id']))
+        next_pos = max((e['position'] for e in existing)) + 1 if existing else 0
+        inserted = []
+        for i, (text, worn, shot) in enumerate(scenes[:missing]):
+            image_id = new_id('img')
+            brief = f'{text}\n\n{shot_lead} {shot}' if shot and shot_lead else text
+            conn.execute("INSERT INTO images (id, scene_id, position, beat, camera, brief, freedom, worn, created_at, updated_at) VALUES (?, ?, ?, '', '', ?, 1, ?, ?, ?)", (image_id, scene['id'], next_pos + i, brief, worn, ts, ts))
+            inserted.append((image_id, next_pos + i))
+        conn.commit()
+        if payload.get('produce'):
+            for image_id, position in inserted:
+                self.enqueue(conn, 'writer', 'image_write', f"IMG {position + 1:02d} · {scene['title']}", 'image', image_id, {'and_render': True})
+
     async def _scene_plan(self, conn: sqlite3.Connection, job: dict, payload: dict) -> None:
         scene = one(conn, 'SELECT * FROM scenes WHERE id = ?', (job['target_id'],))
         if scene is None:
@@ -2916,6 +2976,9 @@ class JobPools:
         if missing <= 0:
             if payload.get('produce'):
                 raise JobRefused(f"Nothing to plan: this set asks for {scene['target_count']} frame(s) and already holds {len(existing)}. A shot with its own brief is kept through Regenerate. Raise the frame count, or remove a shot, and produce again.")
+            return
+        if genres.novelist(scene['category']) is not None:
+            await self._novel_plan(conn, scene, existing, missing, payload)
             return
         wearer = _solo_wearer(conn, scene['id'])
         one_way = wearer is not None and genres.wearing_one_way(scene['category']) and (not _pace_comes_down(scene))

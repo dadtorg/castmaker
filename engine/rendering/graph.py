@@ -6,7 +6,7 @@ __all__ = ['Workflow', 'DEFAULTS', 'MULTIPASS_DEFAULTS', 'PROMPT_WEIGHT_DEFAULTS
 Workflow = dict[str, dict[str, Any]]
 DEFAULTS: dict[str, Any] = dict(model='krea2_turbo_fp8_scaled.safetensors', clip='qwen3vl_4b_fp8_scaled.safetensors', vae='qwen_image_vae.safetensors', steps=8, cfg=1.0, sampler='euler', scheduler='simple', denoise=1.0)
 _OVERRIDABLE = ('model', 'clip', 'vae', 'steps', 'cfg', 'sampler', 'scheduler', 'denoise')
-_KNOWN_KEYS = frozenset(_OVERRIDABLE) | frozenset({'engine', 'loras', 'negative', 'eta', 'shift', 'prompt_weight', 'lora_schedule', 'compose_at', 'pass1', 'pass2', 'detailer', 'upscale', 'grain', 'refine', 'prompt_prefix', 'prompt_suffix', 'trigger', 'id', 'name', 'label', 'enabled', 'catalog', 'reference_prompts', 'reference', 'face_edit'})
+_KNOWN_KEYS = frozenset(_OVERRIDABLE) | frozenset({'engine', 'loras', 'negative', 'eta', 'shift', 'prompt_weight', 'lora_schedule', 'compose_at', 'pass1', 'pass2', 'detailer', 'upscale', 'grain', 'refine', 'seedvr2', 'model_upscale', 'prompt_prefix', 'prompt_suffix', 'trigger', 'id', 'name', 'label', 'enabled', 'catalog', 'finish', 'reference_prompts', 'reference', 'face_edit'})
 _ENGINES = frozenset({'ksampler', 'clownshark', 'multipass', 'reid'})
 REID_LORA = 'krea2_reid_rank32.safetensors'
 REID_STYLE_LORA = 'krea2_style_reference.safetensors'
@@ -199,11 +199,48 @@ def _resolve_refine(recipe: dict[str, Any], engine: str) -> dict[str, Any] | Non
         raise PipelineError(f'recipe {rid!r}: refine.steps must be at least 1, got {steps}')
     loras = [(str(n), float(w)) for n, w in block['loras']]
     return {'model': model, 'loras': loras, 'steps': steps, 'sampler': str(block['sampler']), 'scheduler': str(block['scheduler']), 'denoise': denoise}
+_MODEL_UPSCALE_KEYS = frozenset({'model', 'sharpen'})
+
+def _resolve_model_upscale(recipe: dict[str, Any]) -> dict[str, Any] | None:
+    block = recipe.get('model_upscale')
+    if block is None:
+        return None
+    rid = recipe.get('id', '?')
+    if not isinstance(block, dict) or set(block) != _MODEL_UPSCALE_KEYS:
+        raise PipelineError(f"recipe {rid!r}: model_upscale needs exactly {', '.join(sorted(_MODEL_UPSCALE_KEYS))}")
+    if not isinstance(block['model'], str) or not block['model']:
+        raise PipelineError(f'recipe {rid!r}: model_upscale.model is required')
+    sharpen = float(block['sharpen'])
+    if not 0.0 <= sharpen <= 2.0:
+        raise PipelineError(f'recipe {rid!r}: model_upscale.sharpen must be between 0 and 2, got {sharpen}')
+    return {'model': block['model'], 'sharpen': sharpen}
+_SEEDVR2_KEYS = frozenset({'model', 'vae', 'by', 'color'})
+_SEEDVR2_COLOR = ('lab', 'wavelet', 'adain', 'none')
+
+def _resolve_seedvr2(recipe: dict[str, Any]) -> dict[str, Any] | None:
+    block = recipe.get('seedvr2')
+    if block is None:
+        return None
+    rid = recipe.get('id')
+    if not isinstance(block, dict) or set(block) != _SEEDVR2_KEYS:
+        raise PipelineError(f"recipe {rid!r}: seedvr2 needs exactly {', '.join(sorted(_SEEDVR2_KEYS))}")
+    model, vae, by, color = (str(block['model'] or '').strip(), str(block['vae'] or '').strip(), float(block['by']), block['color'])
+    if not model or not vae:
+        raise PipelineError(f'recipe {rid!r}: seedvr2.model and seedvr2.vae are required')
+    if not 1.0 <= by <= 4.0:
+        raise PipelineError(f'recipe {rid!r}: seedvr2.by must be between 1 and 4, got {by}')
+    if color not in _SEEDVR2_COLOR:
+        raise PipelineError(f"recipe {rid!r}: seedvr2.color must be one of {', '.join(_SEEDVR2_COLOR)}")
+    return {'model': model, 'vae': vae, 'by': by, 'color': color}
 
 def _reject_unknown_keys(recipe: dict[str, Any]) -> None:
     unknown = sorted((key for key in recipe if not str(key).startswith('_') and key not in _KNOWN_KEYS))
     if unknown:
         raise PipelineError(f"recipe {recipe.get('id')!r}: unknown key(s) {', '.join(unknown)}. The builder would ignore these and emit the same graph as a recipe without them, so a typo'd knob would render a silent duplicate of the control. Known keys: {', '.join(sorted(_KNOWN_KEYS))}")
+    if 'finish' in recipe:
+        from .finish import known as _finish_known
+        if not isinstance(recipe['finish'], str) or not _finish_known(recipe['finish']):
+            raise PipelineError(f"recipe {recipe.get('id')!r}: unknown finish {recipe['finish']!r}")
 
 def build_workflow(prompt: str, negative: str='', recipe: dict[str, Any] | None=None, seed: int=DEFAULT_SEED, width: int=DEFAULT_WIDTH, height: int=DEFAULT_HEIGHT) -> Workflow:
     if recipe is None:
@@ -382,6 +419,27 @@ def build_workflow(prompt: str, negative: str='', recipe: dict[str, Any] | None=
         nodes['40'] = {'class_type': 'UpscaleModelLoader', 'inputs': {'model_name': up['model']}}
         nodes['41'] = {'class_type': 'UltimateSDUpscale', 'inputs': {'image': image, 'model': [src, 0], 'positive': positive, 'negative': ['5', 0], 'vae': ['3', 0], 'upscale_by': float(up['by']), 'seed': seed, 'steps': int(up['steps']), 'cfg': cfg, 'sampler_name': up['sampler'], 'scheduler': up['scheduler'], 'denoise': float(up['denoise']), 'upscale_model': ['40', 0], 'mode_type': up['mode'], 'tile_width': int(up['tile']), 'tile_height': int(up['tile']), 'mask_blur': int(up['mask_blur']), 'tile_padding': int(up['padding']), 'seam_fix_mode': up['seam_fix'], 'seam_fix_denoise': float(up['seam_fix_denoise']), 'seam_fix_width': int(up['seam_fix_width']), 'seam_fix_mask_blur': int(up['seam_fix_mask_blur']), 'seam_fix_padding': int(up['seam_fix_padding']), 'force_uniform_tiles': True, 'tiled_decode': bool(up['tiled_decode']), 'batch_size': 1}}
         image = ['41', 0]
+    sv = _resolve_seedvr2(recipe)
+    if sv is not None:
+        nodes['600'] = {'class_type': 'ImageScaleBy', 'inputs': {'image': image, 'upscale_method': 'lanczos', 'scale_by': sv['by']}}
+        nodes['601'] = {'class_type': 'SeedVR2Preprocess', 'inputs': {'resized_images': ['600', 0]}}
+        nodes['602'] = {'class_type': 'VAELoader', 'inputs': {'vae_name': sv['vae']}}
+        nodes['603'] = {'class_type': 'UNETLoader', 'inputs': {'unet_name': sv['model'], 'weight_dtype': 'default'}}
+        nodes['604'] = {'class_type': 'VAEEncode', 'inputs': {'pixels': ['601', 0], 'vae': ['602', 0]}}
+        nodes['605'] = {'class_type': 'SeedVR2Conditioning', 'inputs': {'model': ['603', 0], 'vae_conditioning': ['604', 0]}}
+        nodes['606'] = {'class_type': 'KSampler', 'inputs': {'model': ['603', 0], 'seed': seed, 'steps': 1, 'cfg': 1.0, 'sampler_name': 'euler', 'scheduler': 'simple', 'denoise': 1.0, 'positive': ['605', 0], 'negative': ['605', 1], 'latent_image': ['604', 0]}}
+        nodes['607'] = {'class_type': 'VAEDecode', 'inputs': {'samples': ['606', 0], 'vae': ['602', 0]}}
+        nodes['608'] = {'class_type': 'SeedVR2PostProcessing', 'inputs': {'images': ['607', 0], 'original_resized_images': ['600', 0], 'color_correction_method': sv['color']}}
+        image = ['608', 0]
+    mu = _resolve_model_upscale(recipe)
+    if mu is not None:
+        nodes['610'] = {'class_type': 'UpscaleModelLoader', 'inputs': {'model_name': mu['model']}}
+        nodes['611'] = {'class_type': 'ImageUpscaleWithModel', 'inputs': {'upscale_model': ['610', 0], 'image': image}}
+        nodes['612'] = {'class_type': 'ImageScale', 'inputs': {'image': ['611', 0], 'upscale_method': 'lanczos', 'width': int(width), 'height': int(height), 'crop': 'disabled'}}
+        image = ['612', 0]
+        if mu['sharpen'] > 0:
+            nodes['613'] = {'class_type': 'ImageSharpen', 'inputs': {'image': image, 'sharpen_radius': 1, 'sigma': 1.0, 'alpha': mu['sharpen']}}
+            image = ['613', 0]
     grain = resolve_stage(recipe, 'grain', default_on=False)
     if grain:
         nodes['50'] = {'class_type': 'FastFilmGrain', 'inputs': {'images': image, 'grain_intensity': float(grain['intensity']), 'saturation_mix': float(grain['saturation_mix']), 'batch_size': 1}}

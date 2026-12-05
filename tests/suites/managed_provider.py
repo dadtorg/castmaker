@@ -106,6 +106,19 @@ def test_v2_volume_and_pod_creation_preserve_reviewed_body():
     assert requests[0].url == "https://api.runpod.io/v2/pods"
     assert json.loads(requests[0].content) == body
 
+def test_growing_a_drive_patches_only_its_size():
+    provider, requests = client(lambda _: httpx.Response(200, json={"id": "volume1", "size": 60}))
+    assert provider.grow_volume("volume1", 60)["size"] == 60
+    assert [(r.method, r.url.path) for r in requests] == [("PATCH", "/v2/network-volumes/volume1")]
+    assert json.loads(requests[0].content) == {"size": 60}
+
+@pytest.mark.parametrize("size", [9, 4097, 60.0, "60", True])
+def test_an_invalid_drive_size_never_reaches_the_provider(size):
+    provider, requests = client(lambda _: httpx.Response(200, json={"id": "volume1"}))
+    with pytest.raises(ProviderError):
+        provider.grow_volume("volume1", size)
+    assert requests == []
+
 def test_stop_and_terminate_target_only_the_explicit_id():
     def answer(request):
         return httpx.Response(204) if request.method == "DELETE" else httpx.Response(200, json={"id": "pod1", "status": "EXITED"})

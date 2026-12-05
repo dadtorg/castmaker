@@ -34,7 +34,7 @@
     "docs/assets/screenshots/wardrobe.png": "7c2271ef28ef22804cfc54d3efc1d42032c76a52fc7bde5307c5136d1a4a0553",
     "docs/astro.config.mjs": "5fc7ee938ac20110cfa28ee7b84de7091fbd13fb88b456086827506834bee635",
     "docs/local-comfy.md": "514bd9ea1defced3a47956eba0856cafaa87b38d3b1a7ac1198257a74fb08bc5",
-    "docs/managed-installation.md": "50cda2b1bf57cc20aa0cb77db321a345b7e78d93396afeb5ee21d4e00ce4057c",
+    "docs/managed-installation.md": "91b5b4aaba97c6c43d5dc1c6a2fe1a5e5ffb52d3e8c124d0ac4bb689648d2b49",
     "docs/package-lock.json": "0d93952fb6744cd7a6b10a8f2e175e6ea312f47b77f3cd86dec13d1239ff9e6e",
     "docs/package.json": "1e09f59685b9dca93d61352dbd5dd1c8723b2fd9609ddde3581f9550f5e1c102",
     "docs/public-release.md": "872c30443ac2653f70e2e5642ed73f41ed7f35831a4da80e49df9d9bf0a65fd8",
@@ -87,7 +87,7 @@
     "docs/src/content/docs/07-data/files.md": "13ed66e9e446b41fa91b9c1a4e764a7bcb48b686e40a19fe9f4fd8b0bd378440",
     "docs/src/content/docs/07-data/index.md": "560d81c0887e2bb35d65aa27f390ac4a0cb13a6f2cb01298783828d13f20c38e",
     "docs/src/content/docs/07-data/library.md": "510833dd1dbe046ec34dcec4eb3c3af9008b19044c352eddafcb321605ff9ec2",
-    "docs/src/content/docs/07-data/migrations.md": "77b327b1a007401e83bde7dba3c70787c66c8a269a7b05ca5a36ebebf7776dd2",
+    "docs/src/content/docs/07-data/migrations.md": "31144d5f70beb53363f1d96df3ec0d4c502e5546ea6a231654cd464828235d69",
     "docs/src/content/docs/07-data/retention.md": "2c9488e0b99f99e60096a894c461c006759843c6d2f2a29785820e5383c891bf",
     "docs/src/content/docs/08-farm/adding-a-machine.md": "fb9efde6f37e433c7583d16f3426ffcc54d5f6c38ef8862cd2445be28347ba4b",
     "docs/src/content/docs/08-farm/index.md": "8eef1769daf439b39202ee8e70969f0c73d8a96225035f81c3da2c701afcd609",
@@ -158,7 +158,7 @@
     "docs/src/content/docs/user-guide/updating.md": "2d0f5315f915d4e8a0cc801fa06b9433149ef3ab7bb54b281bd2d4152f3230c2",
     "docs/src/content/docs/user-guide/wardrobe.md": "663c14556c0dde07f4afda9a2d60a24682236e6bab9d23e0f01b47b0aa4c6e95",
     "docs/src/styles/docs.css": "30970d298759714df43242a91794d0a8f12ffb476ffe66421b710761f154b99a",
-    "docs/themes.md": "d201cbb18c2b0e7e1461a88b3898994e4549e2ab98e0136bc18622878554b6e4",
+    "docs/themes.md": "0f5f734c51d80ffd55dd8d216ae2e2168bccafb5a29ae6ab1c32239b8c67a605",
     "docs/tsconfig.json": "9919f9049419fabb35cf100d929fdc6d92cad6163d974e104dfd7dbbfd60a0ea"
   },
   "files": {
@@ -587,8 +587,8 @@
       "bytes": 52749
     },
     "07-data/migrations/index.html": {
-      "sha256": "43fe15362ca3dcc9458d06b252858b36c3b24f13a8169e0a5c80320f087a18d5",
-      "bytes": 52241
+      "sha256": "46e1f3fe3c8ee2db57df5f6a1ae816134082a9a174c4d17124ece6e9964a4e0b",
+      "bytes": 52392
     },
     "07-data/retention/index.html": {
       "sha256": "fe179d690e2dad4d68dae450ee55df8e9f93b518dd61281134375e557379e05c",
@@ -947,20 +947,20 @@
       "bytes": 73809
     },
     "reference/managed-installation/index.html": {
-      "sha256": "467259e101ff2b9d1f3bc6bb45034c3ef530327c823670712bd24521529a9caf",
-      "bytes": 94879
+      "sha256": "a193178f1cefd2b595cf0eb20021334129954578bdf826ed8af18402876bedbe",
+      "bytes": 95483
     },
     "reference/public-release/index.html": {
       "sha256": "ad32ae801eb7438f595c2b9572d16a4a00d5fb67cbc67786a6801d1370217577",
       "bytes": 62953
     },
     "reference/themes/index.html": {
-      "sha256": "50495c80f837945311b1c47fb593bff754da64dcd6fe8836cfa1351a1cfc0182",
-      "bytes": 72261
+      "sha256": "ddd911519586ca4d486d87847889543e7d4e3d75a8c11a3145ea0bc65bc0fdb3",
+      "bytes": 72776
     },
     "search-index.json": {
-      "sha256": "c3475bb9586bf4147c094956ed3759c2406e1e085638854f98e62632fdecf957",
-      "bytes": 409022
+      "sha256": "0a816ada0cedc687380935e1b64cc8729bd88552947cedf7a3ff71ee3b1b8dcd",
+      "bytes": 410089
     },
     "user-guide/before-you-start/index.html": {
       "sha256": "5447f2b0a5803ad631bea96c969dd9d1b673e5d399d539661a2d9465db69309c",

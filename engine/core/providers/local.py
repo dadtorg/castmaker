@@ -126,7 +126,7 @@ def _route_for(model: str) -> dict | None:
     if not hosts:
         raise WriterRefused('WRITER_ROUTE_HOSTS is empty. A routed model needs its closed host list, or the router may send adult text to a host that refuses it or keeps it.')
     return {'url': url, 'key': key, 'wire': pairs[model], 'hosts': hosts, 'zdr': model not in retaining, 'reasoning': _route_reasoning(model)}
-_REASONING = {'off': {'enabled': False}, 'minimal': {'effort': 'minimal'}}
+_REASONING = {'off': {'enabled': False}, 'minimal': {'effort': 'minimal'}, 'high': {'effort': 'high'}}
 
 def _route_reasoning(model: str) -> dict | None:
     for item in optional('WRITER_ROUTE_REASONING', '').split(','):
@@ -134,7 +134,7 @@ def _route_reasoning(model: str) -> dict | None:
             continue
         name, sep, value = item.strip().partition('=')
         if not (sep and name.strip() and (value.strip() in _REASONING)):
-            raise WriterRefused(f'WRITER_ROUTE_REASONING has an entry that is not name=off|minimal: {item.strip()!r}.')
+            raise WriterRefused(f'WRITER_ROUTE_REASONING has an entry that is not name=off|minimal|high: {item.strip()!r}.')
         if name.strip() == model:
             return dict(_REASONING[value.strip()])
     return None
@@ -163,7 +163,9 @@ def _host_of(body: Any) -> str:
 
 class LocalWriter:
 
-    def __init__(self, *, model: str | None=None, base_url: str | None=None, api_key: str | None=None, timeout: float | None=None, lab: bool=False) -> None:
+    def __init__(self, *, model: str | None=None, base_url: str | None=None, api_key: str | None=None, timeout: float | None=None, lab: bool=False, max_tokens: int | None=None, temperature: float | None=None) -> None:
+        self.max_tokens = max_tokens
+        self.temperature = temperature
         self.base_url = (base_url or require('LOCAL_WRITER_URL')).rstrip('/')
         self.model = model or require('LOCAL_WRITER_MODEL')
         self.api_key = api_key if api_key is not None else optional('LOCAL_WRITER_KEY', '')
@@ -196,7 +198,7 @@ class LocalWriter:
         self.name = f'local:{self.model}'
 
     async def _post(self, kind: str, system: str, user: str, fmt: dict, timing: dict | None=None) -> tuple[Any, int, int]:
-        payload = {'model': self.wire_model, 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}], 'temperature': float(optional('WRITER_TEMP_PROMPT' if kind in writer_prompts.PROMPT_KINDS else 'WRITER_TEMP_PLAN', '0.25' if kind in writer_prompts.PROMPT_KINDS else '0.65')), 'max_completion_tokens': int(optional('LOCAL_WRITER_MAX_TOKENS', '6144')), 'response_format': fmt}
+        payload = {'model': self.wire_model, 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}], 'temperature': self.temperature if self.temperature is not None else float(optional('WRITER_TEMP_PROMPT' if kind in writer_prompts.PROMPT_KINDS else 'WRITER_TEMP_PLAN', '0.25' if kind in writer_prompts.PROMPT_KINDS else '0.65')), 'max_completion_tokens': self.max_tokens or int(optional('LOCAL_WRITER_MAX_TOKENS', '6144')), 'response_format': fmt}
         if self.route_hosts:
             payload['provider'] = {'order': list(self.route_hosts), 'only': list(self.route_hosts), 'allow_fallbacks': False, 'data_collection': 'deny'}
             if self.route_zdr:

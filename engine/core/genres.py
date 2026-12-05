@@ -34,7 +34,7 @@ _LADDER_KEYS = frozenset({'name', 'rungs', 'caps_frame'})
 _COMPOSURE_KEYS = frozenset({'rungs', 'ceiling'})
 _COMPOSURE_RUNG_KEYS = frozenset({'key', 'label', 'face', 'body', 'earned', 'words', 'once', 'face_worn'})
 COMPOSURE_ROLES = ('event', 'after', 'affect')
-_FLOW_KEYS = frozenset({'deal', 'shapes', 'archetypes', 'cover', 'away_every', 'deal_rungs', 'beat_gaze', 'decks', 'decks_switch', 'decks_yields', 'decks_notes', 'decks_facts', 'decks_facets', 'decks_hands', 'shot_mix', 'wearing_one_way', 'top_rung_bare', 'retired_poses', 'brief_expand', 'versions'})
+_FLOW_KEYS = frozenset({'deal', 'shapes', 'archetypes', 'cover', 'away_every', 'deal_rungs', 'beat_gaze', 'decks', 'decks_switch', 'decks_yields', 'decks_notes', 'decks_facts', 'decks_facets', 'decks_hands', 'shot_mix', 'wearing_one_way', 'top_rung_bare', 'retired_poses', 'brief_expand', 'versions', 'novelist'})
 _BRIEF_EXPAND_KEYS = frozenset({'_note', 'window', 'deal', 'wearing', 'steps_lead', 'frame_cards', 'signatures', 'pace'})
 _FRAME_CARD_KEYS = frozenset({'_note', 'window', 'notes', 'decks', 'clashes', 'sparse', 'top_hold', 'apart', 'last_frame', 'rules', 'yields', 'ordered', 'off'})
 _PACE_KEYS = frozenset({'_note', 'from_brief'})
@@ -2357,6 +2357,10 @@ def _validate(gid: str, pack: dict) -> None:
                 _fail(gid, 'flow.top_rung_bare must be {rung: a ladder rung, covers: [lowercase garment words]}')
         if 'wearing_one_way' in flow and (not isinstance(flow['wearing_one_way'], bool)):
             _fail(gid, f"flow.wearing_one_way is {flow['wearing_one_way']!r}; it must be true, false or absent")
+        if 'novelist' in flow:
+            block = flow['novelist']
+            if not isinstance(block, dict) or set(block) - _NOVELIST_KEYS or (not all((isinstance(block.get(k), str) and block[k].strip() for k in ('look_lead', 'look_close', 'worn_lead')))) or ('shot_lead' in block and (not (isinstance(block['shot_lead'], str) and block['shot_lead'].strip()))):
+                _fail(gid, "flow.novelist must be {look_lead, look_close, worn_lead, shot_lead?}: the words that state a novelist frame's clothes as its scene has them, and the lead of its pose-and-camera line")
     _validate_decks(gid, pack)
     for key in _REQUIRED_IDENTITY:
         if not pack['identity'].get(key):
@@ -2865,7 +2869,7 @@ def law(gid: str, name: str) -> str | None:
     if not isinstance(text, str) or not text.strip():
         return None
     return text
-STORED_ONCE_KINDS = frozenset({'card_looks', 'scene_brief', 'brief_parts', 'brief_keep', 'look_design', 'look_plan'})
+STORED_ONCE_KINDS = frozenset({'card_looks', 'scene_brief', 'brief_parts', 'brief_keep', 'look_design', 'look_plan', 'scene_novel'})
 
 def authored_text(gid: str) -> dict[str, str]:
     try:
@@ -3259,6 +3263,14 @@ def top_rung_bare(gid: str) -> 'tuple[int, tuple[str, ...]] | None':
         return None
     covers = tuple((w for w in block.get('covers') or [] if isinstance(w, str) and w))
     return (block['rung'], covers) if covers else None
+_NOVELIST_KEYS = frozenset({'_note', 'look_lead', 'look_close', 'worn_lead', 'shot_lead'})
+
+def novelist(gid: object) -> dict | None:
+    try:
+        block = (_require(str(gid)).get('flow') or {}).get('novelist')
+    except Exception:
+        return None
+    return block if isinstance(block, dict) and block.get('look_lead') else None
 
 def wearing_one_way(gid: str) -> bool:
     try:
@@ -3284,6 +3296,8 @@ def brief_expand(gid: str) -> dict | None:
     except Exception:
         return None
     if not (isinstance(block, dict) and block.get('deal')):
+        return None
+    if novelist(gid) is not None:
         return None
     return _without_off_decks(block)
 

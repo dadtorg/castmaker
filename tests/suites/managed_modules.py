@@ -34,6 +34,7 @@ class Provider:
         self.identity, self.credit = "account1", 18.0
         self.calls, self.instances, self.bodies = [], {}, []
         self.loss, self.refuse = False, False
+        self.size, self.grown = 50, []
 
     def account(self):
         self.calls.append("account")
@@ -41,7 +42,13 @@ class Provider:
 
     def volume(self, identifier):
         self.calls.append("volume")
-        return {"id": identifier, "size": 50, "dataCenter": "US-TEST-1"}
+        return {"id": identifier, "size": self.size, "dataCenter": "US-TEST-1"}
+
+    def grow_volume(self, identifier, size_gb):
+        self.calls.append("grow")
+        self.grown.append((identifier, size_gb))
+        self.size = size_gb
+        return {"id": identifier, "size": size_gb}
 
     def cpu_availability(self, region):
         self.calls.append("cpu-capacity")
@@ -112,7 +119,7 @@ def installation(tmp_path, monkeypatch):
             env = provider.instances[self.identifier]["env"]
             return {"product": "castden-agent", "protocol_version": 1, "instance_id": env["CASTDEN_INSTANCE_ID"],
                     "role": "download", "image_version": IMAGE["version"], "ready": True,
-                    "storage": {"network_verified": True, "quota_bytes": 50_000_000_000}}
+                    "storage": {"network_verified": True, "quota_bytes": provider.size * 1_000_000_000}}
         def task(self, identifier, wait=None):
             if identifier not in tasks:
                 raise AgentError("This task is absent.", status=404)
@@ -443,3 +450,37 @@ def test_the_renderer_link_answers_from_a_complete_record(installation, monkeypa
     monkeypatch.setattr(type(store), "read_settings", lambda self: {**ManagedStore._read_settings_file(self), "comfy_token": "t" * 60})
     value = renderer_link.renderer_link(store.directory.parent)
     assert (value["image"], value["volume_id"], value["data_center"]) == (IMAGE["renderer"], "volume1", "US-TEST-1")
+
+
+def big(name="portraits"):
+    """A module whose 40 GB base model cannot fit beside the RPG files on a 50 GB drive."""
+    document = manifest(name=name, filename=name + ".safetensors")
+    document["files"][0].update(path="diffusion_models/" + name + ".safetensors", bytes=40_000_000_000)
+    return document
+
+def test_a_module_that_fits_never_grows_the_drive(installation):
+    store, provider, *_ = installation
+    plan = modules.module_plan(store, provider, manifest())
+    assert "volume_grows_from" not in plan and plan["volume_size_gb"] == 50
+    run(installation, plan=plan)
+    assert provider.grown == []
+
+def test_a_module_too_big_for_the_drive_plans_a_larger_drive_and_grows_it(installation):
+    store, provider, *_ = installation
+    plan = modules.module_plan(store, provider, big())
+    assert plan["volume_grows_from"] == 50 and plan["volume_size_gb"] == 90
+    assert plan["volume_monthly_usd"] == 6.3 and provider.grown == []
+    run(installation, document=big(), plan=plan)
+    assert provider.grown == [("volume1", 90)] and store.read_settings()["volume_size_gb"] == 90
+    assert provider.bodies[0]["env"]["CASTDEN_VOLUME_BYTES"] == str(90 * 1_000_000_000)
+
+def test_a_theme_too_big_for_the_drive_grows_it_and_waits_for_the_next_start(installation, registry):
+    store, provider, _base, _guards, _preflights, tasks = installation
+    live(installation)
+    registry("portraits", big(), budget=2)
+    registry("zeta", manifest(name="zeta"), budget=2)
+    rows = {row["id"]: row for row in modules.prepare_themes(store, provider)}
+    assert rows["portraits"]["status"] == "waiting" and "from 50 GB to 90 GB" in rows["portraits"]["message"]
+    assert rows["zeta"]["status"] == "waiting" and tasks == {} and "create-pod" not in provider.calls
+    assert provider.grown == [("volume1", 90)] and store.read_settings()["volume_size_gb"] == 90
+    assert [row["id"] for row in modules.pending_themes(store)] == ["portraits", "zeta"]

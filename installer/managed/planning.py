@@ -14,6 +14,10 @@ class NoStock(PlanError):
 
 VOLUME_MINIMUM = 5.00
 
+def drive_size_for(required_bytes: int) -> int:
+    """The drive size in GB, a multiple of ten, that holds required_bytes with 5 GB to spare (never under 50)."""
+    return max(50, math.ceil((required_bytes / 1e9 + 5) / 10) * 10)
+
 def volume_minimum_said(balance: float) -> str:
     """"""
     return (f"RunPod needs at least ${VOLUME_MINIMUM:.0f} in the account before it makes a disk, and this account "
@@ -117,10 +121,14 @@ def choose_plan(account: dict[str, Any], gpus: list[dict[str, Any]], cpus: list[
         raise PlanError(volume_minimum_said(float(balance)))
     budget = min(float(max_total), max(0, float(balance) - 1))
     desired_size = max(50, math.ceil((model_bytes / 1e9 * 1.35 + 10) / 10) * 10)
+    grows_from = None
     if volume:
         data_center = str(volume.get("dataCenter") or "")
-        if not data_center or float(volume.get("size", 0)) < desired_size:
-            raise PlanError("The saved drive is too small or has no verified region. Keep it and select a compatible drive.")
+        if not data_center:
+            raise PlanError("The saved drive has no verified region. Keep it and select a compatible drive.")
+        if float(volume.get("size", 0)) < desired_size:
+            # The models outgrew the drive: setup enlarges it in place before anything is rented.
+            grows_from = int(volume.get("size", 0))
     by_gpu = {item["id"]: item for item in gpus}
     choices = []
     for center in centers:
@@ -151,8 +159,9 @@ def choose_plan(account: dict[str, Any], gpus: list[dict[str, Any]], cpus: list[
     
     choices.sort(key=lambda x: (x["_best"], x["estimated_ceiling"], -len(x["render"])))
     chosen = {k: v for k, v in choices[0].items() if k != "_best"}
-    size = int(volume["size"]) if volume else desired_size
-    return {"schema": 1, "observed_at": time.time(), "account_id": account["id"],
+    size = desired_size if grows_from is not None or not volume else int(volume["size"])
+    grown = {"volume_grows_from": grows_from} if grows_from is not None else {}
+    return {**grown, "schema": 1, "observed_at": time.time(), "account_id": account["id"],
             "balance": float(balance), "max_total": budget, "max_hourly": max_hourly,
             "model_bytes": model_bytes, "volume_size_gb": size, "volume_monthly_usd": round(size * .07, 2),
             "volume_id": str(volume["id"]) if volume else "", **chosen,
