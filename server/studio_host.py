@@ -270,7 +270,7 @@ class StudioHost:
             return
         status = self.theme_status()
         if status["themes"].get(identifier, {}).get("status") != "ready":
-            self.readiness.check("renderer")
+            self._renderer_checked()
             status = self.theme_status()
         if status["configuration_revision"] != revision or status["themes"].get(identifier, {}).get("status") != "ready":
             if identifier in self.theme_models():
@@ -289,12 +289,18 @@ class StudioHost:
                         raise ModuleError("This theme's model files are still arriving on your drive. Retry when setup shows them ready. RPG remains available.")
                     if held is not None and held.error:
                         raise ModuleError(f"This theme's model files could not be put on your drive: {held.error}")
-                    self.readiness.check("renderer")
+                    self._renderer_checked()
                     status = self.theme_status()
                     if status["themes"].get(identifier, {}).get("status") == "ready":
                         return
                 raise ModuleError("This theme's model files are not on your drive yet. Rent the renderer, or prepare them from setup while it runs, then retry. RPG remains available.")
             raise ModuleError("This theme's rendering components need verification. Prepare its models and reconnect before retrying. RPG remains available.")
+
+    def _renderer_checked(self) -> None:
+        """Check the renderer again. When a check is already running (the one a render starts behind
+        itself once the last check is five minutes old), wait for it to finish instead of reading its
+        "checking" state as a refusal."""
+        self._settled(self.readiness.check("renderer"))
 
     def configuration(self) -> dict[str, Any]:
         with self.readiness.store.lock:

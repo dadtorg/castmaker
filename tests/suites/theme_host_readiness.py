@@ -32,7 +32,7 @@ def test_updated_theme_cannot_reuse_old_inventory(host, monkeypatch):
     monkeypatch.setattr(theme_readiness, 'current_identities', lambda root: {'addon': 'replacement'})
     assert host.theme_status()['themes']['addon']['status'] == 'needs_attention'
     checked = []
-    monkeypatch.setattr(host.readiness, 'check', checked.append)
+    monkeypatch.setattr(host.readiness, 'check', lambda component: checked.append(component) or host.readiness.snapshot())
     with pytest.raises(ModuleError, match='theme'):
         host.verify_theme('addon', 1)
     assert checked == ['renderer']
@@ -68,3 +68,28 @@ def test_unprepared_optional_theme_never_reaches_renderer_submit(monkeypatch):
         asyncio.run(renderer.render('fixture', '', {'comfy_recipe_id': 'addon/portrait'}, 1))
     assert not submitted
     assert asyncio.run(renderer.render('fixture', '', {'comfy_recipe_id': 'rpg-portrait'}, 1)) == 'fixture-result'
+
+
+def test_a_check_already_running_is_waited_for_not_read_as_a_refusal(host, monkeypatch):
+    """A render starts a recheck behind itself once the last check is five minutes old; a theme frame
+    that asks for its own check meanwhile waits for that one to finish."""
+    import threading, time
+    config, _ = host.readiness._config()
+    state, _ = host.readiness._state(config)
+    fresh = dict(state['components']['renderer'])
+    state['components']['renderer'].update(status='checking', code='checking', expires_at=0, operation='behind')
+    host.readiness.active.add('behind')
+    host.readiness.store.write('state.json', state)
+    assert host.theme_status()['themes']['addon']['status'] == 'needs_attention'
+    def finish():
+        time.sleep(0.3)
+        done, _ = host.readiness._state(config)
+        done['components']['renderer'] = {**fresh, 'expires_at': host.readiness.clock() + 300}
+        host.readiness.store.write('state.json', done)
+        host.readiness.active.discard('behind')
+    def already_running(component):
+        threading.Thread(target=finish, daemon=True).start()
+        return host.readiness.snapshot()
+    monkeypatch.setattr(host.readiness, 'check', already_running)
+    host.verify_theme('addon', config['revision'])
+    assert host.theme_status()['themes']['addon']['status'] == 'ready'
