@@ -1,6 +1,7 @@
 """"""
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 from installer.managed import models
@@ -165,7 +166,13 @@ def start_quote(settings: dict[str, str]) -> dict | None:
         cards = _cards_in_stock(store, provider, plan)
     except Exception:  # noqa: BLE001 -- pressing start runs the full check and says why
         return None
-    return {"gpu": cards[0]["id"], "hourly": cards[0]["hourly"]} if cards else {"gpu": "", "hourly": 0.0}
+    if not cards:
+        return {"gpu": "", "hourly": 0.0}
+    hourly = cards[0].get("hourly")
+    quote = {"gpu": str(cards[0]["id"])}
+    if isinstance(hourly, (int, float)) and not isinstance(hourly, bool) and math.isfinite(hourly):
+        quote["hourly"] = float(hourly)
+    return quote
 
 def machine_check(settings: dict[str, str]) -> Report:
     try:

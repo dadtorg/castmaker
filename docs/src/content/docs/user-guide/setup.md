@@ -84,13 +84,17 @@ The pill at the bottom right of every screen says what the machine is doing.
 | The pill says | It means |
 |---|---|
 | MACHINE OFF | Nothing is rented and nothing bills by the hour. Your disk is kept. |
-| MACHINE STARTING 3/6 | It is starting, and this is the step. You can keep working. |
-| MACHINE READY | The renderer answers. |
-| RENDERING · 12 A MINUTE | Frames are coming out, counted over the last few minutes. |
+| MACHINE STARTING 3/6 · 1:52 · 4¢ | It is starting. The step, the time so far and the money spent. You can keep working. |
+| MACHINE READY · STOPS IN 12:30 | The renderer answers and nothing is rendering. It stops itself when the countdown ends. |
+| RENDERING · 2.2¢ PER IMAGE · 72 AN HOUR | Frames are coming out. The average cost of an image, then the pace over the last few minutes. |
 | MACHINE STOPPING | It is being released. |
 | MACHINE NEEDS YOU | Something failed. Open the pill to read why. |
 
-Press the pill to open it. It shows the card and its price, what has been spent, when the machine stops itself, what is rendering, waiting and being written, and your disk. START THE MACHINE and STOP THE MACHINE are there, with COPY REPORT and HELP at the bottom.
+The ring at the left of the pill shows the same state by its shape. It is a thin circle when the machine is off, six segments while it starts, a full ring with a dot while it renders, and an arc that shrinks toward the stop while it waits. The four newest frames of the run sit beside the pill. The newest is named with the place it went to for a few seconds, and a click on a frame opens that place.
+
+Press the pill to open it. While it renders it shows the average per image, the images per hour, and what is done, waiting and spent. While it starts it shows the clock, how long the last start took, the six steps and the model files. While it waits it counts down to the stop, with KEEP IT RUNNING and STOP THE MACHINE side by side. When it is off it sums up the last run and shows your disk. The ? holds three tips, and COPY REPORT and HELP sit at the bottom.
+
+The average per image is everything the machine has cost on this computer, over every run, divided by every image it made. A first run has only its own figures, so its average starts high and falls as the images come out.
 
 Writing needs no machine. Renders you start while the machine is off wait in the queue and begin when it is ready, so the pill opens by itself on START THE MACHINE.
 

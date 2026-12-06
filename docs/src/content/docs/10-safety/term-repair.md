@@ -10,7 +10,7 @@ sidebar:
 `prompt_repair.repair()` in `engine/core/services/prompt_repair.py` applies five fixed corrections to every prompt the writer returns, before the checks in [Prompt rules](prompt-laws.md) run. Each correction records a note describing what it changed, and a correction that fails records that it was skipped instead of stopping the job.
 
 1. Youth-signalling words are replaced with adult equivalents ("girl" becomes "woman") or removed ("young", "youthful"). An ambiguous word is left in place and reported for a person to decide.
-2. References to smoking and vaping are removed, including "blunt" as a rolled substance, while "blunt" describing a hair cut is left alone.
+2. References to smoking and vaping are removed, including "blunt" and "joint" when they are smoked, while "blunt" describing a hair cut and "joint" in a knee, an armour or a bridge are left alone.
 3. Negated clauses are removed, since an image model tends to draw what a negation names.
 4. A prompt that opens without a stated age gets one: "a 31-year-old adult" followed by its noun. The later age pass then replaces 31 with the card's own age.
 5. In a theme that gives one facial feature a fixed wording, a misspelled or generic name for that feature is replaced with the theme's wording. RPG declares no such feature, so this step leaves RPG prompts unchanged.

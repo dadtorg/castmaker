@@ -301,3 +301,38 @@ def test_a_render_queued_before_the_machine_was_up_counts_its_wait_from_the_star
     assert round(before / 3600, 1) == 49.4
     assert report._machine_wait("writer", queued, started, [up]) == (report._seconds_between(queued, started), 0.0)
     assert report._machine_wait("render", "2026-12-05T21:11:00.000+00:00", "2026-12-05T21:11:05.000+00:00", [up]) == (5.0, 0.0)
+
+def test_a_price_runpod_does_not_give_is_left_out_and_never_sent_as_null(monkeypatch):
+    from farm.runpod import managed_control, managed_preflight
+    store = SimpleNamespace(resource_ids=lambda: set())
+    provider = SimpleNamespace(pods=lambda: [{"id": "a", "name": "castden-a", "costPerHr": None},
+                                             {"id": "b", "name": "castden-b", "costPerHr": 0.42},
+                                             {"id": "c", "name": "castden-c", "costPerHr": float("nan")}])
+    found = managed_control._foreign_pods(store, provider)
+    assert found == [{"id": "a", "name": "castden-a"}, {"id": "b", "name": "castden-b", "hourly": 0.42},
+                     {"id": "c", "name": "castden-c"}]
+    monkeypatch.setattr(managed_preflight, "_plan", lambda _s: (None, None, None))
+    monkeypatch.setattr(managed_preflight, "_cards_in_stock", lambda *_a: [{"id": "RTX 5090", "hourly": None}])
+    assert managed_preflight.start_quote({}) == {"gpu": "RTX 5090"}
+    monkeypatch.setattr(managed_preflight, "_cards_in_stock", lambda *_a: [{"id": "RTX 5090", "hourly": 1.19}])
+    assert managed_preflight.start_quote({}) == {"gpu": "RTX 5090", "hourly": 1.19}
+
+
+def test_a_pod_runpod_says_is_gone_is_asked_once_and_never_again():
+    from installer.managed import provider as managed
+    asked = []
+
+    class Gone:
+        def pod(self, pod_id):
+            asked.append(pod_id)
+            raise managed.ProviderError("not_found", "gone", status=404)
+
+    old = {"updated_at": NOW - managed.SETTLED_SECONDS - 1}
+    young = {"updated_at": NOW - 10}
+    assert managed.settled(old, NOW) and not managed.settled(young, NOW) and not managed.settled({}, NOW)
+    for _ in range(3):
+        assert managed.look(Gone(), "pod_gone_settled", settled=managed.settled(old, NOW)) is None
+    assert asked == ["pod_gone_settled"]
+    for _ in range(3):
+        assert managed.look(Gone(), "pod_gone_young", settled=managed.settled(young, NOW)) is None
+    assert asked == ["pod_gone_settled"] + ["pod_gone_young"] * 3

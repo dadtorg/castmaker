@@ -24,6 +24,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 MODEL_TASK_POLL_WAIT_SECONDS = 25
 
+REATTACH_LOOKBACK = 20
+
 class InstallationError(RuntimeError):
     pass
 
@@ -802,30 +804,52 @@ class Installer:
 
     def _reattach_target(self, manifest: dict) -> dict | None:
         """"""
-        prior = self.store.latest_succeeded_run("setup")
-        if not prior or prior["id"] == self.run_id:
+        current = self.store.read_settings().get("volume_id") or ""
+        refused: list[dict] = []
+        found = None
+        for prior in self.store.succeeded_runs("setup")[:REATTACH_LOOKBACK]:
+            if prior["id"] == self.run_id:
+                continue
+            reason = ""
+            receipt: dict = {}
+            receipt_path = self.store.directory / "runs" / prior["id"] / "complete.json"
+            try:
+                receipt = read_json(receipt_path) if receipt_path.is_file() else {}
+            except InstallationError:
+                receipt = {}
+            if not receipt.get("volume_id"):
+                reason = "its record is incomplete"
+            elif current and receipt["volume_id"] != current:
+                reason = "it was on another disk"
+            elif receipt.get("images") != self.plan.get("images"):
+                reason = "the renderer version changed"
+            elif receipt.get("manifest_digest") != manifest_digest(manifest):
+                reason = "the model list changed"
+            if not reason:
+                try:
+                    volume = self.provider.volume(receipt["volume_id"])
+                except ProviderError as error:
+                    if error.status != 404:
+                        raise
+                    reason = "its disk is gone"
+            if reason:
+                refused.append({"run_id": prior["id"], "volume_id": receipt.get("volume_id", ""), "reason": reason})
+                continue
+            data_center = volume.get("dataCenter")
+            if isinstance(data_center, str) and data_center:
+                receipt = {**receipt, "data_center": data_center}
+            found = (prior, receipt)
+            break
+        if found is None:
+            on_this_disk = [one for one in refused if current and one["volume_id"] == current]
+            self.qualify_reason = ("First start on this disk" if not on_this_disk
+                                   else on_this_disk[0]["reason"][0].upper() + on_this_disk[0]["reason"][1:])
+            if refused and self.run_id:
+                self.store.event(self.run_id, "reattach_refused",
+                                 f"{self.qualify_reason}, so this start checks the renderer with test frames.",
+                                 {"refused": refused})
             return None
-        receipt_path = self.store.directory / "runs" / prior["id"] / "complete.json"
-        if not receipt_path.is_file():
-            return None
-        try:
-            receipt = read_json(receipt_path)
-        except InstallationError:
-            return None
-        if (receipt.get("images") != self.plan.get("images")
-                or receipt.get("manifest_digest") != manifest_digest(manifest)
-                or not receipt.get("volume_id")):
-            return None
-        try:
-            volume = self.provider.volume(receipt["volume_id"])
-        except ProviderError as error:
-            if error.status == 404:
-                return None
-            raise
-
-        data_center = volume.get("dataCenter")
-        if isinstance(data_center, str) and data_center:
-            receipt = {**receipt, "data_center": data_center}
+        prior, receipt = found
         for intent in self.store.intents(prior["id"]):
             if intent["kind"] != "pod" or intent["target"].get("role") != "renderer" or not intent["resource_id"]:
                 continue
@@ -1064,6 +1088,9 @@ class Installer:
 
             if allow_reattach and fresh_plan and stop_after != "models" and "reattach_of" not in self.plan:
                 reattached = self._reattach_target(manifest)
+                if reattached is None and getattr(self, "qualify_reason", ""):
+                    self.plan["qualify_reason"] = self.qualify_reason
+                    save_json(plan_file, self.plan)
                 if reattached is not None:
                     self.plan["reattach_of"] = reattached["run_id"]
                     self.plan["volume_id"] = reattached["volume_id"]
@@ -1141,12 +1168,15 @@ class Installer:
                 qualification_lock = build_lock(ROOT / "packages/rpg")
                 proofs = []
                 seen = {}
-                for case in qualification_cases():
+                cases = qualification_cases()
+                distinct = len({case["workflow_sha256"] for case in cases})
+                why = self.plan.get("qualify_reason") or "First start on this disk"
+                for case in cases:
                     self._budget()
                     if case["workflow_sha256"] in seen:
                         proofs.append({"case": case["id"], "equivalent_to": seen[case["workflow_sha256"]]})
                         continue
-                    self._say("proof", f"Rendering the {case['id']} qualification frame.")
+                    self._say("proof", f"{why}: test frame {len(seen) + 1} of {distinct}.")
                     operation = hashlib.sha256((self.run_id + renderer["instance_id"] + case["id"]).encode()).hexdigest()[:32]
                     converted, _, _ = _workflow(case["workflow"], operation)
                     if readiness_problems(converted, info):

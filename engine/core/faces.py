@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 def current_render(renders: list[dict]) -> dict | None:
+    from . import missing_frames
+    renders = [r for r in renders if not missing_frames.is_missing(r.get('id'))]
     if not renders:
         return None
     newest = renders[-1]

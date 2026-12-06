@@ -11,7 +11,7 @@ from typing import Callable
 from . import models
 from .orchestrator import Installer, InstallationError, grow_drive, launch_guard, read_json, save_json
 from .planning import PlanError, drive_size_for
-from .provider import RunPod
+from .provider import RunPod, look
 from .store import ManagedStore
 
 def _manifest(value: dict) -> tuple[dict, dict]:
@@ -365,10 +365,10 @@ def live_renderer(store: ManagedStore, provider: RunPod) -> dict | None:
     if not pod_id or not token or settings.get("renderer_mode") != "runpod":
         return None
     try:
-        observed = provider.pod(pod_id)
+        observed = look(provider, pod_id, settled=False)
     except Exception:  # noqa: BLE001 -- unreachable or absent is "no live renderer"
         return None
-    if observed.get("status") != "RUNNING" or observed.get("env", {}).get("CASTDEN_ROLE", "renderer") != "renderer":
+    if observed is None or observed.get("status") != "RUNNING" or observed.get("env", {}).get("CASTDEN_ROLE", "renderer") != "renderer":
         return None
     return {"pod_id": pod_id, "token": token}
 

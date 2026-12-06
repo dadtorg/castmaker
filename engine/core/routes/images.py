@@ -9,7 +9,7 @@ from ..deps import get_db, get_pools
 from ..errors import age_gate as age_gate_error
 from ..errors import invalid, not_found
 from ..patching import apply_patch
-from ..schemas import ImagePatch, ImageRemix, ImageReviseRequest, ImageWriteRequest, NoteDecisionRequest, PickRequest, RenderIds, RenderRequest, StarPut
+from ..schemas import ImagePatch, ImageRemix, ImageReviseRequest, ImageWriteRequest, NoteDecisionRequest, PickRequest, RenderAgain, RenderIds, RenderRequest, StarPut
 from ..serial import _RENDER_COLS, image_out
 from ..services import age_gate, assembly, revise_notes
 from ..services import decks as decks_service
@@ -322,6 +322,22 @@ def _delete_shot_of(conn: sqlite3.Connection, render: dict) -> dict:
     out = _remove_shot(conn, image, purge_renders=True)
     out['file_removed'] = out['files_removed'] > 0
     return out
+
+@router.post('/renders/render-again', status_code=202)
+def render_again(body: RenderAgain, conn: sqlite3.Connection=Depends(get_db), pools: JobPools=Depends(get_pools)):
+    from pathlib import Path
+    name = Path(body.file).name
+    found = [r for r in rows(conn, 'SELECT subject_type, subject_id, seed, file_path FROM renders WHERE instr(file_path, ?) > 0 ORDER BY created_at DESC', (name,)) if Path(r['file_path']).name == name] if name else []
+    if not found:
+        raise not_found('render')
+    row = found[0]
+    again = RenderRequest(seed=row['seed'])
+    if row['subject_type'] == 'image':
+        return render_image(row['subject_id'], again, conn, pools)
+    from .cards import render_outfit_plate, render_portrait
+    if row['subject_type'] == 'card':
+        return render_portrait(row['subject_id'], again, conn, pools)
+    return render_outfit_plate(row['subject_id'], again, conn, pools)
 
 @router.post('/renders/bulk-delete')
 def bulk_delete_renders(body: RenderIds, conn: sqlite3.Connection=Depends(get_db)):

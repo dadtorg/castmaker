@@ -66,7 +66,7 @@ def test_core_locale_inventory_direction_and_fallback(catalogue):
     client, _host, _app, _data = catalogue
     english = client.get("/api/studio/meta?locale=en").json()
 
-    assert len(english["strings"]) == 1588
+    assert len(english["strings"]) == 1600
     assert {item["code"] for item in english["locales"]} == {"ar", "de", "en", "es", "fr", "hi", "ja", "pt", "ru", "zh-Hans"}
     for locale in english["locales"]:
         value = client.get("/api/studio/meta", params={"locale": locale["code"]}).json()

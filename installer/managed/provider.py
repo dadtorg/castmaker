@@ -363,3 +363,29 @@ class RunPod:
 
     def terminate_pod(self, pod_id: str) -> None:
         self._request("DELETE", f"/pods/{_identifier(pod_id)}", mutation=True, empty=True)
+
+
+SETTLED_SECONDS = 300
+_ABSENT: set[str] = set()
+
+
+def look(provider: Any, pod_id: str, *, settled: bool) -> dict[str, Any] | None:
+    """"""
+    if pod_id in _ABSENT:
+        return None
+    try:
+        return provider.pod(pod_id)
+    except ProviderError as error:
+        if error.status != 404:
+            raise
+        if settled:
+            _ABSENT.add(pod_id)
+        return None
+
+
+def settled(intent: dict[str, Any], now: float | None = None) -> bool:
+    """"""
+    bound = intent.get("updated_at")
+    if not isinstance(bound, (int, float)) or isinstance(bound, bool):
+        return False
+    return (time.time() if now is None else now) - bound >= SETTLED_SECONDS

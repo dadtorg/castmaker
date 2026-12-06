@@ -244,6 +244,9 @@ class SceneMerge(BaseModel):
 class SceneIds(BaseModel):
     ids: list[str] = Field(min_length=1, max_length=200)
 
+class RenderAgain(BaseModel):
+    file: str = Field(min_length=1, max_length=400)
+
 class RenderIds(BaseModel):
     ids: list[str] = Field(min_length=1, max_length=120)
     cascade: str = ''

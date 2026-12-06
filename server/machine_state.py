@@ -66,7 +66,7 @@ def describe(*, pod: dict[str, Any], job: dict[str, Any] | None, up: bool, set_u
         "steps": steps,
         "step_name": step_name,
         "began_at": began_at if isinstance(began_at, (int, float)) and not isinstance(began_at, bool) else None,
-        "estimate_seconds": None,
+        "last_start_seconds": None,
         "files_done": files_done if type(files_done) is int else None,
         "files_total": files_total if type(files_total) is int else None,
         "last_finished_at": str(work.get("last_finished_at") or ""),
@@ -87,4 +87,8 @@ def describe(*, pod: dict[str, Any], job: dict[str, Any] | None, up: bool, set_u
         "rendering": int(work.get("rendering") or 0),
         "waiting": int(work.get("waiting") or 0),
         "per_minute": float(work.get("per_minute") or 0.0),
+        "images": 0,
+        "per_image": None,
+        "frames": [],
+        "last_run": None,
     }

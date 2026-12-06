@@ -8,13 +8,14 @@ import time
 from typing import Any
 import httpx
 from ..config import optional, require
-from .base import camera_of, finish_card_prompt, normalise_writer_result, user_message
+from .base import _prints_age, camera_of, finish_card_prompt, normalise_writer_result, user_message
 from .. import genres
 from ..services import key_art, prompt_overrides, prompt_repair, prompt_rules, render_actions, writer_prompts
 from . import retry_policy, writer_ledger, writer_trace
 from .writer_errors import WriterRefused, extract_json as _extract_json
 logger = logging.getLogger('uvicorn.error')
 NO_THINK = '/no_think'
+CORRECTION_TOKENS = 4096
 _PROMPT_SCHEMA = {'name': 'writer_output', 'strict': True, 'schema': {'type': 'object', 'properties': {'prompt': {'type': 'string'}, 'negative_prompt': {'type': 'string'}, 'attitude': {'type': 'string'}, 'camera': {'type': 'string'}, 'scale': {'type': 'string'}, 'light': {'type': 'string'}, 'actions': {'type': 'array', 'items': {'type': 'string'}}}, 'required': ['prompt', 'negative_prompt'], 'additionalProperties': True}}
 _PROMPT_FORMATS = (('json_schema', {'type': 'json_schema', 'json_schema': _PROMPT_SCHEMA}), ('text', {'type': 'text'}), ('json_object', {'type': 'json_object'}))
 _PLATE_SCHEMA = {'name': 'writer_output', 'strict': True, 'schema': {'type': 'object', 'properties': dict(_PROMPT_SCHEMA['schema']['properties'], hands={'type': 'string'}, skin={'type': 'string'}), 'required': ['prompt', 'negative_prompt', 'scale'], 'additionalProperties': True}}
@@ -152,6 +153,15 @@ def _usage_counts(raw: Any) -> dict[str, Any]:
             result[key] = {field: detail[field]}
     return result
 
+def _length_said(kind: str, cap: int, usage: dict[str, Any]) -> str:
+    written = usage.get('completion_tokens')
+    reasoned = (usage.get('completion_tokens_details') or {}).get('reasoning_tokens') or 0
+    spent = f'{written} tokens written, {reasoned} of them reasoning' if isinstance(written, int) else 'no token count returned'
+    said = f'Local writer hit its cap of {cap} tokens before finishing (kind={kind}, {spent}).'
+    if reasoned:
+        return f'{said} The model spent its budget reasoning: switch reasoning off for it.'
+    return f'{said} The answer ran on without closing.'
+
 def _host_of(body: Any) -> str:
     if not isinstance(body, dict):
         return ''
@@ -197,8 +207,12 @@ class LocalWriter:
         self._format: dict[str, dict[str, Any]] = {}
         self.name = f'local:{self.model}'
 
-    async def _post(self, kind: str, system: str, user: str, fmt: dict, timing: dict | None=None) -> tuple[Any, int, int]:
-        payload = {'model': self.wire_model, 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}], 'temperature': self.temperature if self.temperature is not None else float(optional('WRITER_TEMP_PROMPT' if kind in writer_prompts.PROMPT_KINDS else 'WRITER_TEMP_PLAN', '0.25' if kind in writer_prompts.PROMPT_KINDS else '0.65')), 'max_completion_tokens': self.max_tokens or int(optional('LOCAL_WRITER_MAX_TOKENS', '6144')), 'response_format': fmt}
+    def _cap(self, cap: int | None=None) -> int:
+        full = self.max_tokens or int(optional('LOCAL_WRITER_MAX_TOKENS', '6144'))
+        return min(full, cap) if cap else full
+
+    async def _post(self, kind: str, system: str, user: str, fmt: dict, timing: dict | None=None, cap: int | None=None) -> tuple[Any, int, int]:
+        payload = {'model': self.wire_model, 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}], 'temperature': self.temperature if self.temperature is not None else float(optional('WRITER_TEMP_PROMPT' if kind in writer_prompts.PROMPT_KINDS else 'WRITER_TEMP_PLAN', '0.25' if kind in writer_prompts.PROMPT_KINDS else '0.65')), 'max_completion_tokens': self._cap(cap), 'response_format': fmt}
         if self.route_hosts:
             payload['provider'] = {'order': list(self.route_hosts), 'only': list(self.route_hosts), 'allow_fallbacks': False, 'data_collection': 'deny'}
             if self.route_zdr:
@@ -295,7 +309,7 @@ class LocalWriter:
             raise WriterRefused(message) from None
         return (body, elapsed_ms, tries)
 
-    async def _chat(self, kind: str, system: str, user: str, *, attempt: int, sink: dict | None=None, force: dict | None=None, family: str | None=None) -> str:
+    async def _chat(self, kind: str, system: str, user: str, *, attempt: int, sink: dict | None=None, force: dict | None=None, family: str | None=None, cap: int | None=None) -> str:
         if self.no_think:
             user = f'{user}\n\n{NO_THINK}'
         family = family or _family_for(kind)
@@ -307,7 +321,7 @@ class LocalWriter:
         timing: dict = {}
         for label, fmt in candidates:
             timing.clear()
-            body, elapsed_ms, tries = await self._post(kind, system, user, fmt, timing)
+            body, elapsed_ms, tries = await self._post(kind, system, user, fmt, timing, cap)
             if _is_error_body(body):
                 host = _host_of(body) or 'the router'
                 said = f'The writer route answered with an error from {host} after {tries} attempt(s) in {elapsed_ms / 1000:.0f}s. Retry this task.'
@@ -337,7 +351,7 @@ class LocalWriter:
             raise WriterRefused(f"Local writer: the answer ended with finish_reason={choice.get('finish_reason')} (kind={kind}, host={_host_of(body) or 'unknown'}) after {tries} attempt(s).")
         if choice.get('finish_reason') == 'length':
             writer_ledger.record(lab=self.lab, provider='local', model=self.model, kind=kind, ok=False, duration_ms=elapsed_ms, usage=usage, attempts=tries, error='finish_reason=length')
-            raise WriterRefused(f'Local writer hit the token cap before finishing (kind={kind}). If this model reasons, disable thinking — the deliberation is spending the budget the answer needed.')
+            raise WriterRefused(_length_said(kind, self._cap(cap), usage))
         logger.info('Local writer kind=%s attempt=%s duration_ms=%s prompt_tokens=%s completion_tokens=%s model=%s', kind, attempt, elapsed_ms, usage.get('prompt_tokens'), usage.get('completion_tokens'), self.model)
         writer_ledger.record(lab=self.lab, provider='local', model=self.model, kind=kind, ok=True, duration_ms=elapsed_ms, usage=usage, attempts=tries, host=_host_of(body) if self.route_hosts else '', request_id=str(body.get('id') or '') if self.route_hosts else '')
         _content = ''
@@ -487,7 +501,7 @@ class LocalWriter:
                 logger.info('Local writer correction pass kind=%s faults=%s', kind, ' | '.join((p.splitlines()[0] for p in problems)))
                 retry_user = f'{user}\n\n' + '\n\n'.join(problems)
                 try:
-                    raw = await self._chat(kind, system, retry_user, attempt=2, sink=sink, **family_kw)
+                    raw = await self._chat(kind, system, retry_user, attempt=2, sink=sink, cap=CORRECTION_TOKENS, **family_kw)
                     retry_data = key_art.materialise(kind, _extract_json(raw), context)
                 except Exception as exc:
                     logger.warning('Local writer correction pass failed kind=%s; keeping the first answer: %s', kind, str(exc)[:300])
@@ -515,14 +529,15 @@ class LocalWriter:
                 for note in cut:
                     logger.warning('Local writer injury kind=%s: %s', kind, note)
             ages = [s.get('age') for s in subjects if s.get('age')]
-            text, age_notes = prompt_rules.correct_ages(text, ages)
-            if age_notes:
-                logger.info('Local writer corrected the stated age kind=%s notes=%s', kind, '; '.join(age_notes))
-                print(f"writer: corrected stated age ({', '.join(age_notes)}) to match the card")
-            if not prompt_rules.has_explicit_age(text):
-                prefix = prompt_rules.age_prefix(ages, str(context.get('subject_noun') or 'woman'), str(context.get('subject_noun_plural') or 'women'))
-                if prefix:
-                    text = prefix + text[0].lower() + text[1:] if text else prefix
+            if _prints_age(context):
+                text, age_notes = prompt_rules.correct_ages(text, ages)
+                if age_notes:
+                    logger.info('Local writer corrected the stated age kind=%s notes=%s', kind, '; '.join(age_notes))
+                    print(f"writer: corrected stated age ({', '.join(age_notes)}) to match the card")
+                if not prompt_rules.has_explicit_age(text):
+                    prefix = prompt_rules.age_prefix(ages, str(context.get('subject_noun') or 'woman'), str(context.get('subject_noun_plural') or 'women'))
+                    if prefix:
+                        text = prefix + text[0].lower() + text[1:] if text else prefix
             if kind != 'card_prompt' and len(subjects) == 1:
                 wanted = str(subjects[0].get('hardware') or '')
                 if wanted:

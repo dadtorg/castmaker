@@ -364,3 +364,31 @@ def test_condition_state_reaches_the_image_writer_context(tmp_path):
     context = image_writer_context(conn, row)
     assert context['key_art']['condition_state'] == intensity.rung(3, 'rpg')['wardrobe']
     conn.close()
+
+def test_a_joint_is_removed_only_when_it_is_smoked():
+    from engine.core.services import prompt_repair
+    for good in ('the bridge joints groan under the weight', 'her knee joints braced against the stone', 'sabatons glowing orange at the joints', 'torchlight catching the joints of her armour', 'the joints of the old bridge give way', "the hero's joints ache after the climb", 'holding the joint of the beam steady'):
+        out, notes = prompt_repair.strip_substances(good)
+        assert out == good and notes == [], (good, out, notes)
+    for bad in ('a joint between her fingers', 'smoking a joint on the steps', 'passing the joint to her friend', 'rolling a joint at the table', 'a woman with a lit joint on the steps', 'a joint of weed on the table', 'a half-smoked joint by the window'):
+        out, notes = prompt_repair.strip_substances(bad)
+        assert notes and 'joint' not in out, (bad, out)
+
+def test_a_setting_that_prints_no_age_is_never_handed_one():
+    from engine.core.services import prompt_repair
+    text, notes = prompt_repair.repair('A woman stands on the ridge with her sword drawn.', 'rpg')
+    assert 'year-old' not in text and not any('age' in n for n in notes), (text, notes)
+    text, notes = prompt_repair.repair('A woman stands on the ridge with her sword drawn.')
+    assert '31-year-old adult woman' in text and 'supplied a stated adult age' in notes
+
+def test_the_writer_neither_corrects_nor_prefixes_an_age_where_the_setting_prints_none(monkeypatch, capsys):
+    import asyncio
+    from engine.core.providers.local import LocalWriter
+    provider = LocalWriter(model='synthetic', base_url='http://unused.invalid', api_key='')
+
+    async def chat(kind, system, user, **kwargs):
+        return json.dumps({'prompt': 'A 31-year-old adult woman stands on the ridge, her sword drawn against the storm.'})
+    monkeypatch.setattr(provider, '_chat', chat)
+    out = asyncio.run(provider.write('image_prompt', {'genre': 'rpg', 'subjects': [{'age': 21}], 'subject_noun': 'woman'}))
+    assert 'year-old' not in out['prompt'], out['prompt']
+    assert 'corrected stated age' not in capsys.readouterr().out

@@ -383,7 +383,7 @@ export function wardrobeRows(card: Pick<Card, 'id' | 'age_ok'>, vocab: Vocab | n
 }, openPicker?: () => void): MenuRow[] {
     const bundles = card.age_ok ? vocab?.casting?.looks?.bundles ?? [] : [];
     return [
-        ...(openPicker && card.age_ok ? [{ label: t('lookpick.new_look'), onClick: openPicker }] : []),
+        ...(openPicker && card.age_ok ? [{ label: t('lookpick.new_look', { outfit: (vocab?.outfit_noun ?? 'outfit').toUpperCase() }), onClick: openPicker }] : []),
         ...(bundles.length ? [{ heading: t('menu.fill', { what: vocab?.wardrobe_label ?? '' }) }] : []),
         ...bundles.map((b) => ({
             label: `${b.label} · ${b.looks.length}`,

@@ -596,3 +596,35 @@ def test_a_failed_run_with_no_model_record_does_not_hide_the_full_disk(setup, mo
     setup.store.update_run(failed["id"], "needs_attention", "recovery", "synthetic")
     assert setup.store.latest_run()["id"] == failed["id"]
     assert _models_recorded(setup.store, MANIFEST)
+
+def _older(setup, run_id: str, when: float) -> None:
+    """"""
+    import sqlite3
+    with sqlite3.connect(setup.store.database) as conn:
+        conn.execute("UPDATE runs SET created_at = ? WHERE id = ?", (when, run_id))
+
+def test_a_newer_start_on_another_disk_never_hides_the_start_on_this_disk(setup):
+    prior = _seed_qualified_prior_run(setup)
+    _older(setup, prior["id"], 1.0)
+    other = setup.store.start_run(kind="setup")
+    save_json(setup.store.directory / "runs" / other["id"] / "complete.json",
+              {"schema": 1, "run_id": other["id"], "images": IMAGES, "manifest_digest": manifest_digest(MANIFEST),
+               "volume_id": "old-account-disk", "data_center": "REGION-A", "compute": "released"})
+    setup.store.update_run(other["id"], "succeeded")
+    _older(setup, other["id"], 2.0)
+    assert setup.store.latest_succeeded_run("setup")["id"] == other["id"]
+    assert setup.installer._reattach_target(MANIFEST)["run_id"] == prior["id"]
+
+def test_a_start_that_cannot_reuse_one_names_why_in_its_events(setup):
+    prior = setup.store.start_run(kind="setup")
+    save_json(setup.store.directory / "runs" / prior["id"] / "complete.json",
+              {"schema": 1, "run_id": prior["id"], "images": IMAGES, "manifest_digest": manifest_digest(MANIFEST),
+               "volume_id": "old-account-disk", "data_center": "REGION-A", "compute": "released"})
+    setup.store.update_run(prior["id"], "succeeded")
+    setup.store.write_settings({"volume_id": "volume1"})
+    setup.installer.run_id = setup.store.start_run(kind="setup")["id"]
+    assert setup.installer._reattach_target(MANIFEST) is None
+    assert setup.installer.qualify_reason == "First start on this disk"
+    events = [one for one in setup.store.events(setup.installer.run_id)["items"] if one["kind"] == "reattach_refused"]
+    assert len(events) == 1 and "First start on this disk" in events[0]["message"]
+    assert events[0]["data"]["refused"] == [{"run_id": prior["id"], "volume_id": "old-account-disk", "reason": "it was on another disk"}]

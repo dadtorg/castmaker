@@ -916,8 +916,28 @@ def _machine_lookup(settings: dict[str, str], fresh: bool) -> tuple[dict[str, An
         _MACHINE_SEEN.update(at=now, pod=pod, set_up=set_up, answered=seen["answered"])
     return pod, set_up
 
+def _pack_words(locale: str) -> dict[str, dict[str, Any]]:
+    """"""
+    from engine.core import genres
+    return genres.registry(locale)
+
+def _run_figures(settings: dict[str, str], pod: dict[str, Any], studio: Any, locale: str) -> dict[str, Any]:
+    """"""
+    from installer.runtime import data_directory
+    from server import machine_runs
+
+    connection = studio.read_connection() if studio is not None else None
+    try:
+        return machine_runs.figures(data_directory(settings) / machine_runs.LEDGER, pod, connection, time.time(),
+                                    lambda: _pack_words(locale))
+    except Exception:  # noqa: BLE001 -- the machine's state still shows without its figures
+        return {}
+    finally:
+        if connection is not None:
+            connection.close()
+
 @router.get("/setup/machine")
-def read_machine(fresh: int = 0, quote: int = 0, request: Request = None) -> dict[str, Any]:
+def read_machine(fresh: int = 0, quote: int = 0, locale: str = "en", request: Request = None) -> dict[str, Any]:
     """"""
     from server import machine_state
 
@@ -936,9 +956,10 @@ def read_machine(fresh: int = 0, quote: int = 0, request: Request = None) -> dic
         work=studio.work_counts() if studio is not None else {},
         now=time.time(),
     )
-    if said["state"] == "starting" and ladder.renting_automated():
+    if ladder.renting_automated() and not local:
         from farm.runpod import managed_walk
-        said["estimate_seconds"] = managed_walk.start_estimate(settings)
+        said["last_start_seconds"] = managed_walk.last_start(settings)
+        said.update(_run_figures(settings, pod, studio, locale))
     if quote and said["can_start"]:
         from farm.runpod import managed_preflight
         said["quote"] = managed_preflight.start_quote(settings)

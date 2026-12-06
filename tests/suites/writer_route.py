@@ -107,6 +107,42 @@ def test_every_writer_kind_takes_the_reference_route(local, kind, monkeypatch):
     else:
         assert 'reasoning' not in payload
 
+def test_the_correction_pass_has_its_own_cap_and_a_runaway_answer_says_what_it_spent(local, monkeypatch):
+    writer = job_writer(local, 'image_write')
+    seen = {}
+
+    class Client:
+        def __init__(self, *a, **k):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def post(self, url, headers=None, json=None):
+            seen.update(json=json)
+            raise Stop()
+
+    monkeypatch.setattr(local.httpx, 'AsyncClient', Client)
+    with pytest.raises(Stop):
+        asyncio.run(writer._post('key_art_frame', 'SYSTEM', 'USER', {'type': 'json_object'}, None, local.CORRECTION_TOKENS))
+    assert seen['json']['max_completion_tokens'] == local.CORRECTION_TOKENS == 4096
+    assert seen['json']['reasoning'] == {'enabled': False}
+
+    async def runaway(kind, system, user, fmt, timing=None, cap=None):
+        usage = {'completion_tokens': writer._cap(cap), 'completion_tokens_details': {'reasoning_tokens': 0}}
+        return {'choices': [{'finish_reason': 'length', 'message': {'content': '{'}}], 'usage': usage}, 10, 1
+    monkeypatch.setattr(writer, '_post', runaway)
+    with pytest.raises(local.WriterRefused) as refused:
+        asyncio.run(writer._chat('key_art_frame', 'SYSTEM', 'USER', attempt=2, cap=local.CORRECTION_TOKENS))
+    said = str(refused.value)
+    assert 'cap of 4096 tokens' in said and '4096 tokens written, 0 of them reasoning' in said
+    assert 'ran on without closing' in said and 'reasoning off' not in said
+    reasoned = local._length_said('key_art_frame', 16384, {'completion_tokens': 16384, 'completion_tokens_details': {'reasoning_tokens': 15000}})
+    assert 'switch reasoning off' in reasoned
+
 def test_the_recorded_kinds_are_the_table(local):
     from engine.core.services import lab_writers
     assert lab_writers.card_default() == 'local:openai/gpt-6-luna'

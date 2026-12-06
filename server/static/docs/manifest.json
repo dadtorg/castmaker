@@ -108,7 +108,7 @@
     "docs/src/content/docs/10-safety/index.md": "d219d9bc0eb9b2df6a86c1f06944bb4ab30f8893fd06525636565cab075a4640",
     "docs/src/content/docs/10-safety/prompt-laws.md": "e491f5df805b293392ec4be3b45c278123dfdb62928ee5a4ca259af537540cb1",
     "docs/src/content/docs/10-safety/subject-gate.md": "c03dd6a448746e5a5b9d12b95668c6bbff687d84591e791f011d83a6d2644e97",
-    "docs/src/content/docs/10-safety/term-repair.md": "0d71a5d0c08f7e2b27373715ec61093e6ecd2846929da958ad0cd25f7c80fb37",
+    "docs/src/content/docs/10-safety/term-repair.md": "6c6095017eb29d3af1172f87af57bb38252bbe03c53dfaddf473e06fc1511242",
     "docs/src/content/docs/10-safety/world-limits.md": "299970cb3748f9905faebfad72653c517860db31d508cc8b03110d96ef0e506c",
     "docs/src/content/docs/11-operations/configuration.md": "d9442bd46df78c025279e2a719be0729f21bc1c547cd1189bd9cd1980fd58894",
     "docs/src/content/docs/11-operations/deploying-docs.md": "5240fa1ffe8ac7942f071391f1502d280a6962ae9608752f2f5c99e5246871ca",
@@ -150,7 +150,7 @@
     "docs/src/content/docs/user-guide/jobs.md": "812ae03b63a7e05c00738cd1cb8c703fba96bfa17fd823c887c7e6f633790620",
     "docs/src/content/docs/user-guide/scenes.md": "0e91b0491d5e65fb487ba4d4fcd6cd102790efe57856e016b8fed73afeaffd47",
     "docs/src/content/docs/user-guide/settings.md": "1a12ca94e26903b984d8ac79c04301b313dbfdaf644b5438681ef747c227ac65",
-    "docs/src/content/docs/user-guide/setup.md": "59c45f251fec79ce0c4ff75d5d8bce2b0a03e25eaf1aa786b9048451e0514a00",
+    "docs/src/content/docs/user-guide/setup.md": "b7e95129e64e3dd3e8e1259f3282dcca33f57b55c7b9ab154e8171db11a21834",
     "docs/src/content/docs/user-guide/sharing.md": "ed436d3973b159c346a3d2129fe23c5162671ed465a6f315e6f69fccf981b646",
     "docs/src/content/docs/user-guide/stop-and-uninstall.md": "d7d79773fbd5b97772ad348a90a9a09ef9ebb1fe32b66bdfc2a6d5f27d88061f",
     "docs/src/content/docs/user-guide/studio.md": "d004609247debd8a7de1790f0a76f2e06f2b8635790b360c7c22ddaeb7288c6f",
@@ -671,8 +671,8 @@
       "bytes": 54094
     },
     "10-safety/term-repair/index.html": {
-      "sha256": "7ae8a32661b07ed3d4b5798d1260b9c22cc17200d6128ffe7f6dcf52e663b59d",
-      "bytes": 51391
+      "sha256": "e9b4013b2e4eb0bc52504e50aba3e9fe723c428dfd2189fe213813980a8ba68c",
+      "bytes": 51456
     },
     "10-safety/world-limits/index.html": {
       "sha256": "cffb9f85e58f9c819270f42fe04457110a2a626737dda62d64ffaa6e3f09dad4",
@@ -959,8 +959,8 @@
       "bytes": 72776
     },
     "search-index.json": {
-      "sha256": "0a816ada0cedc687380935e1b64cc8729bd88552947cedf7a3ff71ee3b1b8dcd",
-      "bytes": 410089
+      "sha256": "6f0515bd28874440f09a9349078efe35ce8ef17aa323e5c17a383359fbbbe536",
+      "bytes": 411149
     },
     "user-guide/before-you-start/index.html": {
       "sha256": "5447f2b0a5803ad631bea96c969dd9d1b673e5d399d539661a2d9465db69309c",
@@ -1003,8 +1003,8 @@
       "bytes": 65988
     },
     "user-guide/setup/index.html": {
-      "sha256": "e35ee9a445f57d5ffc5acade3ca4d4c8a94eb4180cdb013fe0ccaf302622cc6d",
-      "bytes": 62685
+      "sha256": "5427a8f15b410f577f00a0e7729c3b396faea05a1d2655b882d72320c7d38523",
+      "bytes": 63698
     },
     "user-guide/sharing/index.html": {
       "sha256": "8d1e62f8527c129693279f232f5e79279a290ca9353cdfe1fc8abe0f3a436d13",

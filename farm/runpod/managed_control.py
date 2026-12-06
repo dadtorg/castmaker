@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import time
 from typing import Any
 
@@ -9,7 +10,7 @@ import httpx
 
 from installer.managed.agent import Agent
 from installer.managed.orchestrator import Installer, InstallationError, ensure_guards
-from installer.managed.provider import RunPod, ProviderError
+from installer.managed.provider import RunPod, ProviderError, look, settled
 from installer.managed.store import ManagedStore, TERMINAL_RUNS
 from installer.runtime import data_directory
 from .preflight import STORAGE_PER_GB_MONTH
@@ -53,8 +54,10 @@ def _foreign_pods(store: ManagedStore, provider: RunPod) -> list[dict[str, Any]]
         if not (name == "castden" or name.startswith("castden-")) or pod.get("id") in owned:
             continue
         hourly = pod.get("costPerHr")
-        found.append({"id": pod.get("id"), "name": pod.get("name"),
-                      "hourly": hourly if isinstance(hourly, (int, float)) and not isinstance(hourly, bool) else None})
+        entry = {"id": pod.get("id"), "name": pod.get("name")}
+        if isinstance(hourly, (int, float)) and not isinstance(hourly, bool) and math.isfinite(hourly):
+            entry["hourly"] = float(hourly)
+        found.append(entry)
     return found
 
 def _theme_compute(store: ManagedStore, provider: RunPod) -> list[dict[str, Any]]:
@@ -66,13 +69,8 @@ def _theme_compute(store: ManagedStore, provider: RunPod) -> list[dict[str, Any]
         for intent in store.intents(run["id"]):
             if intent["kind"] != "pod" or not intent["resource_id"]:
                 continue
-            try:
-                observed = provider.pod(intent["resource_id"])
-            except ProviderError as error:
-                if error.status == 404:
-                    continue
-                raise
-            if observed.get("status") in {"EXITED", "STOPPED", "TERMINATED"}:
+            observed = look(provider, intent["resource_id"], settled=settled(intent))
+            if observed is None or observed.get("status") in {"EXITED", "STOPPED", "TERMINATED"}:
                 continue
             hourly = intent["target"].get("compute", {}).get("hourly")
             found.append({"theme": run["kind"].split(":", 1)[1], "run_id": run["id"], "pod_id": observed.get("id"),
@@ -134,14 +132,11 @@ def state(settings: dict[str, str]) -> dict | None:
                 if intent["status"] in {"submitted", "ambiguous"}:
                     raise ValueError("Resource creation requires reconciliation")
                 continue
-            try:
-                observed = provider.pod(intent["resource_id"])
-            except ProviderError as error:
-                if error.status == 404:
-                    if intent is renderer_intent:
-                        result.update(released=True, released_pod_id=intent["resource_id"])
-                    continue
-                raise
+            observed = look(provider, intent["resource_id"], settled=settled(intent))
+            if observed is None:
+                if intent is renderer_intent:
+                    result.update(released=True, released_pod_id=intent["resource_id"])
+                continue
             installer._verify_resource(intent, observed)
             if observed.get("status") in {"EXITED", "STOPPED", "TERMINATED"}:
                 if intent is renderer_intent:

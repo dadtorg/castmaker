@@ -38,7 +38,7 @@ _ARCHWIRE_RE = re.compile('\\b(?:a\\s+)?(?:thin\\s+|fine\\s+)?archwire\\b(?:\\s+
 _BRACERS_RE = re.compile('\\bbracers\\b(?=[^.]{0,40}\\b(?:teeth|tooth|mouth|smile)\\b)', re.IGNORECASE)
 _BRACE_VERB_RE = re.compile('\\bbrac(?:ed|ing)\\b', re.IGNORECASE)
 _BRACE_VERB_REPLACEMENT = {'braced': 'planted', 'bracing': 'supporting'}
-_SUBSTANCE_NOUN = 'cigarettes?|cigars?|smoke|smokes|vapes?|joints?|spliffs?|bongs?|ashtrays?|drugs?|cocaine|heroin|pills?|syringes?'
+_SUBSTANCE_NOUN = 'cigarettes?|cigars?|smoke|smokes|vapes?|spliffs?|bongs?|ashtrays?|drugs?|cocaine|heroin|pills?|syringes?'
 _SUBSTANCE_VERB = 'smoking|smokes|smoked|sharing|shares|shared|holding|holds|held|lighting|lights|lit|drawing on|inhaling|exhaling|passing|passes|passed'
 _PERSON_NOUNS = frozenset({'woman', 'women', 'man', 'men', 'person', 'people', 'girl', 'girls', 'boy', 'boys', 'adult', 'adults', 'lady', 'ladies', 'female', 'male', 'model', 'models', 'hero', 'heroine', 'figure', 'subject'})
 _NOT_A_MODIFIER = '(?!(?:%s)\\b)' % '|'.join(sorted(_JOINERS | _PERSON_NOUNS))
@@ -52,6 +52,13 @@ _NOT_HAIR_NOUN = '(?![\\s-]+(?:bobs?|fringes?|bangs|cuts?|ends?|crops?|lobs?|lay
 _NOT_HAIR_POSTPOSED = '(?![\\s-]+(?:to|at|across|along|against|and|straight|level|jaw|chin|shoulder|collarbone|waist)\\b)'
 _BLUNT_LEAD = '(?:\\bwith\\s+)?(?:\\b(?:a|an|the|one|her|his|their|its)\\s+)?(?:\\b(?:%s)\\s+)?' % _BLUNT_MODIFIER
 _BLUNT_SUBSTANCE_RE = re.compile('(?:\\b(?:%s)\\s+)%s\\bblunts?\\b%s|(?:\\b(?:%s)\\s+)%s\\bblunts?\\b%s%s|(?:\\bwith\\s+)?(?:\\b(?:a|an|the|one|her|his|their|its)\\s+)?(?:\\b(?:%s)\\s+)\\bblunts?\\b%s' % (_BLUNT_ACTION, _BLUNT_LEAD, _NOT_HAIR_NOUN, _BLUNT_ACTION_AMBIGUOUS, _BLUNT_LEAD, _NOT_HAIR_NOUN, _NOT_HAIR_POSTPOSED, _BLUNT_MODIFIER, _NOT_HAIR_NOUN), re.IGNORECASE)
+_JOINT_MODIFIER = 'lit|unlit|half-smoked|hand-rolled|rolled|marijuana|weed|cannabis'
+_JOINT_AMBIGUOUS = 'lighting|lights|lit|holding|holds|held|rolling|rolls|rolled'
+_JOINT_DRUG = 'weed|marijuana|cannabis|pot|grass|hash'
+_NOT_A_STRUCTURE = '(?!\\s+of\\s+(?!(?:%s)\\b))' % _JOINT_DRUG
+_JOINT_HELD = '(?=\\s+(?:between\\s+(?:her|his|their|two)\\s+(?:fingers|lips|teeth)|(?:in|from|at)\\s+(?:her|his|their)\\s+(?:lips|mouth)|pinched|dangling)\\b)'
+_JOINT_TAIL = '(?:\\s+(?:held|hanging|burning|resting|drifting|rising|caught|balanced)(?:\\s+%s[a-z-]+){0,4})?' % _NOT_A_MODIFIER
+_JOINT_SUBSTANCE_RE = re.compile('(?:\\b(?:%s)\\s+)(?:\\bwith\\s+)?(?:\\b(?:a|an|the|one|her|his|their|its)\\s+)?(?:\\b(?:%s)\\s+)?\\bjoints?\\b%s%s|(?:\\b(?:%s)\\s+)(?:\\bwith\\s+)?(?:\\b(?:a|an|one|her|his|their)\\s+(?:(?:%s)\\s+)?|(?:the\\s+)?(?:%s)\\s+)\\bjoints?\\b%s%s|(?:\\bwith\\s+)?(?:\\b(?:a|an|the|one|her|his|their|its)\\s+)?(?:\\b(?:%s)\\s+)\\bjoints?\\b%s%s|(?:\\bwith\\s+)?(?:\\b(?:a|an|one|her|his|their)\\s+)\\bjoint\\b%s|(?:\\bwith\\s+)?(?:\\b(?:a|an|the|one|her|his|their)\\s+)?\\bjoints?\\s+of\\s+(?:%s)\\b%s' % (_BLUNT_ACTION, _JOINT_MODIFIER, _NOT_A_STRUCTURE, _JOINT_TAIL, _JOINT_AMBIGUOUS, _JOINT_MODIFIER, _JOINT_MODIFIER, _NOT_A_STRUCTURE, _JOINT_TAIL, _JOINT_MODIFIER, _NOT_A_STRUCTURE, _JOINT_TAIL, _JOINT_HELD, _JOINT_DRUG, _JOINT_TAIL), re.IGNORECASE)
 _SUBSTANCE_WORD_RE = re.compile('\\b(?:smoking|smoked|smoker\\w*|smoky|vaping)\\b', re.IGNORECASE)
 
 def strip_substances(text: str) -> tuple[str, list[str]]:
@@ -66,6 +73,7 @@ def strip_substances(text: str) -> tuple[str, list[str]]:
         return ''
     out = _SUBSTANCE_OBJECT_RE.sub(_obj, out)
     out = _BLUNT_SUBSTANCE_RE.sub(_obj, out)
+    out = _JOINT_SUBSTANCE_RE.sub(_obj, out)
     out = _LIGHTER_RE.sub(_obj, out)
 
     def _word(match: re.Match) -> str:
@@ -206,6 +214,13 @@ def repair_phrase(text: str, genre: str='') -> tuple[str, list[str]]:
         notes.append(f'repair skipped: {type(exc).__name__}: {exc}')
     return (text, notes)
 
+def _states_age(genre: str) -> bool:
+    gid = str(genre or '').strip().lower()
+    if not gid:
+        return True
+    from .. import genres
+    return genres.prints_age(gid)
+
 def repair(text: str, genre: str='') -> tuple[str, list[str]]:
     notes: list[str] = []
     try:
@@ -215,9 +230,10 @@ def repair(text: str, genre: str='') -> tuple[str, list[str]]:
         notes.extend(substances)
         text, negations = strip_negations(text)
         notes.extend(negations)
-        text, changed = ensure_age(text)
-        if changed:
-            notes.append('supplied a stated adult age')
+        if _states_age(genre):
+            text, changed = ensure_age(text)
+            if changed:
+                notes.append('supplied a stated adult age')
         text, hardware = repair_face_accessory(text, genre)
         notes.extend(hardware)
     except Exception as exc:

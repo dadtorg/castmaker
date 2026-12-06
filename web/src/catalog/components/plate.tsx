@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { copyText } from '../clipboard';
 import { createPortal } from 'react-dom';
-import { mediaUrl, thumbUrl, type Tier } from '../api';
+import { api, mediaUrl, thumbUrl, type Tier } from '../api';
 import { useEscapeLayer } from '../escapeLayers';
 import { t } from '../i18n';
 import type { BriefLines, Lane, PlateState, RenderRec } from '../types';
@@ -108,8 +108,8 @@ export function useImageRecovery(url: string | null) {
 export const RecoverableImage = React.forwardRef<HTMLImageElement, React.ImgHTMLAttributes<HTMLImageElement>>(function RecoverableImage({ src, onLoad, onError, ...props }, ref) {
     const recovery = useImageRecovery(src ?? null);
     return <><img {...props} ref={ref} key={recovery.key} src={recovery.missing ? undefined : src} onLoad={event => { recovery.onLoad(); onLoad?.(event); }} onError={event => { recovery.onError(); onError?.(event); }}/>
-      {recovery.missing && <MissingImage />}
-      {recovery.failed && <button type="button" onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); recovery.retry(); }} style={{ position: 'absolute', bottom: 8, left: 8, zIndex: 4 }}>{t('package.retry')}</button>}
+      {recovery.missing && <MissingImage file={src ?? null}/>}
+      {recovery.failed && !recovery.missing && <button type="button" onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); recovery.retry(); }} style={{ position: 'absolute', bottom: 8, left: 8, zIndex: 4 }}>{t('package.retry')}</button>}
     </>;
 });
 export function Frame({ src, seed, alt = '', fit = 'cover', eager = false, tier, radius, onClick, title, style, imgStyle, children, frameRef, }: {
@@ -153,14 +153,27 @@ export function Frame({ src, seed, alt = '', fit = 'cover', eager = false, tier,
                 ...imgStyle,
             }}/>)}
       {!loaded && url && !recovery.failed && <Shimmer />}
-      {recovery.missing && <MissingImage />}
-      {recovery.failed && <button type="button" onClick={event => { event.stopPropagation(); recovery.retry(); }} style={{ position: 'absolute', bottom: 8, left: 8, zIndex: 4 }}>{t('package.retry')}</button>}
+      {recovery.missing && <MissingImage file={src ?? null}/>}
+      {recovery.failed && !recovery.missing && <button type="button" onClick={event => { event.stopPropagation(); recovery.retry(); }} style={{ position: 'absolute', bottom: 8, left: 8, zIndex: 4 }}>{t('package.retry')}</button>}
       {children}
     </div>);
 }
-function MissingImage() {
-    return (<div role="status" style={{ position: 'absolute', top: 8, left: 8, zIndex: 3, font: `600 8.5px ${mono}`, letterSpacing: '.14em', color: CREAM, background: 'rgba(29,25,22,.82)', border: `1px dashed ${cream(0.5)}`, borderRadius: 4, padding: '4px 7px', textTransform: 'uppercase' }}>
-      {t('media.missing')}
+export function MissingImage({ file }: { file: string | null }) {
+    const [asked, setAsked] = useState<'' | 'asking' | 'queued' | string>('');
+    const renderAgain = (event: React.MouseEvent) => {
+        event.stopPropagation();
+        if (file === null || asked === 'asking' || asked === 'queued')
+            return;
+        setAsked('asking');
+        api.post('/api/renders/render-again', { file })
+            .then(() => setAsked('queued'))
+            .catch((cause: unknown) => setAsked(cause instanceof Error && cause.message ? cause.message : t('media.render_again_failed')));
+    };
+    const said = asked === 'queued' ? t('media.queued') : asked !== '' && asked !== 'asking' ? asked : '';
+    return (<div role="status" style={{ position: 'absolute', top: 8, left: 8, right: 8, zIndex: 3, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
+      <span style={{ font: `600 8.5px ${mono}`, letterSpacing: '.14em', color: CREAM, background: 'rgba(29,25,22,.82)', border: `1px dashed ${cream(0.5)}`, borderRadius: 4, padding: '4px 7px', textTransform: 'uppercase' }}>{t('media.missing')}</span>
+      {file !== null && asked !== 'queued' && (<button type="button" onPointerDown={event => event.stopPropagation()} onClick={renderAgain} disabled={asked === 'asking'} style={{ font: `600 8.5px ${mono}`, letterSpacing: '.14em', color: AMBER, background: 'rgba(29,25,22,.82)', border: `1px solid ${AMBER}`, borderRadius: 99, padding: '5px 10px', cursor: 'pointer', textTransform: 'uppercase' }}>{t('media.render_again')}</button>)}
+      {said !== '' && <span style={{ font: `8.5px ${mono}`, color: CREAM, background: 'rgba(29,25,22,.82)', borderRadius: 4, padding: '3px 6px' }}>{said}</span>}
     </div>);
 }
 function Shimmer() {

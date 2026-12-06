@@ -196,7 +196,7 @@ export function Gallery() {
             { label: t('menu.open'), onClick: () => openFrame(group, item) },
             { label: isStarred(item) ? t('menu.unstar') : t('menu.star'), onClick: () => starFrame(item) },
             null,
-            cast.length === 1 && { label: t('gallery.go_to_model'), onClick: () => goToModel(cast[0]!.card_id) },
+            cast.length === 1 && { label: t('gallery.go_to_model', { subject: (vocab?.noun ?? 'card').toUpperCase() }), onClick: () => goToModel(cast[0]!.card_id) },
             !!sceneId && { label: t('gallery.go_to_scene'), onClick: () => goToSet(sceneId) },
             !!sceneId && { label: t('gallery.create_from'), onClick: () => createFrom(sceneId) },
             !!sceneId && { label: t('gallery.export'), onClick: () => void exportSet(sceneId) },

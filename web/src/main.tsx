@@ -233,7 +233,10 @@ function Application() {
                                                                             }
     <style>{`.castden-screen--studio > div { height: 100vh !important; height: 100dvh !important; }
 .castden-screen--setup { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow-y: auto; }
-@media (max-width: 720px) { .machine-pill-detail { display: none; } .machine-pill { bottom: 44px !important; } .machine-panel { bottom: 76px !important; } }`}</style>
+@media (max-width: 1599px) { .machine-frame-2, .machine-frame-3 { display: none; } }
+@media (max-width: 1319px) { .machine-frame-1 { display: none; } }
+@media (max-width: 1199px) { .machine-frames { display: none; } }
+@media (max-width: 720px) { .machine-pill-detail { display: none; } .machine-frames { display: none; } .machine-pill { bottom: 44px !important; } .machine-panel { bottom: 88px !important; } }`}</style>
     <div className={studio ? 'castden-screen--studio' : 'castden-screen--setup'}>
       {renderScreen()}
     </div>

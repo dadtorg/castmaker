@@ -231,13 +231,15 @@ export function needsWord(change: StateChange): boolean {
                                                                               
                                              
    
+const usd = (value: unknown): string => (typeof value === 'number' && Number.isFinite(value) ? value.toFixed(2) : '—')
+
 export function billing(state: State): string {
   const parts: string[] = []
   if (state.running !== null) {
-    parts.push(`${state.running.pod} is running at $${state.running.hourly.toFixed(2)}/hr`)
+    parts.push(`${state.running.pod} is running at $${usd(state.running.hourly)}/hr`)
   }
   for (const one of state.elsewhere) {
-    parts.push(`${one.name} at $${one.hourly.toFixed(2)}/hr on another of your computers`)
+    parts.push(`${one.name} at $${usd(one.hourly)}/hr on another of your computers`)
   }
   return parts.join('. ')
 }

@@ -572,6 +572,13 @@ class StudioHost:
                 self.machine_asking = False
                 self.machine_looked = -MACHINE_LOOK_SECONDS
 
+    def read_connection(self) -> Any:
+        """"""
+        if self.pools is None:
+            return None
+        from engine.core.db import connect_read, db_path
+        return connect_read() if db_path().exists() else None
+
     def work_counts(self) -> dict[str, Any]:
         """"""
         empty = {"writing": 0, "rendering": 0, "waiting": 0, "per_minute": 0.0, "last_finished_at": ""}
@@ -664,6 +671,10 @@ class StudioHost:
                 if any((self.module.catalog.parent / name).is_symlink() for name in ("renders", "sources", "previews")):
                     raise ModuleError("Studio image storage needs repair. Your existing files are kept.")
                 render_dir().mkdir(parents=True, exist_ok=True)
+                from engine.core import missing_frames
+                with connect() as connection:
+                    for line in missing_frames.scan(connection, render_dir()):
+                        print(line, flush=True)
                 pools = _held_by_the_machine(JobPools, self)(writer=LiveWriter(self), renderer=LiveRenderer(self))
                 self.app.state.pools = pools
                 await pools.start()
@@ -888,6 +899,14 @@ def attach(app: Any) -> StudioHost:
         target = (root / relative).resolve()
         if (not target.is_relative_to(root) or not target.is_file()
                 or target.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}):
+            if target.is_relative_to(root) and target.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
+                from engine.core import missing_frames
+                from engine.core.db import connect
+                try:
+                    with connect() as connection:
+                        missing_frames.note_file(connection, target.name)
+                except Exception:  # noqa: BLE001 -- the answer is a 404 either way
+                    pass
             raise HTTPException(404, "This Studio image is not available.")
         from server.studio_media import bounded_preview, cache_headers, matches_etag
         headers = cache_headers(target, root, tier)

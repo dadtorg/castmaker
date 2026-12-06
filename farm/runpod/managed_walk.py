@@ -109,29 +109,23 @@ def _files(progress_fields: dict[str, Any]) -> dict[str, Any]:
     done = index if progress_fields.get("phase") in FILE_DONE_PHASES else index - 1
     return {"files_done": max(0, min(done, count)), "files_total": count}
 
-def start_estimate(settings: dict[str, str]) -> float | None:
+def last_start(settings: dict[str, str]) -> float | None:
     """"""
     from installer.managed.store import ManagedStore
     from installer.runtime import data_directory
     from installer.managed.orchestrator import read_json
     try:
         store = ManagedStore(data_directory(settings))
-        seconds = []
-        for run in store.succeeded_runs("setup")[:ESTIMATE_RUNS * 3]:
-            receipt = store.directory / "runs" / run["id"] / "complete.json"
-            if not receipt.is_file() or "reattach_of" not in read_json(receipt):
-                continue
-            took = float(run["updated_at"]) - float(run["created_at"])
-            if 0 < took < ESTIMATE_LONGEST:
-                seconds.append(took)
-            if len(seconds) == ESTIMATE_RUNS:
-                break
-    except Exception:  # noqa: BLE001 -- no estimate is better than a wrong one
+        for run in store.succeeded_runs("setup")[:1]:
+            done = read_json(store.directory / "runs" / run["id"] / "complete.json").get("completed_at")
+            if isinstance(done, (int, float)) and not isinstance(done, bool):
+                took = float(done) - float(run["created_at"])
+                return round(took) if 0 < took < START_LONGEST else None
+    except Exception:  # noqa: BLE001 -- no figure is better than a wrong one
         return None
-    return round(sum(seconds) / len(seconds)) if seconds else None
+    return None
 
-ESTIMATE_RUNS = 5
-ESTIMATE_LONGEST = 3600
+START_LONGEST = 3600
 
 class _Publisher:
     """"""
