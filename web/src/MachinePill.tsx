@@ -3,6 +3,7 @@ import { ApiError, api } from './api.ts'
 import { locale, t } from './catalog/i18n.ts'
 import { AMBER, CREAM, cream, mono, systemPill } from './catalog/ui.ts'
 import { shapeOf, trace } from './trace.ts'
+import { BUG_GAP } from './BugReport.tsx'
 
 export const MACHINE_CHANGED = 'castmaker:machine-changed'
 
@@ -11,7 +12,7 @@ const LOOK_QUIET_MS = 20000
 const LABEL_MS = 8000
 const IDLE_MINUTES = 15
 const LEASE_SECONDS = IDLE_MINUTES * 60
-const WIDE = 'min(340px, calc(100vw - 28px))'
+export const WIDE = 'min(340px, calc(100vw - 28px))'
 const STOP_RED = '#DF7F73'
 
 export type MachineWord = 'off' | 'starting' | 'ready' | 'rendering' | 'stopping' | 'trouble'
@@ -393,7 +394,7 @@ export function MachinePanel({ seen, screen, busy, note, asking, reportWord, onS
 export function FrameStrip({ frames, label }: { frames: MachineFrame[], label: string }) {
   return (
     <div className="machine-frames" style={{
-      position: 'fixed', right: `calc(${WIDE} + 22px)`, bottom: 14, zIndex: 30,
+      position: 'fixed', right: `calc(${WIDE} + ${22 + BUG_GAP}px)`, bottom: 14, zIndex: 30,
       display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6,
     }}>
       {label !== '' && (

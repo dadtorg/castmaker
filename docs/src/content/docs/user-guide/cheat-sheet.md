@@ -17,6 +17,7 @@ This page lists what you need once Castmaker is set up. Run every command in a t
 | Stop Castmaker | Press Ctrl+C in its terminal, or close that terminal |
 | Install Castmaker, or finish an update | `npm run setup` |
 | Get a help report | Open the machine pill at the bottom right and press COPY REPORT, run `npm run debug`, or double-click Castmaker Doctor in the Castmaker folder |
+| Report a bug | Press the bug button beside the machine pill, capture the area, write what went wrong, press MAKE THE REPORT, then OPEN ON GITHUB |
 | Read the diagnostic log | `npm run trace` |
 | Stop the rented machine from a terminal | `npm run setup -- runpod stop` |
 

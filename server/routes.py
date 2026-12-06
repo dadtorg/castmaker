@@ -769,6 +769,47 @@ def read_report() -> dict[str, Any]:
             f"The report could not be built: {type(exc).__name__}: {exc}\n"
             f"That is itself worth reporting.\n")}
 
+@router.post("/support/screenshot")
+def write_screenshot(data: bytes = Body(default=b"", media_type="image/png")) -> dict[str, Any]:
+    """"""
+    from server import support
+
+    try:
+        name = support.save_screenshot(environment.load(), data)
+    except ValueError as exc:
+        raise ApiError("invalid", str(exc), detail={"key": "body"}) from exc
+    return {"name": name}
+
+@router.post("/support/report")
+def write_support_report(payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:
+    """"""
+    from server import report, support
+
+    def text(key: str) -> str:
+        value = payload.get(key)
+        return value if isinstance(value, str) else ""
+
+    errors = payload.get("errors")
+    errors = [str(one) for one in errors] if isinstance(errors, list) else []
+    screenshot = text("screenshot")
+    if screenshot and not support.folder(environment.load()).joinpath(Path(screenshot).name).is_file():
+        screenshot = ""
+    try:
+        sections = report.blocks()
+    except Exception as exc:  # noqa: BLE001 -- a report that cannot read a section still carries the comment
+        sections = [("REPORT", [f"The details could not be gathered: {type(exc).__name__}"])]
+    traced = trace.tail(40) if trace.on() else []
+    return support.build(text("comment"), Path(screenshot).name if screenshot else "", text("screen"), errors,
+                         sections, traced, report.redact, issues=support.repository_issues())
+
+@router.post("/support/open-folder")
+def open_support_folder() -> dict[str, Any]:
+    """"""
+    from server import support
+
+    where = support.folder(environment.load())
+    return {"opened": support.open_folder(where), "path": str(where)}
+
 @router.post("/trace")
 def write_trace(payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:
     """"""

@@ -325,7 +325,7 @@ def server_output(lines: int = 40) -> list[str]:
     return found or ["the server has printed nothing yet"]
 
 
-def build(document: dict[str, Any] | None = None, *, standalone: bool = False) -> str:
+def blocks(document: dict[str, Any] | None = None, *, standalone: bool = False) -> list[tuple[str, list[str]]]:
     """"""
     settings = environment.load()
     if document is None:
@@ -334,7 +334,7 @@ def build(document: dict[str, Any] | None = None, *, standalone: bool = False) -
 
         document = ladder.build(settings, this_host=_this_host())
 
-    blocks: list[tuple[str, list[str]]] = [
+    return [
         ("CASTDEN", [f"version      {running_version()}",
                      f"host         {document.get('this_host', '?')}",
                      f"written      {_when(time.time())}",
@@ -351,8 +351,12 @@ def build(document: dict[str, Any] | None = None, *, standalone: bool = False) -
         ("WRITING AND RENDERING, NEWEST FIRST", _work(settings)),
         ("WHAT THE SERVER PRINTED LAST", server_output()),
     ]
+
+
+def build(document: dict[str, Any] | None = None, *, standalone: bool = False) -> str:
+    """"""
     text = "\n\n".join(
         f"{title}\n" + "\n".join(f"  {line}" for line in lines)
-        for title, lines in blocks)
+        for title, lines in blocks(document, standalone=standalone))
 
     return redact(text) + "\n"

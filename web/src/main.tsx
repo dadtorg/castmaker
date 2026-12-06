@@ -38,7 +38,8 @@ import { createRoot } from 'react-dom/client'
 import { Onboard } from './onboard/Onboard.tsx'
 import { CatalogStudio } from './catalog/index.tsx'
 import { Boundary } from './Boundary.tsx'
-import { MachinePill } from './MachinePill.tsx'
+import { MachinePill, WIDE } from './MachinePill.tsx'
+import { BugButton } from './BugReport.tsx'
 import { api } from './api.ts'
 import { isSettled } from './onboard/earned.ts'
 import type { JobState, Ladder } from './onboard/wire.ts'
@@ -229,6 +230,7 @@ function Application() {
   return <>
     <MachinePill screen={studio ? 'studio' : 'setup'} arrived={arrived} onArrived={() => setArrived(false)}
       onSetup={() => { setCameFrom('renderer'); navigate('setup') }} />
+    <BugButton right={`calc(${WIDE} + 22px)`} />
     {                                                                      
                                                                             }
     <style>{`.castden-screen--studio > div { height: 100vh !important; height: 100dvh !important; }
@@ -236,7 +238,7 @@ function Application() {
 @media (max-width: 1599px) { .machine-frame-2, .machine-frame-3 { display: none; } }
 @media (max-width: 1319px) { .machine-frame-1 { display: none; } }
 @media (max-width: 1199px) { .machine-frames { display: none; } }
-@media (max-width: 720px) { .machine-pill-detail { display: none; } .machine-frames { display: none; } .machine-pill { bottom: 44px !important; } .machine-panel { bottom: 88px !important; } }`}</style>
+@media (max-width: 720px) { .machine-pill-detail { display: none; } .machine-frames { display: none; } .machine-pill { bottom: 44px !important; } .machine-bug { bottom: 44px !important; } .machine-panel { bottom: 88px !important; } }`}</style>
     <div className={studio ? 'castden-screen--studio' : 'castden-screen--setup'}>
       {renderScreen()}
     </div>
