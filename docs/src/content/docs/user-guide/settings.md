@@ -67,7 +67,7 @@ REMOVE takes one of your files off the lists. The file stays on your disk, and a
 
 ## Maintain connections
 
-Use OPEN SETUP to reconnect a renderer or finish an installation, and SET UP THE WRITER, or `/#writer` after Castmaker's address, to change the writer. After any change, test the connection and then try one small task before starting a large batch.
+While a setup step is unfinished, OPEN SETUP takes you back to it. Once every step is done the button reads CONNECTIONS. It lists the writer, the renderer, the disk and the keys. CHECK on a line reads that connection again and starts no machine. CHANGE opens its step in setup. SET UP THE WRITER, or `/#writer` after Castmaker's address, also changes the writer. After any change, test the connection and then try one small task before starting a large batch.
 
 INSTRUCTIONS changes how the writer works on every later task, across all your characters and scenes. Keep a copy of your own wording before editing it, and try the change on one small brief first.
 

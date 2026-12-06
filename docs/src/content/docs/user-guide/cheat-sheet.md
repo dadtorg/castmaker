@@ -52,7 +52,7 @@ The library folder holds your characters, outfits, scenes, pictures and saved ke
 | OpenRouter key | The screen What is your OpenRouter key? in setup, or Castmaker's address followed by `/#writer` |
 | RunPod key | The screen What is your RunPod key? in setup |
 
-Setup asks for the keys in this order. OPEN SETUP in SETTINGS → SETUP opens setup from Studio. Setup saves your keys in the library folder and keeps each one until you replace it. It checks a saved Civitai token and a saved RunPod key again each time you reach their screens. A new OpenRouter key has to pass TEST THE WRITER.
+Setup asks for the keys in this order. OPEN SETUP in SETTINGS → SETUP opens setup from Studio, and reads CONNECTIONS once every step is done. Setup saves your keys in the library folder and keeps each one until you replace it. It checks a saved Civitai token and a saved RunPod key again each time you reach their screens. A new OpenRouter key has to pass TEST THE WRITER.
 
 ## The charges
 

@@ -30,7 +30,7 @@
                                                                          
                          
    
-import type { Stage } from './wire.ts'
+import type { Ladder, Stage } from './wire.ts'
 
                                                                   
   
@@ -87,6 +87,11 @@ export function verdictEarned(stage: Stage, acted: boolean): boolean {
    
 export function isSettled(stage: Stage | undefined): boolean {
   return stage !== undefined && (stage.state === 'done' || stage.state === 'degraded')
+}
+
+export function everyStageDone(ladder: Pick<Ladder, 'stages' | 'complete' | 'writer_tested'>): boolean {
+  const writer = ladder.stages.some((one) => one.id === 'writer')
+  return ladder.complete === true && (!writer || ladder.writer_tested === true)
 }
 
 export function studioOffered(stages: Stage[], entry?: 'writer'): boolean {

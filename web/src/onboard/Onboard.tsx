@@ -44,16 +44,18 @@ import { shapeOf, trace } from '../trace.ts'
 import { MACHINE_CHANGED } from '../MachinePill.tsx'
 import { Frame } from './Frame.tsx'
 import { LastAttempt, Choice, Entry, ForeignConfirm, Installing, RehearsalBanner, Rows, Status, Ticker, Trouble, Waiting } from './parts.tsx'
-import { MEASURE, button, ease, ground, ink, type } from './look.ts'
-import { isSettled, studioOffered } from './earned.ts'
+import { MEASURE, button, ease, eyebrow, ground, ink, type } from './look.ts'
+import { everyStageDone, isSettled, studioOffered } from './earned.ts'
 import { cardsFor, markFor } from './cards.ts'
 import type { Card } from './cards.ts'
+import { checkRow, connectionLines } from './connections.ts'
+import type { Line } from './connections.ts'
 import { useSetup } from './wire.ts'
 import { Refused, foreignDetailOf } from './wire.ts'
 import type { ForeignRow } from './wire.ts'
 import { StudioHandoff, LocalPreparation, freshStudioStart, useOpenStudio } from './StudioHandoff.tsx'
 import type { ReactNode } from 'react'
-import type { Action, JobState, Ladder, PodState, Preflight, Stage } from './wire.ts'
+import type { Action, Check, JobState, Ladder, PodState, Preflight, Stage } from './wire.ts'
 
                                                           
   
@@ -104,6 +106,7 @@ export function Onboard({ onStudio, entry, cameFrom }: { onStudio?: () => void, 
                                                                 
   const [started, setStarted] = useState(entry === 'writer' || (cameFrom ?? null) !== null)
   const [wentToRenderer, setWentToRenderer] = useState(false)
+  const [reviewing, setReviewing] = useState(cameFrom === 'studio')
   const [enteredWriter, setEnteredWriter] = useState(false)
                                                                               
                                                                           
@@ -653,6 +656,23 @@ export function Onboard({ onStudio, entry, cameFrom }: { onStudio?: () => void, 
   const firstIndex = cards.findIndex((one) => one.stage === 'first')
   const handoff = studioOffered(ladder.stages, entry)
   const writerLast = studioOffered(ladder.stages)
+
+  if (reviewing && everyStageDone(ladder)) {
+    const lines = connectionLines(ladder, cards, machine, {
+      preflight: async (what) => (await preflight(what)).rows,
+      probe: async (action) => {
+        const answer = await run(action)
+        void reload()
+        return answer
+      },
+    })
+    return <>{banner}<Connections
+      lines={lines}
+      version={version}
+      onStudio={onStudio}
+      onChange={(index) => { setSaid(''); setReviewing(false); setAt(index) }}
+    /></>
+  }
 
   if (card.id === 'renderer.prepare') {
     return <>{banner}<LocalPreparation onNext={() => setAt(was => was + 1)} onBack={() => setAt(was => Math.max(0, was - 1))} />{handoff && <StudioHandoff onStudio={onStudio} />}</>
@@ -1478,6 +1498,61 @@ function Unreachable({ said, onRetry, version }: { said: string, onRetry: () => 
       <div style={{ font: `14px/1.7 ${type.machine}`, color: ink(0.5) }}>
         Open a terminal in the Castmaker folder, run <span style={{ color: ink(0.85) }}>npm start</span>,
         then try again.
+      </div>
+    </Frame>
+  )
+}
+
+const smallButton = (off: boolean) => ({ ...button('quiet', off), padding: '8px 14px', fontSize: 11 })
+
+function Connections({ lines, version, onStudio, onChange }: {
+  lines: Line[]
+  version: string
+  onStudio?: () => void
+  onChange: (index: number) => void
+}) {
+  const [checking, setChecking] = useState('')
+  const [found, setFound] = useState<Record<string, Check[]>>({})
+  const check = async (line: Line) => {
+    setChecking(line.id)
+    try {
+      const rows = await line.check()
+      setFound((was) => ({ ...was, [line.id]: rows.length > 0 ? rows : [checkRow(line.id, line.label, 'warn', 'Nothing could be checked from here.')] }))
+    } catch (cause) {
+      setFound((was) => ({ ...was, [line.id]: [checkRow(line.id, line.label, 'fail', cause instanceof Refused ? cause.said : 'That did not work.')] }))
+    } finally {
+      setChecking('')
+    }
+  }
+  return (
+    <Frame
+      step={4}
+      of={4}
+      eyebrow="CONNECTIONS"
+      question="Everything is connected."
+      version={version}
+      footer={
+        <button type="button" style={button('forward', onStudio === undefined)} disabled={onStudio === undefined} onClick={() => onStudio?.()}>
+          BACK TO STUDIO
+        </button>
+      }
+    >
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        {lines.map((line) => (
+          <div key={line.id} data-line={line.id} style={{ padding: '14px 0', borderTop: `1px solid ${ink(0.1)}` }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '96px 1fr auto auto', gap: 14, alignItems: 'center' }}>
+              <span style={eyebrow}>{line.label}</span>
+              <span style={{ font: `14px/1.5 ${type.ui}`, color: ink(0.85) }}>{line.value}</span>
+              <button type="button" style={smallButton(checking !== '')} disabled={checking !== ''} onClick={() => void check(line)}>
+                {checking === line.id ? 'CHECKING…' : 'CHECK'}
+              </button>
+              {line.change >= 0
+                ? <button type="button" style={smallButton(false)} onClick={() => onChange(line.change)}>CHANGE</button>
+                : <span />}
+            </div>
+            {found[line.id] !== undefined && <div style={{ marginTop: 10 }}><Rows rows={found[line.id]!} /></div>}
+          </div>
+        ))}
       </div>
     </Frame>
   )

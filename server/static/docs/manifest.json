@@ -142,14 +142,14 @@
     "docs/src/content/docs/index.md": "09f60ae64e941276b9abf5232e67ae1900d27544dab14a70473c42309f09e1b4",
     "docs/src/content/docs/user-guide/before-you-start.md": "8a4797b3fafd75744a6d500ad270131278d96e1aa7be2abcf86e624c92c57ff4",
     "docs/src/content/docs/user-guide/characters.md": "ddf5789553e393976d812c621e733a92c6770964d396d0baa8cdde8cb836ca28",
-    "docs/src/content/docs/user-guide/cheat-sheet.md": "2b6044100755b9394ac5f40090fe616e4d527d55d1bf168bce26fe04f32f3b94",
+    "docs/src/content/docs/user-guide/cheat-sheet.md": "c7a8b3f1f27d717c07caca633ec0ebb9a7430c96b7b850e09a3f49fe41fc02e8",
     "docs/src/content/docs/user-guide/first-hero.md": "e609d8662097f873f43282c35b6e0ee817a9c5975a6fc94750cdb653fd58b42f",
     "docs/src/content/docs/user-guide/gallery.md": "df5d80108267efeccdb54e587fea71eec853d34362693b66bdd0605ca2608c72",
     "docs/src/content/docs/user-guide/index.md": "1da102be1b28019a2c58352fd082fe8cdfc077af7fa541e64160a08e2e9c91cc",
     "docs/src/content/docs/user-guide/installation.md": "0fcd63e05b4f2ce11b8179787241569c2190a2a166cf28e5cea81e19d6562ab0",
     "docs/src/content/docs/user-guide/jobs.md": "812ae03b63a7e05c00738cd1cb8c703fba96bfa17fd823c887c7e6f633790620",
     "docs/src/content/docs/user-guide/scenes.md": "0e91b0491d5e65fb487ba4d4fcd6cd102790efe57856e016b8fed73afeaffd47",
-    "docs/src/content/docs/user-guide/settings.md": "1a12ca94e26903b984d8ac79c04301b313dbfdaf644b5438681ef747c227ac65",
+    "docs/src/content/docs/user-guide/settings.md": "449484885f9fbfefa4a083beecd2fca3b09bd503fb8deaa9ca79c6fcbbdda4ae",
     "docs/src/content/docs/user-guide/setup.md": "b7e95129e64e3dd3e8e1259f3282dcca33f57b55c7b9ab154e8171db11a21834",
     "docs/src/content/docs/user-guide/sharing.md": "ed436d3973b159c346a3d2129fe23c5162671ed465a6f315e6f69fccf981b646",
     "docs/src/content/docs/user-guide/stop-and-uninstall.md": "d7d79773fbd5b97772ad348a90a9a09ef9ebb1fe32b66bdfc2a6d5f27d88061f",
@@ -959,8 +959,8 @@
       "bytes": 72776
     },
     "search-index.json": {
-      "sha256": "6f0515bd28874440f09a9349078efe35ce8ef17aa323e5c17a383359fbbbe536",
-      "bytes": 411149
+      "sha256": "cfa67124f3e70dbf2f3f73a70b432026208d955ab65e6214ad3fa36921e2f6c0",
+      "bytes": 411407
     },
     "user-guide/before-you-start/index.html": {
       "sha256": "5447f2b0a5803ad631bea96c969dd9d1b673e5d399d539661a2d9465db69309c",
@@ -971,8 +971,8 @@
       "bytes": 56629
     },
     "user-guide/cheat-sheet/index.html": {
-      "sha256": "f5d4998466d061cc67f968684b0cfb8dffdad77702289415f1ed2f6a53ae9ae7",
-      "bytes": 56171
+      "sha256": "2b4e67a88ac0063319d593cfb60d48893a2558c318a174039fd47a8496eb3c46",
+      "bytes": 56218
     },
     "user-guide/first-hero/index.html": {
       "sha256": "7cc44fcaa9e878c07d54d94ab98be68a10c62eb63fae5bc1c72c3b26b1bc9668",
@@ -999,8 +999,8 @@
       "bytes": 62056
     },
     "user-guide/settings/index.html": {
-      "sha256": "d48b6055f335fcce220549cc4d4533017d691c71ab70991663759fe45677a46d",
-      "bytes": 65988
+      "sha256": "74e52fb0642edc8a88fc54cea281e0839414e51e18a5da3aead8ae76ad1bea6c",
+      "bytes": 66199
     },
     "user-guide/setup/index.html": {
       "sha256": "5427a8f15b410f577f00a0e7729c3b396faea05a1d2655b882d72320c7d38523",

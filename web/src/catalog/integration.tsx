@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { Snapshot } from '../onboarding/contract.ts';
+import { everyStageDone } from '../onboard/earned.ts';
+import type { Ladder } from '../onboard/wire.ts';
 import { CREAM, cream, ghostBtn, mono, primaryBtn, sans, serif } from './ui';
 
 export const SetupContext = createContext<((target?: 'renderer') => void) | null>(null);
@@ -23,14 +25,30 @@ export async function readReadiness(signal?: AbortSignal): Promise<Snapshot> {
     }
 }
 
+export async function readSetupDone(signal?: AbortSignal): Promise<boolean> {
+    const response = await fetch('/api/setup/ladder', { signal, credentials: 'same-origin', redirect: 'error' });
+    if (!response.ok) return false;
+    const ladder = await response.json() as Partial<Ladder> | null;
+    return !!ladder && Array.isArray(ladder.stages) && everyStageDone(ladder as Ladder);
+}
+
 export function SetupPanel() {
     const onSetup = useContext(SetupContext);
+    const [done, setDone] = useState<boolean | null>(null);
+    useEffect(() => {
+        const controller = new AbortController();
+        readSetupDone(controller.signal).then(setDone).catch(() => {
+            if (!controller.signal.aborted) setDone(false);
+        });
+        return () => controller.abort();
+    }, []);
     return <div style={{ maxWidth: 720 }}>
         <div style={{ font: `500 25px ${serif}`, color: CREAM }}>Your Studio connections</div>
         <p style={{ font: `14px/1.65 ${sans}`, color: cream(.6) }}>
-            Connect your prompt assistant and renderer, install RPG, or resume an unfinished setup. Your characters, scenes and images stay in your local catalog.
+            {done ? 'Your writer, renderer, disk and keys. Check or change any of them.'
+                : 'Connect your prompt assistant and renderer, install RPG, or resume an unfinished setup. Your characters, scenes and images stay in your local catalog.'}
         </p>
-        <button type="button" style={primaryBtn} onClick={() => onSetup?.()} disabled={!onSetup}>OPEN SETUP</button>
+        <button type="button" style={primaryBtn} onClick={() => onSetup?.()} disabled={!onSetup}>{done ? 'CONNECTIONS' : 'OPEN SETUP'}</button>
     </div>;
 }
 

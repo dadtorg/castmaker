@@ -46,6 +46,11 @@ const dataSeeds: { original: string; replacement: string; once: boolean }[] = [
     replacement: 'useState<PerfReport | null>(globalThis.__opsFixture.perf ?? null)', once: true },
 ]
 
+const setupSeeds: { original: string; replacement: string; once: boolean }[] = [
+  { original: 'useState<boolean | null>(null)',
+    replacement: 'useState<boolean | null>(globalThis.__opsFixture.setupDone ?? null)', once: true },
+]
+
 const themeSeeds: { original: string; replacement: string; once: boolean }[] = [
   { original: 'useState<RenderDefaultRow[] | null>(null)',
     replacement: 'useState<RenderDefaultRow[] | null>(globalThis.__opsFixture.stacks)', once: true },
@@ -67,7 +72,7 @@ const entry = `
   import React from 'react';
   import {renderToStaticMarkup} from 'react-dom/server';
   import {setStrings, t} from './src/catalog/i18n';
-  import {SetupContext} from './src/catalog/integration';
+  import {SetupContext, SetupPanel} from './src/catalog/integration';
   import {RenderingPanel, RunpodPanel, PerformancePanel} from './src/catalog/ops-panels';
   import {DataPanel} from './src/catalog/components/DataPanel';
   import {ThemeDefaults} from './src/catalog/components/ThemeDefaults';
@@ -82,6 +87,7 @@ const entry = `
     if (name === 'data') child = <DataPanel cat="rpg" vocab={vocab}/>;
     if (name === 'themes') child = <ThemeDefaults/>;
     if (name === 'performance') child = <PerformancePanel/>;
+    if (name === 'setup') child = <SetupPanel/>;
     return renderToStaticMarkup(<SetupContext.Provider value={noop}>{child}</SetupContext.Provider>);
   }
   export function say(key, vars) {
@@ -101,6 +107,9 @@ await build({
       }))
       builder.onLoad({ filter: /\/catalog\/components\/DataPanel\.tsx$/ }, async (args) => ({
         contents: seeded(await readFile(args.path, 'utf8'), dataSeeds), loader: 'tsx',
+      }))
+      builder.onLoad({ filter: /\/catalog\/integration\.tsx$/ }, async (args) => ({
+        contents: seeded(await readFile(args.path, 'utf8'), setupSeeds), loader: 'tsx',
       }))
       builder.onLoad({ filter: /\/catalog\/components\/ThemeDefaults\.tsx$/ }, async (args) => ({
         contents: seeded(await readFile(args.path, 'utf8'), themeSeeds), loader: 'tsx',
@@ -239,6 +248,18 @@ test('Prompts written under older rules: plain words, never the rules digest, on
   assert.match(html, /Mystery.*1 prompt · CASES 1 · KIT 0 · 2 held for age verification.*REWRITE 1 PROMPT</s)
   assert.equal(settings.say('ops.data.rewrite_queued', { n: 43 }), 'Queued 43 rewrites. They run behind anything you ask for.')
   assert.equal(settings.say('ops.data.rewrite_queued', { n: 1 }), 'Queued 1 rewrite. It runs behind anything you ask for.')
+})
+
+test('Settings says CONNECTIONS once setup is done, and OPEN SETUP only while a stage is not', () => {
+  const done = settings.render('setup', { setupDone: true })
+  assert.match(done, />CONNECTIONS</)
+  assert.match(done, /Check or change any of them\./)
+  assert.doesNotMatch(done, /OPEN SETUP|unfinished/i)
+  const open = settings.render('setup', { setupDone: false })
+  assert.match(open, />OPEN SETUP</)
+  assert.doesNotMatch(open, />CONNECTIONS</)
+  const unknown = settings.render('setup', {})
+  assert.match(unknown, />OPEN SETUP</)
 })
 
 test('Data tab words nothing with a theme noun of its own', async () => {
