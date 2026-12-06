@@ -66,7 +66,7 @@ function seeded(source: string, list: { original: string; replacement: string; o
 const entry = `
   import React from 'react';
   import {renderToStaticMarkup} from 'react-dom/server';
-  import {setStrings} from './src/catalog/i18n';
+  import {setStrings, t} from './src/catalog/i18n';
   import {SetupContext} from './src/catalog/integration';
   import {RenderingPanel, RunpodPanel, PerformancePanel} from './src/catalog/ops-panels';
   import {DataPanel} from './src/catalog/components/DataPanel';
@@ -83,6 +83,10 @@ const entry = `
     if (name === 'themes') child = <ThemeDefaults/>;
     if (name === 'performance') child = <PerformancePanel/>;
     return renderToStaticMarkup(<SetupContext.Provider value={noop}>{child}</SetupContext.Provider>);
+  }
+  export function say(key, vars) {
+    setStrings(${JSON.stringify(strings)}, 'en');
+    return t(key, vars);
   }
 `
 
@@ -101,9 +105,9 @@ await build({
       builder.onLoad({ filter: /\/catalog\/components\/ThemeDefaults\.tsx$/ }, async (args) => ({
         contents: seeded(await readFile(args.path, 'utf8'), themeSeeds), loader: 'tsx',
       }))
-      builder.onResolve({ filter: /^\.\.\/store$/ }, () => ({ path: 'store', namespace: 'store-stub' }))
+      builder.onResolve({ filter: /^\.\.?\/store$/ }, () => ({ path: 'store', namespace: 'store-stub' }))
       builder.onLoad({ filter: /.*/, namespace: 'store-stub' }, () => ({
-        contents: 'export const useStore = () => globalThis.__opsFixture.store;', loader: 'js',
+        contents: 'export const useStore = () => globalThis.__opsFixture.store ?? {};', loader: 'js',
       }))
     },
   }],
@@ -112,6 +116,7 @@ await build({
 const require = createRequire(import.meta.url)
 const settings = require(join(bundleRoot, 'settings.cjs')) as {
   render: (name: string, fixture: Record<string, unknown>) => string
+  say: (key: string, vars?: Record<string, string | number>) => string
 }
 
 const descriptors = ['window', 'document', 'localStorage', 'sessionStorage', 'fetch'].map(
@@ -188,6 +193,7 @@ test('Data tab shows disk use, the removal choices, upkeep, stale plates and bac
   const html = settings.render('data', {
     report,
     stalePlates: { law: '1', total: 4, genres: [{ category: 'rpg', rewritable: 4, cards: 3, outfits: 1, with_renders: 2, held: 0 }] },
+    store: { meta: { categories: { rpg: { label: 'Fantasy', page_label: 'HEROES', wardrobe_label: 'ARMORY' } } } },
     backups: [{ name: '20260926T120000Z', created_at: '2026-09-26T12:00:00Z', db_sha256: 'abc', db_bytes: 1000, tables: {}, render_files: 5, render_bytes: 2000 }],
   })
   assert.match(html, /REMOVE FOR GOOD · Fantasy/)
@@ -199,10 +205,40 @@ test('Data tab shows disk use, the removal choices, upkeep, stale plates and bac
   assert.match(html, /3 frame rows point at something that no longer exists/)
   assert.match(html, /12 records each carry a full copy of their theme settings/)
   assert.match(html, /2 frames are recorded but not on this machine/)
-  assert.match(html, /rpg/)
+  assert.match(html, /Prompts written under older rules/)
+  assert.match(html, /4 prompts · HEROES 3 · ARMORY 1/)
+  assert.match(html, /REWRITE 4 PROMPTS/)
   assert.match(html, /20260926T120000Z/)
   assert.doesNotMatch(html, /video/i)
   assert.doesNotMatch(html, /https?:\/\//)
+})
+
+test('Prompts written under older rules: plain words, never the rules digest, one line a theme', () => {
+  const law = '7d3f0c9a41b2e6f8'
+  const html = settings.render('data', {
+    report: {
+      database: { path: '/x/catalog.db', bytes: 1, wal_bytes: 0, shm_bytes: 0, schema_version: 5, tables: [] },
+      frames: { rows: 0, present: 0, missing_on_this_machine: 0, bytes: 0 },
+      prune: { keep_days: 30, orphan_removable: 0, orphan_bytes: 0, orphan_starred_kept: 0, categories: [], never_removed: '' },
+      shrink: { rows: 0, bytes: 0, tables: [], versions_stored: 1 },
+    },
+    stalePlates: { law, total: 44, genres: [
+      { category: 'rpg', rewritable: 43, cards: 12, outfits: 31, with_renders: 20, held: 0 },
+      { category: 'mystery', rewritable: 1, cards: 1, outfits: 0, with_renders: 0, held: 2 },
+    ] },
+    store: { meta: { categories: {
+      rpg: { label: 'Fantasy', page_label: 'HEROES', wardrobe_label: 'ARMORY' },
+      mystery: { label: 'Mystery', page_label: 'CASES', wardrobe_label: 'KIT' },
+    } } },
+  })
+  assert.doesNotMatch(html, new RegExp(law))
+  assert.doesNotMatch(html, /\blaw\b|stale plates/i)
+  assert.match(html, /Prompts written under older rules/)
+  assert.match(html, /Rewriting uses the writer only: no GPU, no new frames\. Your images stay as they are\./)
+  assert.match(html, /Fantasy.*43 prompts · HEROES 12 · ARMORY 31.*REWRITE 43 PROMPTS/s)
+  assert.match(html, /Mystery.*1 prompt · CASES 1 · KIT 0 · 2 held for age verification.*REWRITE 1 PROMPT</s)
+  assert.equal(settings.say('ops.data.rewrite_queued', { n: 43 }), 'Queued 43 rewrites. They run behind anything you ask for.')
+  assert.equal(settings.say('ops.data.rewrite_queued', { n: 1 }), 'Queued 1 rewrite. It runs behind anything you ask for.')
 })
 
 test('Data tab words nothing with a theme noun of its own', async () => {

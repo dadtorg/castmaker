@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { SetupContext } from './integration';
+import { useStore } from './store';
 import { t } from './i18n';
 import { AMBER, CREAM, amberBox, cream, disabledBtn, ghostBtn, mono, primaryBtn, sans, serif } from './ui';
 import {
@@ -168,6 +169,7 @@ export function RunpodPanel() {
                                                                               
 
 export function StalePlatesSection() {
+    const { meta } = useStore();
     const [plan, setPlan] = useState<StalePlatesPlan | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
     const [message, setMessage] = useState('');
@@ -183,23 +185,32 @@ export function StalePlatesSection() {
     };
     return <div style={{ marginBottom: 26 }}>
       <div style={{ font: `600 13px ${mono}`, letterSpacing: '.12em', color: AMBER, marginBottom: 10 }}>
-        {t('ops.data.stale_title', { law: plan.law })}
+        {t('ops.data.stale_title')}
       </div>
       {message && <Note text={message} />}
-      {plan.genres.length === 0 ? <div style={{ font: `italic 14px ${serif}`, color: cream(0.45) }}>{t('ops.data.stale_empty')}</div> :
+      {plan.genres.length === 0 ? <div style={{ font: `italic 14px ${serif}`, color: cream(0.45) }}>{t('ops.data.stale_empty')}</div> : <>
+        <div style={{ font: `italic 13px ${serif}`, color: cream(0.7), marginBottom: 10 }}>{t('ops.data.stale_note')}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {plan.genres.map((g) => (<div key={g.category} style={{ display: 'flex', alignItems: 'center', gap: 12,
+          {plan.genres.map((g) => {
+            const vocab = meta?.categories?.[g.category as keyof typeof meta.categories];
+            return (<div key={g.category} style={{ display: 'flex', alignItems: 'center', gap: 12,
               border: `1px solid ${cream(0.1)}`, borderRadius: 6, padding: '10px 14px' }}>
-            <div style={{ font: `13px ${mono}`, color: CREAM, minWidth: 90 }}>{g.category}</div>
+            <div style={{ font: `13px ${mono}`, color: CREAM, minWidth: 90 }}>{vocab?.label || g.category}</div>
             <div style={{ font: `12px ${sans}`, color: cream(0.55), flex: 1 }}>
-              {t('ops.data.stale_detail', { cards: g.cards, outfits: g.outfits, held: g.held })}
+              {t('ops.data.stale_detail', {
+                  n: g.cards + g.outfits, cards: g.cards, outfits: g.outfits,
+                  cards_word: vocab?.page_label || '', outfits_word: vocab?.wardrobe_label || '',
+              })}
+              {g.held > 0 && <> · {t('ops.data.stale_held', { held: g.held })}</>}
             </div>
             <button type="button" style={g.rewritable === 0 || busy === g.category ? disabledBtn : ghostBtn}
                     disabled={g.rewritable === 0 || busy === g.category} onClick={() => rewrite(g.category, g.rewritable)}>
               {busy === g.category ? t('action.working') : t('ops.data.rewrite_action', { n: g.rewritable })}
             </button>
-          </div>))}
-        </div>}
+          </div>);
+          })}
+        </div>
+      </>}
     </div>;
 }
 
