@@ -8,6 +8,7 @@ import { AMBER, CREAM, cream, ghostBtn, mono, primaryBtn, sans, serif } from '..
 import { ActionBtn, SectionLabel } from './bits';
 import { CreateFromDialog, type Created, type Swap } from './CreateFromDialog';
 import type { Card, DropInExport, DropInPreview, Scene } from '../types';
+import { isThemeZip, takeThemeZip } from './ThemesPanel';
 const OVERLAY: React.CSSProperties = {
     position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(6,5,4,.78)',
     display: 'grid', placeItems: 'center', padding: 24,
@@ -176,7 +177,7 @@ async function importAndDuplicate(pending: Pending, body: Record<string, unknown
 }
 const carriesFile = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files');
 export function DropInButton() {
-    const { flash, navigate, action } = useStore();
+    const { flash, navigate, action, setPage } = useStore();
     const [duplicateOf, setDuplicateOf] = useState<Scene | null>(null);
     const here = usePageSubject();
     const [seat, setSeat] = useState<Seat | null>(null);
@@ -225,6 +226,11 @@ export function DropInButton() {
             const file = e.dataTransfer?.files?.[0];
             if (!file)
                 return;
+            if (isThemeZip(file)) {
+                setPage('settings');
+                takeThemeZip(file);
+                return;
+            }
             if (!/\.(json|txt)$/i.test(file.name)) {
                 flash(t('dropin.nothing'));
                 return;
@@ -244,7 +250,7 @@ export function DropInButton() {
             window.removeEventListener('dragover', over);
             window.removeEventListener('drop', drop);
         };
-    }, [flash]);
+    }, [flash, setPage]);
     return (<>
       {dragging && !open && (<div style={{
                 position: 'fixed', inset: 0, zIndex: 95, pointerEvents: 'none',

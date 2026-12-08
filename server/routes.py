@@ -34,12 +34,12 @@ MODES: dict[str, tuple[str, tuple[str, ...]]] = {
 
 URL_SETTINGS = ("COMFY_URL", "WRITER_URL")
 
-TASK_KINDS = ("build_local_pack", "stock_drive", "rent_pod", "set_up_renderer", "install_models", "prepare_themes")
+TASK_KINDS = ("build_local_pack", "stock_drive", "rent_pod", "set_up_renderer", "install_models", "prepare_themes", "fix_comfy")
 
 DANGER_KINDS = ("rent_pod", "stock_drive", "set_up_renderer", "prepare_themes")
 
 JOB_FOR = {"stock_drive": "stock", "rent_pod": "provision", "set_up_renderer": "provision",
-           "install_models": "download", "prepare_themes": "themes"}
+           "install_models": "download", "prepare_themes": "themes", "fix_comfy": "adopt"}
 
 NO_RENTING = (
     "renting is not implemented in this checkout: farm/runpod/ holds no code, "
@@ -1165,6 +1165,22 @@ def _start_long(kind: str, *,
         if not writer_tested(settings):
             raise ApiError("conflict", f"Renting was refused before anything started: {WRITER_UNTESTED}",
                            detail={"kind": kind, "blocking": ["writer"]})
+
+    if kind == "fix_comfy":
+        from server import local_comfy
+
+        if not local_comfy.enabled(settings):
+            raise ApiError("conflict", "Using your own ComfyUI is not switched on in this version.",
+                           detail={"kind": kind})
+
+        def adopt_work(progress: Any) -> dict[str, Any]:
+            return local_comfy.fix(settings, progress)
+
+        try:
+            jobs.start(job, adopt_work, steps=1)
+        except jobs.JobError as exc:
+            raise ApiError("conflict", str(exc), detail={"kind": kind, "job": job}) from None
+        return {"kind": kind, "job": job, "started": True}
 
     if kind == "prepare_themes":
         from farm.runpod import managed_walk

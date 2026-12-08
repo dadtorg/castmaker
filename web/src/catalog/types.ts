@@ -497,6 +497,7 @@ export interface Vocab {
     default_aspect_ratio: string;
     default_style: string;
     wardrobe_label: string;
+    ladder_words?: LadderWords;
     set_versions?: {
         key: string;
         label: string;
@@ -563,6 +564,10 @@ export interface Meta {
     };
     intensity_rungs?: Record<string, IntensityRung[]>;
     crop_face_states: Record<string, 'subject' | 'incidental' | 'absent'>;
+}
+export interface LadderWords {
+    name: string;
+    hints: Record<string, string>;
 }
 export interface IntensityRung {
     level: number;

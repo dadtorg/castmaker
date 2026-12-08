@@ -1,19 +1,24 @@
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError, api } from './api.ts'
 import { locale, t } from './catalog/i18n.ts'
-import { AMBER, CREAM, cream, mono, systemPill } from './catalog/ui.ts'
+import { AMBER, CREAM, cream, mono, sans, systemPill } from './catalog/ui.ts'
 import { shapeOf, trace } from './trace.ts'
-import { BUG_GAP } from './BugReport.tsx'
+import { BugButton } from './BugReport.tsx'
 
 export const MACHINE_CHANGED = 'castmaker:machine-changed'
+export const MACHINE_START = 'castmaker:machine-start'
 
 const LOOK_BUSY_MS = 4000
 const LOOK_QUIET_MS = 20000
-const LABEL_MS = 8000
+const NEW_MS = 4000
 const IDLE_MINUTES = 15
 const LEASE_SECONDS = IDLE_MINUTES * 60
 export const WIDE = 'min(340px, calc(100vw - 28px))'
 const STOP_RED = '#DF7F73'
+const CORAL = '#E07A5F'
+const GREEN = '#8FBF7F'
+const EMPTY_RING = '#3A332C'
+export const CLUSTER = 196
 
 export type MachineWord = 'off' | 'starting' | 'ready' | 'rendering' | 'stopping' | 'trouble'
 
@@ -55,6 +60,8 @@ export interface MachineState {
   per_minute: number
   images?: number
   per_image?: number | null
+  run_per_image?: number | null
+  today?: number | null
   frames?: MachineFrame[]
   last_run?: { images: number, spent: number } | null
   quote?: { gpu: string, hourly?: number | null } | null
@@ -115,19 +122,48 @@ export function pillWords(seen: MachineState | null, now = Date.now() / 1000): s
   return words
 }
 
-export function startsItself(seen: MachineState | null, screen: PillScreen, arrived: boolean, startedFor: number): boolean {
+export function startsItself(seen: MachineState | null, screen: PillScreen, startedFor: number): boolean {
   if (seen === null || screen !== 'studio' || !seen.can_start) return false
-  return arrived || seen.waiting > startedFor
+  return seen.waiting > startedFor
 }
 
-const RADIUS = 9
+export function pillFigure(seen: MachineState | null, now = Date.now() / 1000): { big: string, small: string } {
+  if (seen === null) return { big: t('machine.pill_unknown'), small: '' }
+  switch (seen.state) {
+    case 'starting': return {
+      big: seen.steps > 0 ? `${seen.step}/${seen.steps}` : t('machine.fig_starting'),
+      small: seen.began_at != null ? `· ${elapsed(now - seen.began_at)}` : '',
+    }
+    case 'rendering': return { big: money(seen.spent ?? 0), small: '' }
+    case 'ready': return seen.idle_stop_at != null
+      ? { big: elapsed(seen.idle_stop_at - now), small: t('machine.fig_left') }
+      : { big: money(seen.spent ?? 0), small: '' }
+    case 'stopping': return { big: t('machine.fig_stopping'), small: '' }
+    case 'trouble': return { big: t('machine.fig_trouble'), small: '' }
+    default: return finite(seen.today) && seen.today > 0
+      ? { big: money(seen.today), small: t('machine.fig_today') }
+      : { big: t('machine.fig_off'), small: '' }
+  }
+}
+
+export function perImageLine(seen: MachineState): string {
+  const session = seen.run_per_image ?? null
+  const lifetime = seen.per_image ?? null
+  const parts = [
+    session !== null ? t('machine.per_image_session', { money: money(session) }) : '',
+    lifetime !== null ? t('machine.per_image_lifetime', { money: money(lifetime) }) : '',
+  ].filter(Boolean)
+  return parts.join(' · ')
+}
+
+const RADIUS = 10
 const AROUND = 2 * Math.PI * RADIUS
 
 function Arc({ from, length, colour, width, pulse = false }: { from: number, length: number, colour: string, width: number, pulse?: boolean }) {
   return (
-    <circle cx="11" cy="11" r={RADIUS} fill="none" stroke={colour} strokeWidth={width}
-      strokeDasharray={`${Math.max(0, length)} ${AROUND}`} strokeDashoffset={-from} transform="rotate(-90 11 11)"
-      style={pulse ? { animation: 'catPulse 1.4s infinite' } : undefined} />
+    <circle cx="13" cy="13" r={RADIUS} fill="none" stroke={colour} strokeWidth={width}
+      strokeDasharray={`${Math.max(0, length)} ${AROUND}`} strokeDashoffset={-from} transform="rotate(-90 13 13)"
+      className={pulse ? 'machine-pulse' : undefined} />
   )
 }
 
@@ -135,33 +171,33 @@ export function Ring({ seen, now }: { seen: MachineState | null, now: number }) 
   const word = seen?.state
   const count = seen !== null && seen.steps > 0 ? seen.steps : 6
   const segment = AROUND / count
-  let marks = <Arc from={0} length={AROUND} colour={cream(0.4)} width={1} />
+  let marks = <Arc from={0} length={AROUND} colour={EMPTY_RING} width={3} />
   if (seen !== null && word === 'starting') {
     const done = Math.max(0, seen.step - 1)
     marks = <>{Array.from({ length: count }, (_unused, index) => (
-      <Arc key={index} from={index * segment + 1.2} length={segment - 2.4} width={3}
-        colour={index <= done ? CREAM : cream(0.22)} pulse={index === done} />
+      <Arc key={index} from={index * segment + 1.5} length={segment - 3} width={3.5}
+        colour={index < done ? AMBER : index === done ? `${AMBER}88` : EMPTY_RING} pulse={index === done} />
     ))}</>
   } else if (word === 'rendering') {
     marks = <>
-      <Arc from={0} length={AROUND} colour={AMBER} width={3} />
-      <circle cx="11" cy="11" r="3.5" fill={AMBER} style={{ animation: 'catPulse 1.4s infinite' }} />
+      <Arc from={0} length={AROUND} colour={AMBER} width={3.5} />
+      <circle cx="13" cy="13" r="4" fill={AMBER} className="machine-pulse" />
     </>
   } else if (seen !== null && word === 'ready') {
     const left = seen.idle_stop_at == null ? 1 : Math.min(1, Math.max(0, (seen.idle_stop_at - now) / LEASE_SECONDS))
     marks = <>
-      <Arc from={0} length={AROUND} colour={cream(0.22)} width={1} />
-      <Arc from={0} length={AROUND * left} colour={AMBER} width={3} />
+      <Arc from={0} length={AROUND} colour={`${GREEN}33`} width={3} />
+      <Arc from={0} length={AROUND * left} colour={GREEN} width={3.5} />
     </>
   } else if (word === 'stopping') {
-    marks = <circle cx="11" cy="11" r={RADIUS} fill="none" stroke={CREAM} strokeWidth={1.5} strokeDasharray="2 3" />
+    marks = <circle cx="13" cy="13" r={RADIUS} fill="none" stroke={cream(0.7)} strokeWidth={3} strokeDasharray="4 4" />
   } else if (word === 'trouble') {
     marks = <>
-      <Arc from={0} length={AROUND} colour={AMBER} width={1.5} />
-      <text x="11" y="15" textAnchor="middle" fill={AMBER} style={{ font: `700 11px ${mono}` }}>!</text>
+      <Arc from={0} length={AROUND} colour={CORAL} width={3.5} />
+      <text x="13" y="18" textAnchor="middle" fill={CORAL} style={{ font: `700 13px ${mono}` }}>!</text>
     </>
   }
-  return <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style={{ flex: 'none' }}>{marks}</svg>
+  return <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" style={{ flex: 'none' }}>{marks}</svg>
 }
 
 const LINE = { font: `10.5px/1.6 ${mono}`, color: cream(0.62), fontVariantNumeric: 'tabular-nums' } as const
@@ -264,7 +300,7 @@ export function MachinePanel({ seen, screen, busy, note, asking, reportWord, onS
 }) {
   const [advising, setAdvising] = useState(false)
   const word = seen?.state
-  const perImage = seen?.per_image ?? null
+  const perImage = seen?.run_per_image ?? seen?.per_image ?? null
   const summary = (images: number, spent: number): [string, string][] => [
     [String(images), t('machine.images_word')],
     [money(spent), t('machine.spent_word')],
@@ -277,7 +313,7 @@ export function MachinePanel({ seen, screen, busy, note, asking, reportWord, onS
   )
   return (
     <div className="machine-panel" role="dialog" aria-label={t('machine.title')} style={{
-      position: 'fixed', right: 14, bottom: 58, zIndex: 45, width: WIDE, boxSizing: 'border-box',
+      position: 'fixed', right: 14, bottom: 72, zIndex: 45, width: WIDE, boxSizing: 'border-box',
       background: 'rgba(29,25,22,.97)', border: `1px solid ${cream(0.14)}`, borderRadius: 10,
       boxShadow: '0 18px 44px rgba(0,0,0,.5)', padding: '14px 16px 12px', display: 'flex', flexDirection: 'column', gap: 12,
     }}>
@@ -300,16 +336,16 @@ export function MachinePanel({ seen, screen, busy, note, asking, reportWord, onS
         <>
           <div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 9 }}>
-              <span style={BIG}>{money(perImage ?? seen.spent ?? 0)}</span>
-              <span style={WORD}>{perImage !== null ? t('machine.per_image_avg') : t('machine.spent_word')}</span>
+              <span style={BIG}>{money(seen.spent ?? 0)}</span>
+              <span style={WORD}>{t('machine.spent_session')}</span>
             </div>
             {seen.per_minute > 0 && <div style={{ ...MID, marginTop: 7 }}>{t('machine.per_hour', { n: perHour(seen) })}</div>}
           </div>
           <Figures items={[
             [String(seen.images ?? 0), t('machine.done')],
             [String(seen.waiting + seen.rendering), t('machine.waiting_word')],
-            [money(seen.spent ?? 0), t('machine.spent_word')],
           ]} />
+          {perImageLine(seen) !== '' && <div className="machine-per-image" style={{ ...LINE, color: CREAM }}>{perImageLine(seen)}</div>}
         </>
       )}
       {seen !== null && word === 'ready' && (
@@ -321,6 +357,7 @@ export function MachinePanel({ seen, screen, busy, note, asking, reportWord, onS
             </div>
           )}
           <Figures items={summary(seen.images ?? 0, seen.spent ?? 0)} />
+          {perImageLine(seen) !== '' && <div className="machine-per-image" style={LINE}>{perImageLine(seen)}</div>}
         </>
       )}
       {seen !== null && word === 'off' && seen.last_run != null && (
@@ -391,32 +428,79 @@ export function MachinePanel({ seen, screen, busy, note, asking, reportWord, onS
   )
 }
 
-export function FrameStrip({ frames, label }: { frames: MachineFrame[], label: string }) {
-  return (
-    <div className="machine-frames" style={{
-      position: 'fixed', right: `calc(${WIDE} + ${22 + BUG_GAP}px)`, bottom: 14, zIndex: 30,
-      display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6,
-    }}>
-      {label !== '' && (
-        <div style={{ font: `10px ${mono}`, color: CREAM, background: 'rgba(29,25,22,.9)', border: `1px solid ${cream(0.14)}`, borderRadius: 6, padding: '3px 8px', whiteSpace: 'nowrap' }}>
-          {label}
-        </div>
-      )}
-      <div style={{ display: 'flex', flexDirection: 'row-reverse', gap: 6 }}>
-        {frames.map((frame, index) => (
-          <a key={frame.file} className={`machine-frame machine-frame-${index}`} href={frame.href} aria-label={[frame.place, frame.name].filter(Boolean).join(' · ')}>
-            <img src={frame.file} alt="" width={60} height={60} loading="lazy" style={{
-              display: 'block', width: 60, height: 60, objectFit: 'cover', borderRadius: 6, boxSizing: 'border-box',
-              border: index === 0 ? `2px solid ${CREAM}` : `1px solid ${cream(0.18)}`,
-            }} onError={(event) => { (event.currentTarget.parentElement as HTMLElement).style.display = 'none' }} />
-          </a>
-        ))}
+const STACK_H = 138
+
+function frameLabel(frame: MachineFrame): string {
+  return [frame.place, frame.name].filter(Boolean).join(' · ')
+}
+
+function hide(event: { currentTarget: HTMLImageElement }): void {
+  (event.currentTarget.closest('a') as HTMLElement | null)?.style.setProperty('display', 'none')
+}
+
+export function FrameStack({ frames, total, dim = false, fresh = false }: { frames: MachineFrame[], total: number, dim?: boolean, fresh?: boolean }) {
+  const [fanned, setFanned] = useState(false)
+  if (frames.length === 0) return null
+  const more = Math.max(0, total - 1)
+  const top = frames[0]!
+  const card = (frame: MachineFrame, index: number) => (
+    <img src={frame.file} alt="" loading="lazy" onError={hide} style={{
+      display: 'block', width: '100%', height: '100%', objectFit: 'cover', borderRadius: index === 0 ? 12 : 9,
+    }} />
+  )
+  if (fanned) {
+    const five = frames.slice(0, 5).reverse()
+    return (
+      <div className="machine-frames machine-fan" onMouseLeave={() => setFanned(false)} style={{
+        position: 'absolute', right: 0, bottom: '100%', marginBottom: 8, height: STACK_H,
+        display: 'flex', gap: 6, alignItems: 'flex-end', justifyContent: 'flex-end',
+      }}>
+        {five.map((frame, index) => {
+          const newest = index === five.length - 1
+          return (
+            <a key={frame.file} href={frame.href} aria-label={frameLabel(frame)} title={frameLabel(frame)} style={{
+              flex: 'none', width: newest ? 96 : 58, height: newest ? 130 : 78, borderRadius: 9, overflow: 'hidden', boxSizing: 'border-box',
+              border: newest ? `2px solid ${CREAM}` : `1px solid ${cream(0.25)}`, boxShadow: '0 6px 16px rgba(0,0,0,.45)',
+            }}>{card(frame, 1)}</a>
+          )
+        })}
       </div>
+    )
+  }
+  return (
+    <div className={`machine-frames${dim ? ' machine-dim' : ''}`} onMouseEnter={() => setFanned(true)} style={{
+      position: 'relative', height: STACK_H, marginBottom: 8, filter: dim ? 'brightness(.6)' : undefined,
+    }}>
+      {frames.slice(1, 3).reverse().map((frame) => {
+        const depth = frames.indexOf(frame)
+        return (
+          <div key={frame.file} aria-hidden="true" style={{
+            position: 'absolute', inset: 0, borderRadius: 12, overflow: 'hidden', border: `1px solid ${cream(0.25)}`,
+            boxShadow: '0 6px 16px rgba(0,0,0,.45)',
+            transform: depth === 2 ? 'translate(-14px,-10px) rotate(-6deg) scale(.94)' : 'translate(-7px,-5px) rotate(-3deg) scale(.97)',
+            filter: depth === 2 ? 'brightness(.55)' : 'brightness(.75)',
+          }}>{card(frame, depth)}</div>
+        )
+      })}
+      <a key={top.file} href={top.href} className={`machine-frame${fresh ? ' machine-fresh' : ''}`} aria-label={frameLabel(top)} title={frameLabel(top)} style={{
+        position: 'absolute', inset: 0, borderRadius: 12, overflow: 'hidden', boxSizing: 'border-box',
+        border: fresh ? `2px solid ${AMBER}` : `1px solid ${cream(0.25)}`, boxShadow: '0 6px 16px rgba(0,0,0,.45)',
+      }}>
+        {card(top, 0)}
+        {more > 0 && <span style={{
+          position: 'absolute', right: 8, top: 8, background: 'rgba(20,17,14,.86)', border: `1px solid ${cream(0.25)}`,
+          borderRadius: 8, font: `700 13px ${mono}`, color: CREAM, padding: '3px 7px', fontVariantNumeric: 'tabular-nums',
+        }}>+{more}</span>}
+        {fresh && <span style={{
+          position: 'absolute', left: 8, top: 8, background: AMBER, color: '#1A1714', borderRadius: 8,
+          font: `700 13px ${mono}`, padding: '3px 7px',
+        }}>{t('machine.new')}</span>}
+      </a>
     </div>
   )
 }
 
-function LiveMachinePill({ onSetup, screen, arrived, onArrived }: PillProps) {
+function LiveMachinePill({ onSetup, screen }: PillProps) {
   const [seen, setSeen] = useState<MachineState | null>(null)
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState('')
@@ -428,7 +512,7 @@ function LiveMachinePill({ onSetup, screen, arrived, onArrived }: PillProps) {
   const startedFor = useRef(0)
   const autoBusy = useRef(false)
   const newest = useRef<string | null>(null)
-  const [label, setLabel] = useState('')
+  const [fresh, setFresh] = useState(false)
   const [now, setNow] = useState(() => Date.now() / 1000)
 
   const look = useCallback(async (fresh = false): Promise<void> => {
@@ -450,13 +534,13 @@ function LiveMachinePill({ onSetup, screen, arrived, onArrived }: PillProps) {
       return
     }
     newest.current = file
-    setLabel([first.place, first.name].filter(Boolean).join(' · '))
+    setFresh(true)
   }, [seen])
   useEffect(() => {
-    if (label === '') return
-    const id = window.setTimeout(() => setLabel(''), LABEL_MS)
+    if (!fresh) return
+    const id = window.setTimeout(() => setFresh(false), NEW_MS)
     return () => window.clearTimeout(id)
-  }, [label])
+  }, [fresh])
   useEffect(() => {
     if (seen?.state !== 'starting' && seen?.state !== 'ready') return
     const id = window.setInterval(() => setNow(Date.now() / 1000), 1000)
@@ -479,7 +563,7 @@ function LiveMachinePill({ onSetup, screen, arrived, onArrived }: PillProps) {
     if (!open) return
     const closeOnEscape = (event: KeyboardEvent): void => { if (event.key === 'Escape') setOpen(false) }
     const closeOutside = (event: PointerEvent): void => {
-      const inside = (event.target as Element | null)?.closest?.('.machine-panel, .machine-pill')
+      const inside = (event.target as Element | null)?.closest?.('.machine-panel, .machine-pill-open')
       if (inside === null || inside === undefined) setOpen(false)
     }
     window.addEventListener('keydown', closeOnEscape)
@@ -512,16 +596,25 @@ function LiveMachinePill({ onSetup, screen, arrived, onArrived }: PillProps) {
   useEffect(() => {
     if (seen === null) return
     if (seen.waiting === 0) startedFor.current = 0
-    const arrivedNow = arrived && screen === 'studio'
-    if (arrivedNow) onArrived()
-    if (autoBusy.current || busy !== '' || !startsItself(seen, screen, arrivedNow, startedFor.current)) return
+    if (autoBusy.current || busy !== '' || !startsItself(seen, screen, startedFor.current)) return
     startedFor.current = seen.waiting
     autoBusy.current = true
     void start().then((done) => {
       autoBusy.current = false
       if (!done) setOpen(true)
     })
-  }, [seen, screen, arrived])
+  }, [seen, screen])
+
+  useEffect(() => {
+    const asked = (): void => {
+      setOpen(true)
+      if (busy !== '' || autoBusy.current || (seen !== null && seen.state !== 'off' && seen.state !== 'trouble')) return
+      autoBusy.current = true
+      void start().finally(() => { autoBusy.current = false })
+    }
+    window.addEventListener(MACHINE_START, asked)
+    return () => window.removeEventListener(MACHINE_START, asked)
+  }, [seen, busy])
 
   const stop = (): void => {
     setAsking(false)
@@ -542,24 +635,37 @@ function LiveMachinePill({ onSetup, screen, arrived, onArrived }: PillProps) {
     window.setTimeout(() => setReport(t('machine.copy_report')), 4000)
   }
 
-  const frames = screen === 'studio' && running(seen) ? (seen?.frames ?? []) : []
+  const frames = screen === 'studio' ? (seen?.frames ?? []) : []
   const lit = seen !== null && seen.state !== 'off'
+  const dim = !running(seen)
+  const total = running(seen) ? (seen?.images ?? frames.length) : (seen?.last_run?.images ?? frames.length)
+  const figure = pillFigure(seen, now)
   return (
     <>
-      {frames.length > 0 && <FrameStrip frames={frames} label={label} />}
-      <button type="button" className="machine-pill" aria-expanded={open} aria-label={t('machine.title')}
-        onClick={() => setOpen((was) => !was)}
-        style={{
-          ...systemPill, position: 'fixed', right: 14, bottom: 14, zIndex: 30, width: WIDE, boxSizing: 'border-box',
-          padding: '6px 13px 6px 7px', gap: 9, font: `9.5px ${mono}`, letterSpacing: '.12em',
-          color: seen?.state === 'trouble' ? AMBER : lit ? CREAM : cream(0.62), whiteSpace: 'nowrap', overflow: 'hidden',
+      <div className="machine-cluster" style={{
+        position: 'fixed', right: 14, bottom: 14, zIndex: 30, width: CLUSTER, display: 'flex', flexDirection: 'column',
+      }}>
+        <FrameStack frames={frames} total={total} dim={dim} fresh={fresh && !dim} />
+        <div className="machine-pill" style={{
+          ...systemPill, position: 'relative', width: '100%', height: 50, boxSizing: 'border-box', borderRadius: 14,
+          padding: '0 6px 0 0', gap: 0, overflow: 'hidden',
         }}>
-        <Ring seen={seen} now={now} />
-        {pillWords(seen, now).map((word, index) => (
-          <span key={`${index}-${word}`} className={index === 0 ? undefined : 'machine-pill-detail'}
-            style={{ fontVariantNumeric: 'tabular-nums' }}>{index === 0 ? word : `· ${word}`}</span>
-        ))}
-      </button>
+          <button type="button" className="machine-pill-open" aria-expanded={open} aria-label={[t('machine.title'), ...pillWords(seen, now)].join(' · ')}
+            onClick={() => setOpen((was) => !was)}
+            style={{
+              flex: 1, minWidth: 0, height: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '0 10px 0 14px',
+              background: 'none', border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden',
+              color: seen?.state === 'trouble' ? CORAL : lit ? CREAM : cream(0.62),
+            }}>
+            <Ring seen={seen} now={now} />
+            <span className="machine-figure" style={{ font: `700 19px ${sans}`, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {figure.big}
+              {figure.small !== '' && <small style={{ font: `13px ${mono}`, letterSpacing: '.06em', color: cream(0.7), marginLeft: 6 }}>{figure.small}</small>}
+            </span>
+          </button>
+          <BugButton inline />
+        </div>
+      </div>
       {open && (
         <MachinePanel
           seen={seen}
@@ -585,8 +691,6 @@ function LiveMachinePill({ onSetup, screen, arrived, onArrived }: PillProps) {
 interface PillProps {
   onSetup: () => void
   screen: PillScreen
-  arrived: boolean
-  onArrived: () => void
 }
 
 export function PillFallback() {

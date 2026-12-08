@@ -561,6 +561,8 @@ function relay(stream, chunk) {
   try { stream.write(chunk) } catch {}
 }
 
+export const RESTART_CODE = 75
+
 async function launchLocked(ctx, installed, options, { spawnServer, probe, open, wait, release }) {
   const current = readJson(ctx.service)
   if (Number.isInteger(current?.port) && current.port >= 1024 && current.port <= 65535 && typeof current.instanceId === 'string') {
@@ -583,64 +585,78 @@ async function launchLocked(ctx, installed, options, { spawnServer, probe, open,
     relayGuarded = true
     for (const stream of [process.stdout, process.stderr]) stream.on('error', () => {})
   }
-  const child = spawnServer(installed.python, ['-c', `from server import serve; serve(port=${port})`], {
-    cwd: ctx.root, env: { ...ctx.env, CASTDEN_INSTANCE_ID: instanceId, CASTDEN_SERVER_LOG: log.path, PYTHONUTF8: '1' }, stdio: ['inherit', 'pipe', 'pipe'], windowsHide: true,
-                                                                                                      
-    detached: process.platform !== 'win32',
-  })
-  child.stdout?.on('data', (chunk) => { relay(process.stdout, chunk); log.write(chunk) })
-  child.stderr?.on('data', (chunk) => { relay(process.stderr, chunk); log.write(chunk) })
+  let child
   let ended = false
   let failed = ''
-  const completion = new Promise((accept) => {
-    child.once('error', (error) => { failed = error.message; ended = true; log.write(`\n[castmaker] the server could not start: ${error.message}\n`); log.close(); accept(1) })
-    child.once('exit', (code, signal) => {
-      ended = true
-      const said = code ?? (signal === 'SIGINT' ? 130 : 1)
-      const how = said === 130 || said === 3221225786 ? 'because its window closed or Ctrl+C was pressed' : `with code ${said}`
-      const finish = () => { log.write(`\n[castmaker] the server stopped ${how} at ${new Date().toISOString()}\n`); log.close(); accept(said) }
-      const flushed = setTimeout(finish, 1000)
-      child.once('close', () => { clearTimeout(flushed); finish() })
+  let completion
+  const spawnOnce = () => {
+    ended = false
+    failed = ''
+    child = spawnServer(installed.python, ['-c', `from server import serve; serve(port=${port})`], {
+      cwd: ctx.root, env: { ...ctx.env, CASTDEN_INSTANCE_ID: instanceId, CASTDEN_SERVER_LOG: log.path, PYTHONUTF8: '1' }, stdio: ['inherit', 'pipe', 'pipe'], windowsHide: true,
+      detached: process.platform !== 'win32',
     })
-  })
-                                                                            
-                                                                               
-                                                                       
-                                                                            
-                                          
+    child.stdout?.on('data', (chunk) => { relay(process.stdout, chunk); log.write(chunk) })
+    child.stderr?.on('data', (chunk) => { relay(process.stderr, chunk); log.write(chunk) })
+    const running = child
+    completion = new Promise((accept) => {
+      running.once('error', (error) => { failed = error.message; ended = true; log.write(`\n[castmaker] the server could not start: ${error.message}\n`); accept(1) })
+      running.once('exit', (code, signal) => {
+        ended = true
+        const said = code ?? (signal === 'SIGINT' ? 130 : 1)
+        const how = said === RESTART_CODE ? 'to restart itself'
+          : said === 130 || said === 3221225786 ? 'because its window closed or Ctrl+C was pressed' : `with code ${said}`
+        const finish = () => { log.write(`\n[castmaker] the server stopped ${how} at ${new Date().toISOString()}\n`); accept(said) }
+        const flushed = setTimeout(finish, 1000)
+        running.once('close', () => { clearTimeout(flushed); finish() })
+      })
+    })
+  }
+  const ready = async () => {
+    for (let attempt = 0; attempt < 120 && !ended; attempt += 1) {
+      if (await probe(url, instanceId)) return true
+      await wait(250)
+    }
+    return false
+  }
+  const stopChild = async () => {
+    if (ended) return
+    child.kill('SIGTERM')
+    const force = setTimeout(() => child.kill('SIGKILL'), 3000)
+    await completion
+    clearTimeout(force)
+  }
+  spawnOnce()
   const forwarded = process.platform === 'win32' ? ['SIGINT', 'SIGTERM', 'SIGHUP'] : ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGQUIT']
   const signals = new Map(forwarded.map((signal) => [signal, () => child.kill(signal)]))
   for (const [signal, handler] of signals) process.on(signal, handler)
   try {
-    let ready = false
-    for (let attempt = 0; attempt < 120 && !ended; attempt += 1) {
-      if (await probe(url, instanceId)) { ready = true; break }
-      await wait(250)
-    }
-    if (!ready || ended) {
-      if (!ended) {
-        child.kill('SIGTERM')
-        const force = setTimeout(() => child.kill('SIGKILL'), 3000)
-        await completion
-        clearTimeout(force)
-      }
+    if (!await ready() || ended) {
+      await stopChild()
       throw new BootstrapError(`Castmaker could not start a verified local service. ${failed || `Review the server output above and run npm run setup again. The same output is saved at ${log.path}.`}`)
     }
     saveJson(ctx.service, { port, instanceId, pid: child.pid, python: installed.python, buildFingerprint: installed.buildFingerprint, applicationFingerprint: installed.applicationFingerprint })
     release()
     ctx.log(`\nCastmaker is ready: ${url}\nKeep this terminal open. Press Ctrl+C to stop the local application.\nNext time, run npm start in the Castmaker folder. The cheat sheet is at ${url}/docs/user-guide/cheat-sheet/`)
     if (options.open && !await open(url)) ctx.log(`Open this address in your browser: ${url}`)
-    return await completion
-  } catch (error) {
-    if (!ended) {
-      child.kill('SIGTERM')
-      const force = setTimeout(() => child.kill('SIGKILL'), 3000)
-      await completion
-      clearTimeout(force)
+    for (;;) {
+      const said = await completion
+      if (said !== RESTART_CODE) return said
+      ctx.log('\nRestarting Castmaker to load the theme…')
+      spawnOnce()
+      if (!await ready() || ended) {
+        await stopChild()
+        throw new BootstrapError(`Castmaker could not restart. ${failed || `Run npm start again. The server output is saved at ${log.path}.`}`)
+      }
+      saveJson(ctx.service, { port, instanceId, pid: child.pid, python: installed.python, buildFingerprint: installed.buildFingerprint, applicationFingerprint: installed.applicationFingerprint })
+      ctx.log(`Castmaker is ready again: ${url}`)
     }
+  } catch (error) {
+    await stopChild()
     throw error
   } finally {
     for (const [signal, handler] of signals) process.off(signal, handler)
+    log.close()
     if (readJson(ctx.service)?.instanceId === instanceId) unlinkSync(ctx.service)
   }
 }

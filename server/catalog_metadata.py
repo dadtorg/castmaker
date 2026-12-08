@@ -45,6 +45,7 @@ def metadata(host: Any, locale: str = "en") -> dict[str, Any]:
         own_minted = [row["id"] for row in minted if row.get("genre") == identifier]
         if own_minted and isinstance(category.get("recipes"), list):
             category["recipes"] = [*category["recipes"], *own_minted]
+        category["ladder_words"] = genres.ladder_words(identifier, locale)
         category["pack_default_recipe"] = genres.default_recipe(identifier, "scene")
         if chosen[identifier]:
             category["default_recipe_by_kind"] = {kind: chosen[identifier] for kind in genres.RECIPE_KINDS}

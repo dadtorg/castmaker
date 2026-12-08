@@ -3649,6 +3649,18 @@ def ladder(gid: str) -> dict:
     source = _require(gid)['ladder']
     return {'name': source['name'], 'rungs': [dict(r) for r in source['rungs']], 'caps_frame': bool(source.get('caps_frame'))}
 
+def ladder_words(gid: str, locale: str | None=None) -> dict:
+    from . import i18n
+    chosen = locale or i18n.BASE
+
+    def word(key: str) -> str:
+        said = i18n.resolve(key, chosen, gid)
+        return '' if said == key else said
+    ladder = _require(gid)['ladder']
+    labels = {str(rung.get('level')): str(rung.get('label') or '').strip() for rung in ladder.get('rungs') or []}
+    hints = {str(level): word(f'ladder.hint.{level}') or labels.get(str(level), '').capitalize() for level in range(1, LADDER_RUNGS + 1)}
+    return {'name': word('ladder.name') or str(ladder.get('name') or ''), 'hints': {level: line for level, line in hints.items() if line}}
+
 def gates(gid: str) -> tuple[str, ...]:
     return tuple((g['id'] for g in _require(gid)['gates']))
 

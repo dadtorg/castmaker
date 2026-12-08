@@ -75,6 +75,7 @@ def get_meta(request: Request, locale: str=i18n.BASE, conn: sqlite3.Connection=D
         lines = genres.served_brief_lines(gid)
         if lines:
             category['brief_lines'] = lines
+        category['ladder_words'] = genres.ladder_words(gid, locale)
         versions = genres.set_versions(gid)
         if versions:
             category['set_versions'] = [{'key': key, 'label': i18n.resolve(kind['label'], locale, gid)} for key, kind in versions.items()]

@@ -31,6 +31,10 @@ def finish(connection: sqlite3.Connection, count: int, at: float, lane: str = "r
         connection.execute("INSERT INTO jobs (id, lane, kind, state, target_type, target_id, created_at, finished_at) "
                            "VALUES (?, ?, 'image_render', 'done', 'image', 'x', ?, ?)",
                            (f"j{at}-{index}", lane, stamp(at), stamp(at + index)))
+        if lane == "render":
+            connection.execute("INSERT INTO renders (id, subject_type, subject_id, revision, prompt_snapshot, provider, seed, width, height, file_path, created_at) "
+                               "VALUES (?, 'image', ?, 1, 'p', 'comfy', 1, 768, 1024, ?, ?)",
+                               (f"r{at}-{index}", f"x{at}-{index}", f"renders/{at}-{index}.jpg", stamp(at + index)))
     connection.commit()
 
 def pod(pod_id: str = "p1", **extra) -> dict:
@@ -109,9 +113,9 @@ def test_the_latest_frames_say_where_each_went_in_the_pack_words(catalog):
     connection.commit()
     words = {"rpg": {"noun_plural": "Heroes", "wardrobe_label": "Armory", "scene_word": "Scene"}}
     shown = machine_runs.figures(ledger, pod(), connection, START + 600, lambda: words)["frames"]
-    assert [frame["file"] for frame in shown] == [f"/api/studio/media/renders/f{n}.jpg" for n in (4, 3, 2, 1)]
+    assert [frame["file"] for frame in shown] == [f"/api/studio/media/renders/f{n}.jpg" for n in (4, 3, 2, 1, 0)]
     assert shown[2] == {"file": "/api/studio/media/renders/f2.jpg", "place": "Scene", "name": "The Gate", "href": "#/rpg/scenes/s1?view=i1"}
-    assert shown[3] == {"file": "/api/studio/media/renders/f1.jpg", "place": "Armory", "name": "Veyra", "href": "#/rpg/cards/c1"}
+    assert shown[3] == {"file": "/api/studio/media/renders/f1.jpg", "place": "Armory", "name": "Veyra", "href": "#/rpg/cards/c1?look=o1"}
     assert shown[0]["place"] == "Heroes"
 
 def test_frames_are_never_shown_without_a_machine(catalog):
@@ -125,3 +129,38 @@ def test_with_the_machine_off_the_last_run_is_summed_up(catalog):
     off = machine_runs.figures(ledger, {"asked": True, "pod_id": "", "released_pod_id": "p1"}, connection, START + 620, lambda: {})
     assert off["last_run"] == {"images": 12, "spent": pytest.approx(1.8 * 620 / 3600, abs=1e-4)}
     assert off["per_image"] == pytest.approx(1.8 * 620 / 3600 / 12, abs=1e-4)
+
+def test_done_counts_the_frames_made_and_matches_the_frames_shown(catalog):
+    connection, ledger = catalog
+    finish(connection, 4, START + 60)
+    connection.execute("INSERT INTO jobs (id, lane, kind, state, target_type, target_id, created_at, finished_at) "
+                       "VALUES ('stuck', 'render', 'image_render', 'running', 'image', 'x', ?, NULL)", (stamp(START + 70),))
+    connection.commit()
+    run = machine_runs.figures(ledger, pod(), connection, START + 600, lambda: {})
+    assert run["images"] == 4
+
+def test_this_session_and_lifetime_per_image_are_both_given(catalog):
+    connection, ledger = catalog
+    finish(connection, 10, START + 60)
+    machine_runs.figures(ledger, pod(idle_release_at=START + 1800), connection, START + 1000, lambda: {})
+    later = START + 10_000
+    finish(connection, 5, later + 60)
+    run = machine_runs.figures(ledger, {"asked": True, "pod_id": "p2", "started_at": later, "hourly": 1.8},
+                               connection, later + 360, lambda: {})
+    assert run["run_per_image"] == pytest.approx(1.8 * 360 / 3600 / 5, abs=1e-4)
+    first = 1.8 * (1800 + machine_runs.GUARD_SECONDS) / 3600
+    assert run["per_image"] == pytest.approx((first + 1.8 * 360 / 3600) / 15, abs=1e-4)
+
+def test_today_sums_every_run_started_today(catalog):
+    connection, ledger = catalog
+    machine_runs.figures(ledger, pod(idle_release_at=START + 900), connection, START + 300, lambda: {})
+    off = machine_runs.figures(ledger, {"asked": True, "pod_id": "", "released_pod_id": "p1"}, connection, START + 320, lambda: {})
+    assert off["today"] == pytest.approx(1.8 * 320 / 3600, abs=1e-4)
+    assert off["run_per_image"] is None
+
+def test_with_the_machine_off_the_last_run_frames_stay(catalog):
+    connection, ledger = catalog
+    finish(connection, 3, START + 60)
+    machine_runs.figures(ledger, pod(), connection, START + 600, lambda: {"rpg": {}})
+    off = machine_runs.figures(ledger, {"asked": True, "pod_id": "", "released_pod_id": "p1"}, connection, START + 620, lambda: {"rpg": {}})
+    assert off["last_run"]["images"] == 3

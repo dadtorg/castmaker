@@ -33,7 +33,7 @@
     "docs/assets/screenshots/studio.png": "7798ac3f95705296108de857593cbc1668410a5cc8b6f76f964d5b3123c8c678",
     "docs/assets/screenshots/wardrobe.png": "7c2271ef28ef22804cfc54d3efc1d42032c76a52fc7bde5307c5136d1a4a0553",
     "docs/astro.config.mjs": "5fc7ee938ac20110cfa28ee7b84de7091fbd13fb88b456086827506834bee635",
-    "docs/local-comfy.md": "514bd9ea1defced3a47956eba0856cafaa87b38d3b1a7ac1198257a74fb08bc5",
+    "docs/local-comfy.md": "649cd114c37f87b373ed302e499e0b88dee3ac240b63f5e0f9309ecac671fe7e",
     "docs/managed-installation.md": "91b5b4aaba97c6c43d5dc1c6a2fe1a5e5ffb52d3e8c124d0ac4bb689648d2b49",
     "docs/package-lock.json": "0d93952fb6744cd7a6b10a8f2e175e6ea312f47b77f3cd86dec13d1239ff9e6e",
     "docs/package.json": "1e09f59685b9dca93d61352dbd5dd1c8723b2fd9609ddde3581f9550f5e1c102",
@@ -158,7 +158,7 @@
     "docs/src/content/docs/user-guide/updating.md": "2d0f5315f915d4e8a0cc801fa06b9433149ef3ab7bb54b281bd2d4152f3230c2",
     "docs/src/content/docs/user-guide/wardrobe.md": "663c14556c0dde07f4afda9a2d60a24682236e6bab9d23e0f01b47b0aa4c6e95",
     "docs/src/styles/docs.css": "30970d298759714df43242a91794d0a8f12ffb476ffe66421b710761f154b99a",
-    "docs/themes.md": "0f5f734c51d80ffd55dd8d216ae2e2168bccafb5a29ae6ab1c32239b8c67a605",
+    "docs/themes.md": "f2747068be7acf90ed255fdc08e228f50344f919f80577e126f7372c2f3c8914",
     "docs/tsconfig.json": "9919f9049419fabb35cf100d929fdc6d92cad6163d974e104dfd7dbbfd60a0ea"
   },
   "files": {
@@ -943,8 +943,8 @@
       "bytes": 51932
     },
     "reference/local-comfy/index.html": {
-      "sha256": "c486cc54a50277b488cdce5007059bdc587d08c244adbbcb29f730e466d6eaf5",
-      "bytes": 73809
+      "sha256": "a82dcc59f7b6f1259c403d391c9ebe5383d67b838b06f54c61e4796b56c0096b",
+      "bytes": 75748
     },
     "reference/managed-installation/index.html": {
       "sha256": "a193178f1cefd2b595cf0eb20021334129954578bdf826ed8af18402876bedbe",
@@ -955,12 +955,12 @@
       "bytes": 62953
     },
     "reference/themes/index.html": {
-      "sha256": "ddd911519586ca4d486d87847889543e7d4e3d75a8c11a3145ea0bc65bc0fdb3",
-      "bytes": 72776
+      "sha256": "f3ca3555470e3a64ec2506eaced7b48ea94efa98775ad7e9664c8e5e179cd17a",
+      "bytes": 73536
     },
     "search-index.json": {
-      "sha256": "82f0a23679670ce95cf72980700df42a16bb75cca69624c9bf5e7b5b5946d8e2",
-      "bytes": 412281
+      "sha256": "1fca10a0f206246160affaa250a0c915cabe1c9d2ea5cdd742e914ea961784e5",
+      "bytes": 414250
     },
     "user-guide/before-you-start/index.html": {
       "sha256": "5447f2b0a5803ad631bea96c969dd9d1b673e5d399d539661a2d9465db69309c",

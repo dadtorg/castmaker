@@ -90,10 +90,9 @@ test('every language carries the bug words, and the folder line keeps its place 
   for (const key of KEYS) assert.equal(web[key], table('en')[key], key)
 })
 
-test('the bug button sits beside the machine pill and the incoming frames move over for it', () => {
+test('the bug button sits inside the machine pill, at its right end', () => {
   const main = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8')
   const pill = readFileSync(new URL('../src/MachinePill.tsx', import.meta.url), 'utf8')
-  assert.match(main, /<BugButton right=\{`calc\(\$\{WIDE\} \+ 22px\)`\} \/>/)
-  assert.match(main, /\.machine-bug \{ bottom: 44px !important; \}/)
-  assert.match(pill, /right: `calc\(\$\{WIDE\} \+ \$\{22 \+ BUG_GAP\}px\)`/)
+  assert.doesNotMatch(main, /<BugButton/)
+  assert.match(pill, /<BugButton inline \/>/)
 })

@@ -608,6 +608,22 @@ def check_rpg_adapters(settings: dict[str, str], renderer: Renderer) -> Result:
         return Result("adapters", FAIL, "RPG component requirements could not be verified.",
                       ("Repair the RPG package and reconnect the renderer.",))
 
+def _local_comfy(settings: dict[str, str]) -> bool:
+    """Local mode with the lab switch on: the operator's own ComfyUI, adopted."""
+    if settings.get("SETUP_RENDERER_MODE") != "local":
+        return False
+    from server import local_comfy
+    return local_comfy.enabled(settings)
+
+def check_local_comfy(settings: dict[str, str]) -> Result:
+    """Every installed theme against the operator's own ComfyUI (installer/local_comfy/adopt.py)."""
+    from server import local_comfy
+    assessed = local_comfy.assess(settings)
+    ready, said, remedy = local_comfy.summary(assessed)
+    if assessed.get("unreachable"):
+        return Result("adapters", NOTE, said, ("Connect the renderer, then check again.",))
+    return Result("adapters", PASS if ready else FAIL, said, remedy)
+
 def check_adapters(renderer: Renderer) -> Result:
     if not RECIPE_BANK.exists():
         return Result(
@@ -797,7 +813,9 @@ def run(settings: dict[str, str]) -> list[Result]:
         check_runtime_directory(settings),
         check_database(settings),
         check_renderer(settings, renderer),
-        check_rpg_adapters(settings, renderer) if settings.get("SETUP_RENDERER_MODE") in {"local", "rented"} else check_adapters(renderer),
+        (check_local_comfy(settings) if _local_comfy(settings)
+         else check_rpg_adapters(settings, renderer) if settings.get("SETUP_RENDERER_MODE") in {"local", "rented"}
+         else check_adapters(renderer)),
         check_writer(settings),
     ]
 

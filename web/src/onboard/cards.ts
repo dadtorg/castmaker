@@ -108,7 +108,9 @@ export function cardsFor(ladder: Ladder): Card[] {
     })
 
     if (renderer.mode === 'local') {
-      out.push({ id: 'renderer.prepare', stage: 'renderer', eyebrow: renderer.label, question: 'Prepare your ComfyUI computer', fields: [], checks: [], headline: '' })
+      if (ladder.local_adopt !== true) {
+        out.push({ id: 'renderer.prepare', stage: 'renderer', eyebrow: renderer.label, question: 'Prepare your ComfyUI computer', fields: [], checks: [], headline: '' })
+      }
       out.push({
         id: 'renderer.address',
         stage: 'renderer',
@@ -202,7 +204,8 @@ export function cardsFor(ladder: Ladder): Card[] {
                                                                        
                                                                 
       fields: stage.fields.filter((one) =>
-        !one.optional || (one.name === 'COMFY_MODELS_DIR' && one.needed === true)),
+        !one.optional || (one.name === 'COMFY_MODELS_DIR' && one.needed === true)
+        || (one.name === 'CIVITAI_TOKEN' && ladder.local_adopt === true && byId.get('renderer')?.mode === 'local')),
                                                                               
                                                                 
       checks: stage.checks.length > 1 ? stage.checks : [],

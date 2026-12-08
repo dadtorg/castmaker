@@ -136,6 +136,8 @@ export interface Ladder {
                                                                         
                                                  
   simulating: boolean
+  /** Local mode adopts the operator's own ComfyUI (lab switch CASTDEN_LOCAL_COMFY). */
+  local_adopt?: boolean
 }
 
                                                                              

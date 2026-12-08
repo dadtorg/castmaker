@@ -1,16 +1,27 @@
-import { useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { t } from '../i18n';
-import { SetupContext } from '../integration';
 import { useStore } from '../store';
 import { AMBER, CREAM, cream, ghostBtn, mono, primaryBtn, sans, serif } from '../ui';
 import type { ThemeFiles } from './ThemesPanel';
 
 const OPEN_EVENT = 'castden:theme-install';
+export const MACHINE_START = 'castmaker:machine-start';
 
-                                                                                
-export function openThemeInstall(id: string, started: boolean): void {
-    window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { id, started } }));
+export type InstallPhase = 'restarting' | 'restart_by_hand' | 'machine_starting';
+
+interface Opened {
+    id: string;
+    started: boolean;
+    phase?: InstallPhase;
+}
+
+export function openThemeInstall(id: string, started: boolean, phase?: InstallPhase): void {
+    window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { id, started, phase } }));
+}
+
+export function startMachine(): void {
+    window.dispatchEvent(new Event(MACHINE_START));
 }
 
 const STEPS = ['themes.step_room', 'themes.step_files', 'themes.step_load', 'themes.step_proof'];
@@ -18,14 +29,13 @@ const STEPS = ['themes.step_room', 'themes.step_files', 'themes.step_load', 'the
                                                                                                                     
 export function ThemeInstall() {
     const { meta, setCat, setPage } = useStore();
-    const onSetup = useContext(SetupContext);
-    const [open, setOpen] = useState<{ id: string; started: boolean } | null>(null);
+    const [open, setOpen] = useState<Opened | null>(null);
     const [files, setFiles] = useState<ThemeFiles | null>(null);
     const [retrying, setRetrying] = useState(false);
                                                                                      
     const [rates, setRates] = useState<number[]>([]);
     useEffect(() => {
-        const show = (event: Event) => setOpen((event as CustomEvent<{ id: string; started: boolean }>).detail);
+        const show = (event: Event) => setOpen((event as CustomEvent<Opened>).detail);
         window.addEventListener(OPEN_EVENT, show);
         return () => window.removeEventListener(OPEN_EVENT, show);
     }, []);
@@ -51,7 +61,11 @@ export function ThemeInstall() {
     const running = job?.state === 'running';
     const failed = job?.state === 'failed';
     const ready = !running && !failed && files !== null && !waiting;
-    const stopped = !running && !failed && !!waiting && !open.started;
+    const phase = open.phase;
+    const consented = waiting?.model_budget !== null && waiting?.model_budget !== undefined;
+    const restarting = phase === 'restarting' || phase === 'restart_by_hand';
+    const starting = phase === 'machine_starting' && !running && !failed && !!waiting;
+    const stopped = !restarting && !starting && !running && !failed && !!waiting && !open.started;
     const done = ready ? STEPS.length : (job?.steps_done ?? 0);
     const detail = (running || failed) ? job?.detail ?? {} : {};
     const proof = job?.frames?.[open.id];
@@ -102,7 +116,13 @@ export function ThemeInstall() {
             <div style={{ font: `11px ${mono}`, color: cream(0.45) }}>{t('themes.elapsed', { s: Math.round(job.seconds) })}</div>
           </div>)}
         {failed && job && <div role="alert" style={{ font: `12.5px/1.6 ${sans}`, color: '#E58C7A' }}>{job.error}</div>}
-        {stopped && waiting && <p style={{ margin: 0, font: `13px/1.6 ${sans}`, color: cream(0.75) }}>{t('themes.stopped', { gb: waiting.gigabytes })}</p>}
+        {phase === 'restarting' && <p className="theme-restarting" style={{ margin: 0, font: `600 13.5px/1.6 ${sans}`, color: AMBER }}>{t('themes.restarting')}</p>}
+        {phase === 'restart_by_hand' && <p role="alert" style={{ margin: 0, font: `13px/1.6 ${sans}`, color: '#E58C7A' }}>{t('themes.restart_by_hand')}</p>}
+        {starting && waiting && (<div className="theme-starting" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <p style={{ margin: 0, font: `600 13.5px/1.6 ${sans}`, color: CREAM }}>{t('themes.machine_starting')}</p>
+            <p style={{ margin: 0, font: `600 13px/1.6 ${sans}`, color: AMBER }}>{t('themes.first_install_short', { gb: waiting.gigabytes })}</p>
+          </div>)}
+        {stopped && waiting && <p style={{ margin: 0, font: `13px/1.6 ${sans}`, color: cream(0.75) }}>{consented ? t('themes.stopped', { gb: waiting.gigabytes }) : waiting.message}</p>}
         {ready && <p style={{ margin: 0, font: `13px/1.6 ${sans}`, color: cream(0.75) }}>{t('themes.ready_hint')}</p>}
         {ready && proof && proof.media_path && (<figure style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}>
             <img src={`/media/${proof.media_path}`} alt={t('themes.proof_alt', { label })} style={{ maxHeight: '38vh', maxWidth: '100%', borderRadius: 6, border: `1px solid ${cream(0.14)}` }}/>
@@ -112,7 +132,7 @@ export function ThemeInstall() {
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <button type="button" onClick={() => setOpen(null)} style={ghostBtn}>{ready ? t('action.close') : t('themes.hide')}</button>
           {failed && <button type="button" disabled={retrying} onClick={() => void retry()} style={primaryBtn}>{t('themes.retry')}</button>}
-          {stopped && <button type="button" disabled={!onSetup} onClick={() => { setOpen(null); onSetup?.(); }} style={primaryBtn}>{t('themes.start_machine')}</button>}
+          {stopped && consented && <button type="button" onClick={() => { startMachine(); setOpen({ ...open, phase: 'machine_starting' }); }} style={primaryBtn}>{t('themes.start_machine')}</button>}
           {ready && <button type="button" onClick={first} style={primaryBtn}>{t('themes.make_first', { noun: (vocab?.noun ?? '').toUpperCase() })}</button>}
         </div>
       </div>

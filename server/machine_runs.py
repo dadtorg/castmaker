@@ -13,8 +13,8 @@ LEDGER = "machine_runs.json"
 GUARD_SECONDS = 60
 WATCHED_SECONDS = 120
 QUIET_SECONDS = 30
-FRAMES_SHOWN = 4
-LANES = ("render", "lab")
+FRAMES_SHOWN = 5
+LAB_LANE = "lab"
 
 _lock = threading.Lock()
 
@@ -63,13 +63,14 @@ def spent(run: dict[str, Any], now: float, *, live: bool = False) -> float:
 
 def images(connection: sqlite3.Connection, start: float, end: float | None = None) -> int:
     """"""
-    marks = ",".join("?" for _ in LANES)
-    query = f"SELECT COUNT(*) FROM jobs WHERE lane IN ({marks}) AND state = 'done' AND finished_at >= ?"
-    values: list[Any] = [*LANES, _stamp(start)]
-    if end is not None:
-        query += " AND finished_at <= ?"
-        values.append(_stamp(end))
-    return int(connection.execute(query, values).fetchone()[0])
+    window = " AND created_at <= ?" if end is not None else ""
+    values: list[Any] = [_stamp(start)] + ([_stamp(end)] if end is not None else [])
+    frames_made = connection.execute(
+        "SELECT COUNT(*) FROM renders WHERE COALESCE(file_path, '') <> '' AND created_at >= ?" + window, values).fetchone()[0]
+    lab = connection.execute(
+        "SELECT COUNT(*) FROM jobs WHERE lane = ? AND state = 'done' AND finished_at >= ?" + window.replace("created_at", "finished_at"),
+        [LAB_LANE, *values]).fetchone()[0]
+    return int(frames_made) + int(lab)
 
 def _without_seen(runs: dict[str, dict[str, Any]], pod_id: str) -> dict[str, dict[str, Any]]:
     """"""
@@ -120,17 +121,40 @@ def per_image(path: Path, current: str, now: float) -> float | None:
         count += _number(run.get("images")) or 0
     return round(money / count, 4) if count else None
 
-def last_run(path: Path) -> dict[str, Any] | None:
+def run_per_image(run: dict[str, Any], now: float) -> float | None:
+    """"""
+    count = _number(run.get("images")) or 0
+    return round(spent(run, now, live=True) / count, 4) if count else None
+
+def today(path: Path, current: str, now: float) -> float:
     """"""
     with _lock:
         runs = _read(path)
-    closed = [run for run in runs.values() if run.get("closed")]
-    if not closed:
-        return None
-    newest = max(closed, key=lambda run: _number(run.get("started_at")) or 0.0)
-    return {"images": int(_number(newest.get("images")) or 0), "spent": round(_number(newest.get("spent")) or 0.0, 4)}
+    day = datetime.fromtimestamp(now).date()
+    total = 0.0
+    for key, run in runs.items():
+        started = _number(run.get("started_at"))
+        if started is None or datetime.fromtimestamp(started).date() != day:
+            continue
+        total += (_number(run.get("spent")) or 0.0) if run.get("closed") else spent(run, now, live=key == current)
+    return round(total, 4)
 
-def frames(connection: sqlite3.Connection, since: float, words: Callable[[], dict[str, dict[str, Any]]]) -> list[dict[str, str]]:
+def _newest_closed(runs: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    """"""
+    closed = [run for run in runs.values() if run.get("closed")]
+    return max(closed, key=lambda run: _number(run.get("started_at")) or 0.0) if closed else None
+
+def last_run(path: Path) -> dict[str, Any] | None:
+    """"""
+    with _lock:
+        newest = _newest_closed(_read(path))
+    if newest is None:
+        return None
+    return {"images": int(_number(newest.get("images")) or 0), "spent": round(_number(newest.get("spent")) or 0.0, 4),
+            "started_at": _number(newest.get("started_at")), "ended_at": _end(newest, _number(newest.get("seen_at")) or 0.0)}
+
+def frames(connection: sqlite3.Connection, since: float, words: Callable[[], dict[str, dict[str, Any]]],
+           until: float | None = None) -> list[dict[str, str]]:
     """"""
     rows = connection.execute(
         "SELECT r.subject_type, r.subject_id, r.file_path, "
@@ -143,9 +167,9 @@ def frames(connection: sqlite3.Connection, since: float, words: Callable[[], dic
         "LEFT JOIN cards oc ON oc.id = o.card_id "
         "LEFT JOIN images i ON r.subject_type = 'image' AND i.id = r.subject_id "
         "LEFT JOIN scenes s ON s.id = i.scene_id "
-        "WHERE COALESCE(r.file_path, '') <> '' AND r.created_at >= ? "
+        "WHERE COALESCE(r.file_path, '') <> '' AND r.created_at >= ? AND r.created_at <= ? "
         "ORDER BY r.created_at DESC, r.rowid DESC LIMIT ?",
-        (_stamp(since), FRAMES_SHOWN)).fetchall()
+        (_stamp(since), _stamp(until) if until is not None else "9999", FRAMES_SHOWN)).fetchall()
     shown: list[dict[str, str]] = []
     vocabulary = words() if rows else {}
     for kind, subject, file_path, category, name, owner in rows:
@@ -154,7 +178,7 @@ def frames(connection: sqlite3.Connection, since: float, words: Callable[[], dic
         vocab = vocabulary.get(str(category), {})
         place = vocab.get({"card": "noun_plural", "outfit": "wardrobe_label"}.get(kind, "scene_word"), "")
         page = "scenes" if kind == "image" else "cards"
-        href = f"#/{category}/{page}/{owner}" + (f"?view={subject}" if kind == "image" else "")
+        href = f"#/{category}/{page}/{owner}" + {"image": f"?view={subject}", "outfit": f"?look={subject}"}.get(kind, "")
         shown.append({"file": f"/api/studio/media/renders/{Path(file_path).name}", "place": str(place),
                       "name": str(name or ""), "href": href})
     return shown
@@ -165,6 +189,12 @@ def figures(path: Path, pod: dict[str, Any], connection: sqlite3.Connection | No
     run = note(path, pod, connection, now)
     pod_id = str(pod.get("pod_id") or "")
     started = _number(run.get("started_at"))
-    shown = frames(connection, started, words) if connection is not None and pod_id and started is not None else []
-    return {"images": int(run.get("images") or 0), "per_image": per_image(path, pod_id, now), "frames": shown,
-            "last_run": None if pod_id else last_run(path)}
+    before = None if pod_id else last_run(path)
+    shown: list[dict[str, str]] = []
+    if connection is not None and pod_id and started is not None:
+        shown = frames(connection, started, words)
+    elif connection is not None and before is not None and before.get("started_at") is not None and before["images"]:
+        shown = frames(connection, float(before["started_at"]), words, before.get("ended_at"))
+    return {"images": int(run.get("images") or 0), "per_image": per_image(path, pod_id, now),
+            "run_per_image": run_per_image(run, now) if pod_id else None, "today": today(path, pod_id, now),
+            "frames": shown, "last_run": None if before is None else {"images": before["images"], "spent": before["spent"]}}

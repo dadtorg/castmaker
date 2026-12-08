@@ -46,6 +46,19 @@ RENDERER_MODES: tuple[dict[str, object], ...] = (
 
 _MODE_IDS = tuple(mode["id"] for mode in RENDERER_MODES)
 
+def renderer_modes(settings: dict[str, str]) -> list[dict[str, object]]:
+    """The renderer choices; "I already run ComfyUI" opens with the lab switch."""
+    from server import local_comfy
+
+    out = [dict(mode) for mode in RENDERER_MODES]
+    if local_comfy.enabled(settings):
+        for mode in out:
+            if mode["id"] == "local":
+                mode.update(detail="Castmaker connects to the ComfyUI you run, checks it, and adds "
+                                   "the model files and nodes it lacks. You restart ComfyUI once.",
+                            note="Lab", unavailable=False)
+    return out
+
 @dataclass(frozen=True)
 class StageSpec:
     """"""
@@ -468,6 +481,7 @@ def build(settings: dict[str, str], *, this_host: str) -> dict[str, object]:
 
         "config_read_only": config_host != "" and config_host != this_host,
         "restart_hint": restart_hint(settings),
+        "local_adopt": _adopting(settings),
         "writer_tested": _writer_tested(settings),
 
         "version": running_version(),
@@ -594,6 +608,9 @@ def _stage(spec: StageSpec, rows: dict[str, checks.Result], *,
     checks_drawn = (preflight_rows if preflight_rows is not None
                     else [check_row(result) for result in results] if results
                     else _measured_rows(spec, frames))
+    if spec.id == "stocked" and mode == "local" and blocker is None and _adopting(settings):
+        from server import local_comfy
+        checks_drawn = [*checks_drawn, *local_comfy.rows(local_comfy.assess(settings))]
     if spec.id == "renderer" and mode == "local":
         exposure_row = _exposure_row(settings)
         if exposure_row is not None:
@@ -608,7 +625,7 @@ def _stage(spec: StageSpec, rows: dict[str, checks.Result], *,
         "headline": headline,
         "blocked_by": blocker.id if blocker is not None else "",
         "mode": mode if renders_modes else "",
-        "modes": [dict(one) for one in RENDERER_MODES] if renders_modes else [],
+        "modes": renderer_modes(settings) if renders_modes else [],
         "checks": checks_drawn,
 
         "rent_blocked": _rent_blocked() if renders_modes else "",
@@ -917,7 +934,9 @@ def _actions(spec: StageSpec, rows: dict[str, checks.Result], *, mode: str,
 
             offered.append(_action("keep_pod", "Keep it running", "lease"))
 
-    if spec.id == "stocked" and mode == "local":
+    if spec.id == "stocked" and mode == "local" and _adopting(settings):
+        offered.append(_fix_comfy_action(settings))
+    elif spec.id == "stocked" and mode == "local":
 
         offered.append(_install_action(rows, settings))
         offered.append(_local_pack_action(rows, settings))
@@ -1030,6 +1049,17 @@ def _setup_action(settings: dict[str, str]) -> dict[str, object]:
         return _action("set_up_renderer", label, "task", danger=True, enabled=False,
                        disabled_reason=_NO_RENTING)
     return _action("set_up_renderer", label, "task", danger=True, enabled=True)
+
+def _adopting(settings: dict[str, str]) -> bool:
+    from server import local_comfy
+    return local_comfy.enabled(settings)
+
+def _fix_comfy_action(settings: dict[str, str]) -> dict[str, object]:
+    """Fix it for me: add what the operator's ComfyUI lacks (server/local_comfy.py)."""
+    from server import local_comfy
+
+    reason = local_comfy.can_fix(local_comfy.assess(settings))
+    return _action("fix_comfy", "Fix it for me", "task", enabled=not reason, disabled_reason=reason)
 
 def _install_action(rows: dict[str, checks.Result],
                     settings: dict[str, str]) -> dict[str, object]:

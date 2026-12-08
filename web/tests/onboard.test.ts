@@ -671,10 +671,10 @@ test('the machine pill sits level with the job dock in the dock\'s own style', (
   const pill = readFileSync(new URL('../src/MachinePill.tsx', import.meta.url), 'utf8')
   const dock = readFileSync(new URL('../src/catalog/components/JobDock.tsx', import.meta.url), 'utf8')
   const main = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8')
-  assert.ok(pill.includes("...systemPill, position: 'fixed', right: 14, bottom: 14"))
+  assert.ok(pill.includes("position: 'fixed', right: 14, bottom: 14, zIndex: 30, width: CLUSTER"))
   assert.ok(dock.includes('style={systemPill}') && dock.includes('bottom: 14'))
   assert.ok(main.includes('<MachinePill '), 'one pill, drawn by the shell, on every screen')
-  assert.ok(/@media \(max-width: 720px\) \{ \.machine-pill-detail \{ display: none; \}/.test(main))
+  assert.ok(/@media \(max-width: 720px\) \{ \.machine-frames \{ display: none; \}/.test(main))
 })
 
 test('the clock never steps back when the server answers a moment behind it', () => {
@@ -760,7 +760,7 @@ test('a render waiting on a stopped machine starts it from the Studio, never fro
   const api = readFileSync(new URL('../src/catalog/api.ts', import.meta.url), 'utf8')
   const store = readFileSync(new URL('../src/catalog/store.tsx', import.meta.url), 'utf8')
   const onboard = readFileSync(new URL('../src/onboard/Onboard.tsx', import.meta.url), 'utf8')
-  assert.ok(pill.includes('startsItself(seen, screen, arrivedNow, startedFor.current)'))
+  assert.ok(pill.includes('startsItself(seen, screen, startedFor.current)'))
   assert.ok(!pill.includes('waitingBefore'), 'the panel no longer opens by itself on queued work')
   const main = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8')
   assert.ok(main.includes("<MachinePill screen={studio ? 'studio' : 'setup'}"), 'the pill knows which screen is showing')

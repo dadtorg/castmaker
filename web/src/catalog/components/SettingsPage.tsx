@@ -12,10 +12,10 @@ import { DataPanel } from './DataPanel';
 import { PromptSettings } from './PromptSettings';
 import { OPEN_POD_LORAS, PodLoras } from './PodLoras';
 import { ThemeDefaults } from './ThemeDefaults';
-import { ThemesPanel } from './ThemesPanel';
+import { OPEN_THEMES, SETTINGS_TAB_KEY, ThemesPanel } from './ThemesPanel';
 type Tab = 'setup' | 'history' | 'farm' | 'runpod' | 'themes' | 'data' | 'prompts' | 'performance' | 'workshop';
 const TAB_KEYS: Tab[] = ['setup', 'history', 'farm', 'runpod', 'themes', 'data', 'prompts', 'performance'];
-const TAB_STORAGE_KEY = 'castden.settings_tab';
+const TAB_STORAGE_KEY = SETTINGS_TAB_KEY;
 const label: React.CSSProperties = { font: `10px ${mono}`, letterSpacing: '.2em', color: cream(0.42) };
 const num = (n: number) => n.toLocaleString();
 export function SettingsPage({ workshop }: {
@@ -44,8 +44,13 @@ export function SettingsPage({ workshop }: {
     const runpodOff = false;
     useEffect(() => {
         const open = () => pickTab('runpod');
+        const themes = () => pickTab('themes');
         window.addEventListener(OPEN_POD_LORAS, open);
-        return () => window.removeEventListener(OPEN_POD_LORAS, open);
+        window.addEventListener(OPEN_THEMES, themes);
+        return () => {
+            window.removeEventListener(OPEN_POD_LORAS, open);
+            window.removeEventListener(OPEN_THEMES, themes);
+        };
     }, []);
     const tabs: {
         key: Tab;

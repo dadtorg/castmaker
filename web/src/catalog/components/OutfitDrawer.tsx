@@ -3,7 +3,7 @@ import { api } from '../api';
 import { useEscapeLayer } from '../escapeLayers';
 import { t } from '../i18n';
 import { useStore } from '../store';
-import type { BriefLines, Card, KeyArtSheet, Outfit, OutfitPiece, Scene, SetForm } from '../types';
+import type { BriefLines, Card, KeyArtSheet, LadderWords, Outfit, OutfitPiece, Scene, SetForm } from '../types';
 import { AMBER, CREAM, briefArea, cream, drawerShell, ghostBtn, mono, pillOff, pillOn, primaryBtn, sans, serif } from '../ui';
 import { ActionBtn, DrawerHeader, Field } from './bits';
 import { DropOutCTA } from './DropIn';
@@ -101,7 +101,7 @@ export function lookColourSetsPieces(value: string, pieces: OutfitPiece[], piece
 }
 export function OutfitDrawer() {
     const { requestAttributes } = useStore();
-    const { writer, setWriter, vocab, save, action, flash, jobs } = useStore();
+    const { writer, setWriter, vocab, save, action, flash, jobs, setSceneDrawerId } = useStore();
     const [card, setCard] = useState<Card | null>(null);
     const [briefOpen, setBriefOpen] = useState(false);
     const [newSetOpen, setNewSetOpen] = useState(false);
@@ -189,6 +189,35 @@ export function OutfitDrawer() {
     const regenerate = () => ready
         ? action(() => api.post(`/api/outfits/${outfit.id}/render-plate`, {}))
         : Promise.resolve(null);
+    const openAdvanced = async (spec: SetSpec, extra?: SetExtra) => {
+        const attributes = await requestAttributes('scene');
+        if (!attributes)
+            return;
+        const created = await action(async () => {
+            const made = await api.post<Scene>('/api/scenes', {
+                category: card.category,
+                attributes,
+                brief: spec.brief,
+                aspect_ratio: spec.aspect,
+                target_count: spec.count,
+                intensity: spec.intensity,
+            });
+            const casted = await api.put<Scene>(`/api/scenes/${made.id}/cast`, {
+                base_rev: made.rev,
+                cast: [{ card_id: card.id, outfit_id: outfit.id }],
+            });
+            if (extra?.variant) {
+                await api.patch<Scene>(`/api/scenes/${made.id}`, { base_rev: casted.rev, set_variant: extra.variant });
+            }
+            return made;
+        });
+        if (!created)
+            return;
+        writeSpec(card.category, spec);
+        setNewSetOpen(false);
+        setWriter(null);
+        setSceneDrawerId(created.id);
+    };
     const queueSet = async (spec: SetSpec, extra?: SetExtra) => {
         const attributes = await requestAttributes('scene');
         if (!attributes)
@@ -336,7 +365,7 @@ export function OutfitDrawer() {
       </div>
 
       {lab && <></>}
-      {newSetOpen && (<NewSetDialog cardName={card.name} outfitName={outfit.name || t('outfit.new_piece')} category={card.category} ratios={vocab.aspect_ratios} defaultAspect={vocab.default_aspect_ratio} lines={vocab.brief_lines} setForm={vocab.set_form} otype={outfit.otype} attributes={card.attributes} onQueue={queueSet} onClose={() => setNewSetOpen(false)}/>)}
+      {newSetOpen && (<NewSetDialog cardName={card.name} outfitName={outfit.name || t('outfit.new_piece')} category={card.category} ratios={vocab.aspect_ratios} defaultAspect={vocab.default_aspect_ratio} lines={vocab.brief_lines} setForm={vocab.set_form} otype={outfit.otype} attributes={card.attributes} onQueue={queueSet} onAdvanced={openAdvanced} onClose={() => setNewSetOpen(false)}/>)}
       {briefOpen && (<BriefDialog kicker={`${t('card.brief_title', { subject: vocab.outfit_noun.toUpperCase() })} — ${card.name.toUpperCase()}`} title={outfit.name || t('outfit.new_piece')} value={outfit.brief} cacheKey={outfit.id} busy={locked} onRun={runBrief} onClose={() => setBriefOpen(false)}/>)}
       {zoom && current && (<Lightbox render={current} caption={`${card.name} — ${outfit.name || t('plate.untitled')}`} prompt={outfit.prompt} onClose={() => setZoom(false)}/>)}
     </div>);
@@ -349,7 +378,7 @@ type SetExtra = {
     }[];
     variant?: string;
 };
-function NewSetDialog({ cardName, setForm, outfitName, category, ratios, defaultAspect, lines, otype, attributes, onQueue, onClose, }: {
+function NewSetDialog({ cardName, setForm, outfitName, category, ratios, defaultAspect, lines, otype, attributes, onQueue, onAdvanced, onClose, }: {
     cardName: string;
     setForm?: SetForm;
     outfitName: string;
@@ -360,8 +389,12 @@ function NewSetDialog({ cardName, setForm, outfitName, category, ratios, default
     otype: string;
     attributes?: Record<string, unknown>;
     onQueue: (spec: SetSpec, extra?: SetExtra) => Promise<void>;
+    onAdvanced: (spec: SetSpec, extra?: SetExtra) => Promise<void>;
     onClose: () => void;
 }) {
+    const { meta } = useStore();
+    const rungs = meta?.intensity_rungs?.[category] ?? [];
+    const ladder = meta?.categories?.[category]?.ladder_words;
     const [spec, setSpec] = useState<SetSpec>(() => {
         const cached = readSpec(category);
         return {
@@ -401,12 +434,16 @@ function NewSetDialog({ cardName, setForm, outfitName, category, ratios, default
             </select>
           </div>
           <div>
-            <div style={labelStyle}>{t('scene.intensity')}</div>
+            <div style={labelStyle}>{ladder?.name || t('scene.intensity')}</div>
             <select value={spec.intensity} onChange={(e) => setSpec({ ...spec, intensity: Number(e.target.value) })} style={selectStyle}>
-              {INTENSITY_CHOICES.map((n) => (<option key={n} value={n}>{n}</option>))}
+              {INTENSITY_CHOICES.map((n) => {
+            const rung = rungs.find((r) => r.level === n);
+            return <option key={n} value={n}>{rung ? `${n} ${rung.label}` : n}</option>;
+        })}
             </select>
           </div>
         </div>
+        <RungHint words={ladder} level={spec.intensity}/>
         {free && (<div>
             <button type="button" title={t('set.freedom_hint')} onClick={() => setFreedom(!freedom)} style={{ ...(freedom ? pillOn : pillOff), cursor: 'pointer' }}>
               {t('set.freedom')}
@@ -452,6 +489,10 @@ function NewSetDialog({ cardName, setForm, outfitName, category, ratios, default
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <ActionBtn disabled={empty} busyLabel={t('action.starting')} style={{ ...primaryBtn, opacity: empty ? 0.45 : 1 }} onRun={() => onQueue({ ...spec, brief: spec.brief.trim() }, freeExtra())}>{t('outfit.queue_set')}</ActionBtn>
+          <ActionBtn busyLabel={t('action.starting')} title={t('newset.advanced_hint')} style={{
+            cursor: 'pointer', background: 'transparent', border: `1px solid ${cream(0.2)}`, borderRadius: 99, color: cream(0.55),
+            font: `600 8.5px ${mono}`, letterSpacing: '.14em', padding: '8px 12px',
+        }} onRun={() => onAdvanced({ ...spec, brief: spec.brief.trim() }, freeExtra())}>{t('newcard.advanced')}</ActionBtn>
           <button type="button" onClick={onClose} style={{
             cursor: 'pointer', background: 'transparent',
             border: 'none', color: cream(0.45), font: `600 9px ${mono}`,
@@ -558,4 +599,16 @@ function BriefButton({ brief, locked, disabled, onOpen, }: {
         {empty ? t('action.write') : t('action.edit')}
       </span>
     </button>);
+}
+
+export function RungHint({ words, level }: {
+    words?: LadderWords;
+    level: number;
+}) {
+    const line = words?.hints?.[String(level)];
+    if (!line)
+        return null;
+    return (<div className="rung-hint" style={{ font: `12px/1.5 ${sans}`, color: cream(0.72), marginTop: -4 }}>
+      <span style={{ fontWeight: 700, color: CREAM }}>{level}</span> · {line}
+    </div>);
 }

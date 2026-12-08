@@ -1,6 +1,9 @@
 """"""
+import io
 import json
 import shutil
+import stat
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -176,3 +179,135 @@ def test_the_files_route_names_the_test_frame(studio, monkeypatch):
     monkeypatch.setattr(jobs, 'read', lambda kind: held)
     job = client.get('/api/studio/themes/files').json()['job']
     assert job['frames'] == {'example': {'media_path': 'proof-theme-example.png', 'skipped': False, 'seconds': 21.4}}
+
+def zipped(entries):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, 'w') as archive:
+        for name, data in entries:
+            if isinstance(data, zipfile.ZipInfo):
+                archive.writestr(data, name)
+            else:
+                archive.writestr(name, data)
+    return buffer.getvalue()
+
+
+def zip_folder(source, prefix):
+    return zipped([(f'{prefix}/{path.relative_to(source).as_posix()}', path.read_bytes())
+                   for path in sorted(source.rglob('*')) if path.is_file()])
+
+
+@pytest.mark.parametrize('name', ['../evil.txt', '/abs/evil.txt', 'theme/../../evil.txt', 'C:/evil.txt'])
+def test_a_zip_naming_a_file_outside_its_folder_is_refused(tmp_path, name):
+    raw = zipped([('theme/theme.json', b'{}'), (name, b'x')])
+    with pytest.raises(themes.ThemeError):
+        themes.unpack_zip(raw, tmp_path / 'in')
+    assert not (tmp_path / 'evil.txt').exists()
+
+
+def test_a_symlink_in_a_zip_is_refused(tmp_path):
+    link = zipfile.ZipInfo('theme/link')
+    link.external_attr = (stat.S_IFLNK | 0o777) << 16
+    raw = zipped([('theme/theme.json', b'{}'), ('/etc/passwd', link)])
+    with pytest.raises(themes.ThemeError):
+        themes.unpack_zip(raw, tmp_path / 'in')
+
+
+def test_a_zip_too_large_or_with_too_many_files_is_refused(tmp_path):
+    with pytest.raises(themes.ThemeError):
+        themes.unpack_zip(b'0' * (themes.MAX_ZIP + 1), tmp_path / 'a')
+    many = zipped([(f'theme/f{i}', b'') for i in range(themes.MAX_ZIP_ENTRIES + 1)])
+    with pytest.raises(themes.ThemeError):
+        themes.unpack_zip(many, tmp_path / 'b')
+    with pytest.raises(themes.ThemeError):
+        themes.unpack_zip(b'not a zip', tmp_path / 'c')
+
+
+def test_the_folder_holding_theme_json_is_found_inside_the_zip(tmp_path):
+    raw = zipped([('__MACOSX/models/theme/._theme.json', b'junk'), ('models/theme/theme.json', b'{}'),
+                  ('models/theme/content/a.txt', b'a')])
+    found = themes.unpack_zip(raw, tmp_path / 'in')
+    assert found == (tmp_path / 'in' / 'models' / 'theme').resolve()
+    assert not (tmp_path / 'in' / '__MACOSX').exists()
+
+
+def test_a_zip_with_no_theme_or_two_themes_is_refused(tmp_path):
+    with pytest.raises(themes.ThemeError, match='no theme.json'):
+        themes.unpack_zip(zipped([('a.txt', b'a')]), tmp_path / 'a')
+    with pytest.raises(themes.ThemeError, match='more than one'):
+        themes.unpack_zip(zipped([('one/theme.json', b'{}'), ('two/theme.json', b'{}')]), tmp_path / 'b')
+
+
+def test_castmakers_own_digests_are_listed():
+    found = themes.publisher_digests()
+    assert '0268b66937913007ff8aed13943de6d16cda6ef58b264f6dc38f06228a8a29a7' in found
+    assert all(len(one) == 64 for one in found)
+
+
+def test_upload_unpacks_and_checks_the_theme(studio, tmp_path):
+    client, host = studio
+    source, digest = sealed_copy(tmp_path)
+    answer = client.post('/api/studio/themes/upload', content=zip_folder(source, 'models/example'),
+                         headers={'Content-Type': 'application/zip'})
+    assert answer.status_code == 200, answer.text
+    seen = answer.json()
+    assert (seen['id'], seen['digest'], seen['known']) == ('example', digest, False)
+    assert str(host.readiness.store.data_root / 'theme-uploads') in seen['path']
+    bad = client.post('/api/studio/themes/upload', content=zipped([('../x', b'x')]))
+    assert bad.status_code == 422
+
+
+def test_a_castmaker_theme_installs_with_no_digest(studio, tmp_path, monkeypatch):
+    client, host = studio
+    source, digest = sealed_copy(tmp_path)
+    monkeypatch.setattr(themes, 'publisher_digests', lambda: frozenset({digest}))
+    seen = client.post('/api/studio/themes/inspect', json={'path': str(source)}).json()
+    assert seen['known'] is True
+    done = client.post('/api/studio/themes/install', json={'path': str(source), 'sha256': '', 'accept_hosts': seen['hosts']})
+    assert done.status_code == 200, done.text
+    assert 'example' in themes.installed(host.readiness.store.data_root)['themes']
+
+
+def test_another_publishers_theme_still_needs_its_digest(studio, tmp_path, monkeypatch):
+    client, _ = studio
+    source, _digest = sealed_copy(tmp_path)
+    monkeypatch.setattr(themes, 'publisher_digests', lambda: frozenset())
+    hosts = client.post('/api/studio/themes/inspect', json={'path': str(source)}).json()['hosts']
+    refused = client.post('/api/studio/themes/install', json={'path': str(source), 'sha256': '', 'accept_hosts': hosts})
+    assert refused.status_code == 422
+
+
+def test_an_install_that_needs_a_restart_says_so_and_leaves_the_studio_alone(studio, tmp_path, monkeypatch):
+    client, host = studio
+    source, digest = sealed_copy(tmp_path)
+    from engine.core.services import content_defaults
+    monkeypatch.setattr(content_defaults, 'restart_needed', lambda: True)
+
+    async def refused():
+        pytest.fail('the Studio starts only after the restart')
+    monkeypatch.setattr(host, 'start', refused)
+    monkeypatch.setattr(host, 'theme_models', lambda: {'example': {'pending': True, 'gigabytes': 2.0}})
+    monkeypatch.setattr(host, 'prepare_theme_files', lambda: pytest.fail('no files before the restart'))
+    hosts = client.post('/api/studio/themes/inspect', json={'path': str(source)}).json()['hosts']
+    done = client.post('/api/studio/themes/install', json={'path': str(source), 'sha256': digest, 'accept_hosts': hosts})
+    assert done.status_code == 200, done.text
+    assert done.json()['restart_required'] is True and done.json()['started'] is False
+
+
+def test_restart_needs_its_confirmation_and_stops_the_server(studio, monkeypatch):
+    client, _ = studio
+    from server import app as served
+    assert client.post('/api/studio/restart', json={}).status_code == 422
+    monkeypatch.setattr(served, '_SERVER', None)
+    assert client.post('/api/studio/restart', json={'confirm': 'restart'}).json() == {'restarting': False}
+
+    class Running:
+        should_exit = False
+    running = Running()
+    monkeypatch.setattr(served, '_SERVER', running)
+    monkeypatch.setattr(served, '_RESTART', served.threading.Event())
+    assert client.post('/api/studio/restart', json={'confirm': 'restart'}).json() == {'restarting': True}
+    assert served._RESTART.is_set()
+    import time
+    time.sleep(0.6)
+    assert running.should_exit is True
+    assert served.RESTART_CODE == 75

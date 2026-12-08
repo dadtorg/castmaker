@@ -38,8 +38,7 @@ import { createRoot } from 'react-dom/client'
 import { Onboard } from './onboard/Onboard.tsx'
 import { CatalogStudio } from './catalog/index.tsx'
 import { Boundary } from './Boundary.tsx'
-import { MachinePill, WIDE } from './MachinePill.tsx'
-import { BugButton } from './BugReport.tsx'
+import { MachinePill } from './MachinePill.tsx'
 import { api } from './api.ts'
 import { isSettled } from './onboard/earned.ts'
 import type { JobState, Ladder } from './onboard/wire.ts'
@@ -168,7 +167,6 @@ function Application() {
   const [screen, setScreen] = useState<Screen>(currentScreen)
   const [entry, setEntry] = useState<'writer' | null>(() => (writerEntry() ? 'writer' : null))
   const [cameFrom, setCameFrom] = useState<'studio' | 'renderer' | null>(null)
-  const [arrived, setArrived] = useState(false)
 
   useEffect(() => {
     const update = () => setScreen(currentScreen())
@@ -224,21 +222,21 @@ function Application() {
     if (screen === 'studio') {
       return <CatalogStudio onSetup={(target) => { setCameFrom(target ?? 'studio'); navigate('setup') }} />
     }
-    return <Onboard cameFrom={cameFrom} onStudio={() => { setArrived(true); navigate('studio') }} />
+    return <Onboard cameFrom={cameFrom} onStudio={() => navigate('studio')} />
   }
   const studio = entry !== 'writer' && screen === 'studio'
   return <>
-    <MachinePill screen={studio ? 'studio' : 'setup'} arrived={arrived} onArrived={() => setArrived(false)}
+    <MachinePill screen={studio ? 'studio' : 'setup'}
       onSetup={() => { setCameFrom('renderer'); navigate('setup') }} />
-    <BugButton right={`calc(${WIDE} + 22px)`} />
     {                                                                      
                                                                             }
     <style>{`.castden-screen--studio > div { height: 100vh !important; height: 100dvh !important; }
 .castden-screen--setup { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow-y: auto; }
-@media (max-width: 1599px) { .machine-frame-2, .machine-frame-3 { display: none; } }
-@media (max-width: 1319px) { .machine-frame-1 { display: none; } }
-@media (max-width: 1199px) { .machine-frames { display: none; } }
-@media (max-width: 720px) { .machine-pill-detail { display: none; } .machine-frames { display: none; } .machine-pill { bottom: 44px !important; } .machine-bug { bottom: 44px !important; } .machine-panel { bottom: 88px !important; } }`}</style>
+.machine-pulse { animation: catPulse 1.4s infinite; }
+.machine-fresh { animation: machineSlide .45s ease-out; }
+@keyframes machineSlide { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .machine-pulse, .machine-fresh { animation: none !important; } }
+@media (max-width: 720px) { .machine-frames { display: none; } .machine-cluster { bottom: 44px !important; } .machine-panel { bottom: 102px !important; } }`}</style>
     <div className={studio ? 'castden-screen--studio' : 'castden-screen--setup'}>
       {renderScreen()}
     </div>

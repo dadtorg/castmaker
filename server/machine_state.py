@@ -89,6 +89,8 @@ def describe(*, pod: dict[str, Any], job: dict[str, Any] | None, up: bool, set_u
         "per_minute": float(work.get("per_minute") or 0.0),
         "images": 0,
         "per_image": None,
+        "run_per_image": None,
+        "today": None,
         "frames": [],
         "last_run": None,
     }

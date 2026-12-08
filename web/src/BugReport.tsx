@@ -8,7 +8,6 @@ import { areaBetween, bigEnough, canCapture, grabArea, shareThisTab, stopSharing
 import type { Area } from './capture.ts'
 import { shapeOf, trace } from './trace.ts'
 
-export const BUG_GAP = 40
 const PANEL_WIDTH = 330
 
 interface Made { text: string, title: string, issue_url: string }
@@ -24,23 +23,29 @@ const SAID: CSSProperties = { font: `12.5px/1.5 ${sans}`, color: cream(0.82) }
 
 function BugMark() {
   return (
-    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
       <ellipse cx="8" cy="9.5" rx="3.6" ry="4.4" />
       <path d="M5.6 5.6a2.4 2.4 0 0 1 4.8 0M8 5.4v8.5M4.4 8H1.8M11.6 8h2.6M4.6 11.3l-2.3 1.4M11.4 11.3l2.3 1.4M5 6.4 3 4.6M11 6.4l2-1.8" />
     </svg>
   )
 }
 
-export function BugButton({ right }: { right: string }) {
+export function BugButton({ right, inline = false }: { right?: string, inline?: boolean }) {
   const [open, setOpen] = useState(false)
+  const placed: CSSProperties = inline
+    ? {
+      flex: 'none', width: 38, height: 38, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+      background: 'none', border: 'none', borderLeft: `1px solid ${cream(0.16)}`, cursor: 'pointer',
+      color: open ? CREAM : cream(0.62),
+    }
+    : {
+      ...systemPill, position: 'fixed', right, bottom: 14, zIndex: 30, width: 32, height: 32, padding: 0,
+      justifyContent: 'center', color: open ? CREAM : cream(0.62), borderColor: open ? CREAM : cream(0.12),
+    }
   return (
     <>
       <button type="button" className="machine-bug" aria-label={t('bug.button')} aria-expanded={open}
-        onClick={() => setOpen((was) => !was)}
-        style={{
-          ...systemPill, position: 'fixed', right, bottom: 14, zIndex: 30, width: 32, height: 32, padding: 0,
-          justifyContent: 'center', color: open ? CREAM : cream(0.62), borderColor: open ? CREAM : cream(0.12),
-        }}>
+        onClick={() => setOpen((was) => !was)} style={placed}>
         <BugMark />
       </button>
       {open && <BugPanel onClose={() => setOpen(false)} />}
@@ -197,7 +202,7 @@ export function BugPanel({ onClose }: { onClose: () => void }) {
     <>
       <div ref={panel} className="bug-panel" role="dialog" aria-label={t('bug.button')} style={{
         position: 'fixed', zIndex: 46, width: `min(${PANEL_WIDTH}px, calc(100vw - 28px))`, boxSizing: 'border-box',
-        ...(place === null ? { right: 14, bottom: 58 } : { left: place.left, top: place.top }),
+        ...(place === null ? { right: 14, bottom: 72 } : { left: place.left, top: place.top }),
         visibility: shown ? 'visible' : 'hidden',
         background: 'rgba(29,25,22,.97)', border: `1px solid ${cream(0.14)}`, borderRadius: 10,
         boxShadow: '0 18px 44px rgba(0,0,0,.5)', padding: '0 16px 14px', display: 'flex', flexDirection: 'column', gap: 11,

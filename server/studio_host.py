@@ -809,10 +809,7 @@ def attach(app: Any) -> StudioHost:
         except (ValueError, RuntimeError):
             raise HTTPException(409, "Installed theme files need repair before their renderer requirements can be verified.") from None
 
-    @router.post("/api/studio/themes/inspect")
-    def theme_inspect(payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:
-        """"""
-        source = _theme_source(payload)
+    def inspected(source: Path) -> dict[str, Any]:
         from installer import themes
         try:
             raw = (source / "theme.json").read_bytes()
@@ -822,10 +819,46 @@ def attach(app: Any) -> StudioHost:
             models = json.loads(files["install.json"]).get("files") or []
         except (OSError, ValueError, KeyError, themes.ThemeError) as exc:
             raise HTTPException(422, f"This folder is not a theme Castmaker can install: {exc}") from None
-        return {"id": manifest.get("id"), "version": manifest.get("version"),
-                "digest": hashlib.sha256(raw).hexdigest(), "hosts": hosts,
+        digest = hashlib.sha256(raw).hexdigest()
+        return {"id": manifest.get("id"), "version": manifest.get("version"), "path": str(source),
+                "digest": digest, "known": digest in themes.publisher_digests(), "hosts": hosts,
                 "gigabytes": round(sum(int(row.get("bytes") or 0) for row in models) / 1e9, 2),
                 "installed": themes.installed(host.readiness.store.data_root).get("themes", {}).get(manifest.get("id"))}
+
+    @router.post("/api/studio/themes/inspect")
+    def theme_inspect(payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:
+        """"""
+        return inspected(_theme_source(payload))
+
+    @router.post("/api/studio/themes/upload")
+    async def theme_upload(request: Request) -> dict[str, Any]:
+        """"""
+        import shutil
+        import uuid
+        from installer import themes
+        received = bytearray()
+        async for chunk in request.stream():
+            received.extend(chunk)
+            if len(received) > themes.MAX_ZIP:
+                raise HTTPException(413, f"This file is larger than a theme can be ({themes.MAX_ZIP // 1_000_000} MB at most).")
+        uploads = host.readiness.store.data_root / "theme-uploads"
+        if uploads.is_dir():
+            for older in uploads.iterdir():
+                if older.is_dir() and not older.is_symlink():
+                    shutil.rmtree(older, ignore_errors=True)
+        try:
+            folder = await run_in_threadpool(themes.unpack_zip, bytes(received), uploads / uuid.uuid4().hex)
+        except themes.ThemeError as exc:
+            raise HTTPException(422, str(exc)) from None
+        return inspected(folder)
+
+    @router.post("/api/studio/restart")
+    def restart(payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:
+        """"""
+        if payload.get("confirm") != "restart":
+            raise HTTPException(422, "Confirm the restart.")
+        from server import app as served
+        return {"restarting": served.request_restart()}
 
     @router.post("/api/studio/themes/install")
     async def theme_install(payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:
@@ -835,25 +868,32 @@ def attach(app: Any) -> StudioHost:
         hosts = [str(one) for one in payload.get("accept_hosts") or []]
         budget = payload.get("model_budget")
         from installer import themes
+        if not digest:
+            try:
+                own = hashlib.sha256((source / "theme.json").read_bytes()).hexdigest()
+            except OSError:
+                own = ""
+            if own in themes.publisher_digests():
+                digest = own
         await host.stop()
+        from engine.core.services import content_defaults
         try:
             receipt = await run_in_threadpool(lambda: themes.install_bundle(
                 source, host.readiness.store.data_root, digest, accepted_hosts=hosts, model_budget=budget))
         except themes.ThemeError as exc:
             raise HTTPException(422, str(exc)) from None
         finally:
-            try:
-                await host.start()
-            except ModuleError as exc:
-                host.error = str(exc)
+            if not content_defaults.restart_needed():
+                try:
+                    await host.start()
+                except ModuleError as exc:
+                    host.error = str(exc)
             from engine.core import i18n
             i18n.load()
         models = host.theme_models().get(receipt.get("id"))
-
-        started = bool(models) and await run_in_threadpool(host.prepare_theme_files)
-        from engine.core.services import content_defaults
-        return {"theme": receipt, "models": models, "started": started,
-                "restart_required": content_defaults.restart_needed()}
+        restart_required = content_defaults.restart_needed()
+        started = bool(models) and not restart_required and await run_in_threadpool(host.prepare_theme_files)
+        return {"theme": receipt, "models": models, "started": started, "restart_required": restart_required}
 
     @router.get("/api/studio/themes/files")
     def theme_files() -> dict[str, Any]:

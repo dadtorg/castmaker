@@ -7,6 +7,30 @@ sidebar:
 
 # Prepare a computer running ComfyUI
 
+## Setup connects to your ComfyUI (lab)
+
+With `CASTDEN_LOCAL_COMFY=1` set, setup's "I already run ComfyUI" choice
+connects to the ComfyUI you already run and prepares it the way Castmaker
+prepares a rented machine (`installer/local_comfy/adopt.py`):
+
+1. It reads ComfyUI's own API: its version, its card, its nodes, its model
+   lists and the folders it reads models from.
+2. Stocked lists, per installed theme, whether every style passes ComfyUI's own
+   check, and what is missing.
+3. Fix it for me downloads the missing model files into those folders under the
+   names a rented machine uses, adds the missing node packs to `custom_nodes`
+   at the revisions the rented image pins, and installs their packages into the
+   Python that runs ComfyUI. Every package already there stays at its version.
+   A file of the same name with other contents is never replaced.
+4. New nodes need a restart. The job asks you to restart ComfyUI and finishes
+   by itself when the nodes answer.
+
+Files are written only when ComfyUI runs on the same computer as Castmaker.
+For a ComfyUI on another computer, Stocked lists the same steps as commands.
+What was added is recorded in `local-comfy-receipt.json` in the data folder.
+
+The helper below remains for preparing a separate, pinned runtime.
+
 Castmaker's setup offers Prepare your ComfyUI computer before asking for
 its connection address. Download the release's `comfy-setup.pyz`, move it to that
 computer and run it with Python 3.11 or 3.12. No Castmaker clone or Python packages

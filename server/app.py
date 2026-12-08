@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import faulthandler
+import threading
+from typing import Any
 import sys
 import http
 import os
@@ -335,4 +337,21 @@ def serve(port: int = PORT, *, reload: bool = False) -> None:
                                                          str(ROOT / "farm"),
                                                          str(ROOT / "installer")])
         return
-    uvicorn.run(create_app(), host=HOST, port=port)
+    global _SERVER
+    _SERVER = uvicorn.Server(uvicorn.Config(create_app(), host=HOST, port=port))
+    _SERVER.run()
+    if _RESTART.is_set():
+        raise SystemExit(RESTART_CODE)
+
+RESTART_CODE = 75
+_SERVER: Any = None
+_RESTART = threading.Event()
+
+def request_restart(delay: float = 0.4) -> bool:
+    """"""
+    server = _SERVER
+    if server is None:
+        return False
+    _RESTART.set()
+    threading.Timer(delay, lambda: setattr(server, "should_exit", True)).start()
+    return True

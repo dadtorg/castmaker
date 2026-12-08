@@ -708,3 +708,26 @@ test('what the server prints reaches the log, and its death is recorded', async 
   assert.equal(seenEnv['PYTHONUTF8'], '1')
 })
 
+
+test('a server that asks to restart is started again on the same port and service', async (t) => {
+  const f = fixture(); t.after(f.cleanup)
+  const installed = await boot.prepare(f.ctx)
+  const started: string[][] = []
+  const pids: number[] = []
+  const result = await boot.launch(f.ctx, installed, { open: false, port: 18000 }, {
+    spawnServer: (_command: string, args: string[]) => {
+      started.push(args)
+      const code = started.length === 1 ? 75 : 0
+      const child = spawn(process.execPath, ['-e', `setTimeout(()=>process.exit(${code}),150)`], { stdio: 'ignore' })
+      pids.push(child.pid ?? 0)
+      return child
+    },
+    probe: async () => true,
+    wait: async () => {},
+    open: async () => true,
+  })
+  assert.equal(result, 0)
+  assert.equal(started.length, 2, 'the server is spawned a second time')
+  assert.deepEqual(started[0], started[1], 'with the same port')
+  assert.equal(existsSync(f.ctx.service), false)
+})

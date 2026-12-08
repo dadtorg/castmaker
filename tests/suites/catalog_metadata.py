@@ -66,7 +66,7 @@ def test_core_locale_inventory_direction_and_fallback(catalogue):
     client, _host, _app, _data = catalogue
     english = client.get("/api/studio/meta?locale=en").json()
 
-    assert len(english["strings"]) == 1620
+    assert len(english["strings"]) == 1644
     assert {item["code"] for item in english["locales"]} == {"ar", "de", "en", "es", "fr", "hi", "ja", "pt", "ru", "zh-Hans"}
     for locale in english["locales"]:
         value = client.get("/api/studio/meta", params={"locale": locale["code"]}).json()
@@ -155,3 +155,18 @@ def test_locale_files_keep_the_public_key_inventory():
     assert len(tables) == 10
     assert all(set(table) == set(tables[0]) for table in tables)
     assert all(isinstance(value, str) for table in tables for value in table.values())
+
+def test_the_story_dial_has_a_plain_name_and_one_line_per_step(catalogue):
+    client, _host, _app, _data = catalogue
+    english = client.get("/api/studio/meta?locale=en").json()["categories"]["rpg"]["ladder_words"]
+    assert english["name"] == "HOW FAR IT GOES"
+    assert set(english["hints"]) == {"1", "2", "3", "4"}
+    assert english["hints"]["1"] == "The ready"
+    french = client.get("/api/studio/meta?locale=fr").json()["categories"]["rpg"]["ladder_words"]
+    assert french["name"] == "JUSQU'OÙ ÇA VA" and len(french["hints"]) == 4
+
+def test_the_rpg_pack_stays_as_it_was_qualified():
+    import json
+    from installer.local_comfy.contracts import build_lock
+    release = json.loads((ROOT / "infra/runpod/release.json").read_text())
+    assert build_lock(ROOT / "packages/rpg")["digest"] == release["requirements_digest"]

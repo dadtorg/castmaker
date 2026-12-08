@@ -9,6 +9,7 @@ import { ActionBtn, DrawerHeader, Field } from './bits';
 import { DropOutCTA } from './DropIn';
 import { EntityAttributes } from './AttributeFields';
 import { ArchiveButton, BriefDialog, HoverPlate, rememberBrief, rememberedBrief, useStarting } from './plate';
+import { RungHint } from './OutfitDrawer';
 import { SetupPicker } from './SetupPicker';
 import { PromoteLocationPill } from './LocationsWall';
 import { PlatePicker, RoomPicker, SetRefHeader, roomOptions } from './CreateFromDialog';
@@ -156,7 +157,7 @@ export function SceneDrawer({ sceneId }: {
               </select>
             </div>
             <div style={{ minWidth: 0 }}>
-              <div style={labelStyle}>{t('scene.intensity')}</div>
+              <div style={labelStyle}>{vocab.ladder_words?.name || t('scene.intensity')}</div>
               <select value={scene.intensity} onChange={(e) => patch({ intensity: Number(e.target.value) })} style={dialSelect}>
                 {[1, 2, 3, 4].map((n) => {
             const rung = rungs.find((r) => r.level === n);
@@ -181,6 +182,7 @@ export function SceneDrawer({ sceneId }: {
           </div>
 
 
+          <RungHint words={vocab.ladder_words} level={scene.intensity}/>
           <div>
             <div style={{ ...labelStyle, marginBottom: 8 }}>{t('scene.cast')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

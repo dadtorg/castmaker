@@ -15,14 +15,14 @@ after(() => rm(bundleRoot, { recursive: true, force: true }))
 const entry = `
   import React from 'react';
   import {renderToStaticMarkup} from 'react-dom/server';
-  import {FrameStrip, MachinePanel, PillFallback, money, pillWords, startsItself} from './src/MachinePill.tsx';
+  import {FrameStack, MachinePanel, PillFallback, money, pillFigure, pillWords, startsItself} from './src/MachinePill.tsx';
   const noop = () => {};
-  export {money, pillWords, startsItself};
+  export {money, pillFigure, pillWords, startsItself};
   export function fallback() {
     return renderToStaticMarkup(React.createElement(PillFallback));
   }
-  export function strip(frames, label = '') {
-    return renderToStaticMarkup(React.createElement(FrameStrip, { frames, label }));
+  export function stack(frames, total = frames.length, over = {}) {
+    return renderToStaticMarkup(React.createElement(FrameStack, { frames, total, ...over }));
   }
   export function panel(seen, over = {}) {
     return renderToStaticMarkup(React.createElement(MachinePanel, {
@@ -41,8 +41,9 @@ const pill = require(join(bundleRoot, 'pill.cjs')) as {
   pillWords: (seen: Record<string, unknown> | null, now?: number) => string[]
   money: (usd: unknown) => string
   fallback: () => string
-  strip: (frames: Record<string, string>[], label?: string) => string
-  startsItself: (seen: Record<string, unknown> | null, screen: 'setup' | 'studio', arrived: boolean, startedFor: number) => boolean
+  stack: (frames: Record<string, string>[], total?: number, over?: Record<string, unknown>) => string
+  pillFigure: (seen: Record<string, unknown> | null, now?: number) => { big: string, small: string }
+  startsItself: (seen: Record<string, unknown> | null, screen: 'setup' | 'studio', startedFor: number) => boolean
   panel: (seen: Record<string, unknown> | null, over?: Record<string, unknown>) => string
 }
 
@@ -65,7 +66,7 @@ test('the pill says one state in plain words', () => {
 })
 
 test('while rendering the pill says the average per image and the pace, never the queue', () => {
-  assert.deepEqual(pill.pillWords(seen({ state: 'rendering', per_image: 0.022, per_minute: 1.2, waiting: 5 })), ['RENDERING', '2.2¢ PER IMAGE', '72 AN HOUR'])
+  assert.deepEqual(pill.pillWords(seen({ state: 'rendering', per_image: 0.022, per_minute: 1.2, waiting: 5 })), ['RENDERING', '2.2¢ PER IMAGE', '72 IMAGES AN HOUR'])
   assert.deepEqual(pill.pillWords(seen({ state: 'rendering', spent: 0.04 })), ['RENDERING', '4¢ SPENT'], 'no image yet shows the money spent')
   assert.deepEqual(pill.pillWords(seen({ waiting: 3 })), ['MACHINE OFF'])
 })
@@ -119,19 +120,30 @@ test('an idle machine shows its countdown, what it made and both buttons', () =>
   assert.doesNotMatch(html, /START THE MACHINE/)
 })
 
-test('rendering shows the average per image large, the pace, and done, waiting and spent on one row', () => {
+test('rendering shows the money spent large once, the pace, done and waiting, then per image this session and lifetime', () => {
   const html = pill.panel(seen({
     state: 'rendering', gpu: 'RTX 5090', hourly: 1.39, spent: 0.46, can_stop: true, images: 8, rendering: 1, waiting: 3,
-    per_image: 0.022, per_minute: 1.2,
+    per_image: 0.031, run_per_image: 0.022, per_minute: 1.2,
   }))
-  assert.match(html, />2\.2¢<\/span><span[^>]*>per image · average/)
+  assert.match(html, />46¢<\/span><span[^>]*>spent this session/)
+  assert.equal((html.match(/46¢/g) ?? []).length, 1, 'the money spent shows once')
   assert.match(html, /72 images an hour/)
   assert.match(html, />8<\/span> <span[^>]*>done/)
   assert.match(html, />4<\/span> <span[^>]*>waiting/)
-  assert.match(html, />46¢<\/span> <span[^>]*>spent/)
+  assert.match(html, /2\.2¢ per image this session · 3\.1¢ lifetime/)
   assert.match(html, /RTX 5090 · \$1\.39 an hour/)
   assert.match(html, /Stops 15 min after the last render/)
   assert.doesNotMatch(html, /A MINUTE|a minute/)
+})
+
+test('the pill shows one figure for each state', () => {
+  assert.deepEqual(pill.pillFigure(seen()), { big: 'OFF', small: '' })
+  assert.deepEqual(pill.pillFigure(seen({ today: 0.23 })), { big: '23¢', small: 'TODAY' })
+  assert.deepEqual(pill.pillFigure(seen({ state: 'starting', step: 4, steps: 6, began_at: 1_000 }), 1_192), { big: '4/6', small: '· 3:12' })
+  assert.deepEqual(pill.pillFigure(seen({ state: 'rendering', spent: 0.05 })), { big: '5¢', small: '' })
+  assert.deepEqual(pill.pillFigure(seen({ state: 'ready', idle_stop_at: 1_760 }), 1_000), { big: '12:40', small: 'LEFT' })
+  assert.deepEqual(pill.pillFigure(seen({ state: 'stopping' })), { big: 'STOPPING', small: '' })
+  assert.deepEqual(pill.pillFigure(seen({ state: 'trouble' })), { big: 'TROUBLE', small: '' })
 })
 
 test('off shows the last run in three figures', () => {
@@ -196,15 +208,14 @@ test('on the setup screen the panel shows status and never offers start or setup
 
 test('the machine starts by itself only on the Studio', () => {
   const off = seen({ can_start: true })
-  assert.equal(pill.startsItself(off, 'studio', true, 0), true, 'arriving from a finished setup starts it')
-  assert.equal(pill.startsItself(off, 'studio', false, 0), false, 'opening the Studio with nothing queued does not')
-  assert.equal(pill.startsItself(seen({ can_start: true, waiting: 2 }), 'studio', false, 0), true, 'queued work starts it')
-  assert.equal(pill.startsItself(seen({ can_start: true, waiting: 2 }), 'setup', true, 0), false, 'never during setup')
-  assert.equal(pill.startsItself(seen({ can_start: false, open_setup: true, waiting: 2 }), 'studio', true, 0), false, 'never when not set up')
-  assert.equal(pill.startsItself(seen({ state: 'ready', waiting: 2 }), 'studio', false, 0), false, 'never when it already runs')
-  assert.equal(pill.startsItself(seen({ can_start: true, waiting: 2 }), 'studio', false, 2), false, 'a failed start is not retried for the same work')
-  assert.equal(pill.startsItself(seen({ can_start: true, waiting: 3 }), 'studio', false, 2), true, 'new work tries again')
-  assert.equal(pill.startsItself(null, 'studio', true, 0), false)
+  assert.equal(pill.startsItself(off, 'studio', 0), false, 'arriving in the Studio with an empty queue never starts it')
+  assert.equal(pill.startsItself(seen({ can_start: true, waiting: 2 }), 'studio', 0), true, 'queued work starts it')
+  assert.equal(pill.startsItself(seen({ can_start: true, waiting: 2 }), 'setup', 0), false, 'never during setup')
+  assert.equal(pill.startsItself(seen({ can_start: false, open_setup: true, waiting: 2 }), 'studio', 0), false, 'never when not set up')
+  assert.equal(pill.startsItself(seen({ state: 'ready', waiting: 2 }), 'studio', 0), false, 'never when it already runs')
+  assert.equal(pill.startsItself(seen({ can_start: true, waiting: 2 }), 'studio', 2), false, 'a failed start is not retried for the same work')
+  assert.equal(pill.startsItself(seen({ can_start: true, waiting: 3 }), 'studio', 2), true, 'new work tries again')
+  assert.equal(pill.startsItself(null, 'studio', 0), false)
 })
 
 test('a start shows its clock, the last start, six blocks, its step by name and the model files as squares', () => {
@@ -229,16 +240,21 @@ test('at the proof step the start says why it renders test frames', () => {
   assert.match(html, /First start on this disk: test frame 1 of 3\./)
 })
 
-test('the latest frames link to where they went and the newest is named', () => {
-  const html = pill.strip([
-    { file: '/api/studio/media/renders/a.jpg', place: 'Armory', name: 'Veyra', href: '#/rpg/cards/c1' },
+test('the latest frame sits on top with two behind it, a count, and links to where it lives', () => {
+  const frames = [
+    { file: '/api/studio/media/renders/a.jpg', place: 'Armory', name: 'Veyra', href: '#/rpg/cards/c1?look=o1' },
     { file: '/api/studio/media/renders/b.jpg', place: 'Scene', name: 'The Gate', href: '#/rpg/scenes/s1?view=i1' },
-  ], 'Armory · Veyra')
-  assert.match(html, /href="#\/rpg\/cards\/c1"/)
-  assert.match(html, /href="#\/rpg\/scenes\/s1\?view=i1"/)
-  assert.match(html, /aria-label="Scene · The Gate"/)
-  assert.match(html, />Armory · Veyra</)
-  assert.equal((html.match(/<img /g) ?? []).length, 2)
+    { file: '/api/studio/media/renders/c.jpg', place: 'Heroes', name: 'Veyra', href: '#/rpg/cards/c1' },
+  ]
+  const html = pill.stack(frames, 10)
+  assert.match(html, /href="#\/rpg\/cards\/c1\?look=o1"/)
+  assert.match(html, /aria-label="Armory · Veyra"/)
+  assert.match(html, />\+9</)
+  assert.equal((html.match(/<img /g) ?? []).length, 3)
+  assert.doesNotMatch(html, />NEW</)
+  assert.match(pill.stack(frames, 10, { fresh: true }), />NEW</)
+  assert.match(pill.stack(frames, 3, { dim: true }), /machine-dim/)
+  assert.equal(pill.stack([], 0), '', 'no frames yet, no card')
 })
 
 test('a price the server does not know never breaks the panel', () => {

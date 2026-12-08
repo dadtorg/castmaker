@@ -108,6 +108,63 @@ def inspect_bundle(source: Path, expected_sha256: str) -> tuple[dict, dict[str, 
     files['theme.json'] = raw
     return manifest, files
 
+MAX_ZIP = 32_000_000
+MAX_ZIP_ENTRIES = 400
+PUBLISHER = Path(__file__).with_name('publisher.json')
+
+def publisher_digests() -> frozenset[str]:
+    """"""
+    try:
+        document = json.loads(PUBLISHER.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return frozenset()
+    found = document.get('theme_json_sha256') if isinstance(document, dict) else None
+    return frozenset(one for one in found or () if isinstance(one, str) and _HASH.fullmatch(one))
+
+def unpack_zip(raw: bytes, into: Path) -> Path:
+    """"""
+    import io
+    import zipfile
+    if len(raw) > MAX_ZIP:
+        raise ThemeError(f'This file is larger than a theme can be ({MAX_ZIP // 1_000_000} MB at most).')
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(raw))
+        entries = archive.infolist()
+    except (zipfile.BadZipFile, ValueError):
+        raise ThemeError('This file is not a zip Castmaker can open.') from None
+    if len(entries) > MAX_ZIP_ENTRIES:
+        raise ThemeError('This zip holds more files than a theme does.')
+    if sum(entry.file_size for entry in entries) > MAX_BUNDLE * 2:
+        raise ThemeError('This zip unpacks to more than a theme can hold.')
+    into = Path(into)
+    into.mkdir(parents=True, exist_ok=True, mode=0o700)
+    root = into.resolve()
+    for entry in entries:
+        name = entry.filename.replace('\\', '/')
+        parts = [part for part in name.split('/') if part not in ('', '.')]
+        if not parts or parts[0] == '__MACOSX':
+            continue
+        if name.startswith('/') or '..' in parts or ':' in parts[0] or stat.S_ISLNK(entry.external_attr >> 16):
+            raise ThemeError(f'This zip names a file outside its own folder ({entry.filename}). Nothing was unpacked.')
+        target = root.joinpath(*parts)
+        if not target.resolve().is_relative_to(root):
+            raise ThemeError(f'This zip names a file outside its own folder ({entry.filename}). Nothing was unpacked.')
+        if entry.is_dir():
+            target.mkdir(parents=True, exist_ok=True, mode=0o700)
+            continue
+        if entry.file_size > MAX_FILE * 2:
+            raise ThemeError(f'{entry.filename} is larger than a theme file can be.')
+        target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with archive.open(entry) as source, target.open('wb') as stream:
+            stream.write(source.read(MAX_FILE * 2 + 1)[: MAX_FILE * 2])
+    found = sorted({path.parent for path in root.rglob('theme.json')
+                    if path.is_file() and len(path.relative_to(root).parts) <= 4})
+    if not found:
+        raise ThemeError('This zip holds no theme.json, so it is not a theme.')
+    if len(found) > 1:
+        raise ThemeError('This zip holds more than one theme. Drop one theme at a time.')
+    return found[0]
+
 def _store(data_root: Path):
     from server.readiness_store import ReadinessStore
     data_root = Path(data_root)
