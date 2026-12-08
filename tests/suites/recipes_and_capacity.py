@@ -154,20 +154,22 @@ class TestOneEngineRendersOneThingAtATime:
         finally:
             slow.close()
 
-    def test_front_jumps_the_queue_inside_one_engine(self, fake, engine):
+    def test_front_jumps_the_queue_inside_one_engine(self):
         """"""
         waiting = [comfy.prompt_id_for(_digest(f"w{n}"))
                    for n in range(4)]
         urgent = comfy.prompt_id_for(_digest("urgent"))
-        for prompt_id in waiting:
-            engine.submit({"9": {}}, prompt_id=prompt_id)
-        engine.submit({"9": {}}, prompt_id=urgent, front=True)
+        with sim.Simulator(render_seconds=0.3) as slow, \
+                comfy.Client(base_url=slow.url, timeout=5.0) as engine:
+            for prompt_id in waiting:
+                engine.submit({"9": {}}, prompt_id=prompt_id)
+            engine.submit({"9": {}}, prompt_id=urgent, front=True)
 
-        _await_render(engine, urgent)
-        finished_last = sum(
-            1 for prompt_id in waiting
-            if engine.poll(prompt_id).state == comfy.PENDING
-        )
+            _await_render(engine, urgent)
+            finished_last = sum(
+                1 for prompt_id in waiting
+                if engine.poll(prompt_id).state == comfy.PENDING
+            )
         assert finished_last > 0, (
             "the urgent submission finished only after every waiting one, so "
             "`front` did nothing"

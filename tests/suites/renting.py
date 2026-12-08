@@ -279,7 +279,8 @@ class TestAStoredCredentialLooksStored:
 class TestTheDiskIsFilledBeforeAnyCardIsRented:
     """"""
 
-    def test_the_drive_screen_comes_before_the_card(self, provider) -> None:
+    def test_the_drive_screen_comes_before_the_card(self, provider, monkeypatch) -> None:
+        monkeypatch.setattr(ladder, "_machine_busy", lambda settings: False)
         settings = {ladder.MODE_KEY: "rented", "RUNPOD_API_KEY": KEY,
                     "CIVITAI_TOKEN": "civitai-token"}
 
@@ -288,8 +289,9 @@ class TestTheDiskIsFilledBeforeAnyCardIsRented:
         offered = [one["id"] for one in stage["actions"]]
         assert offered.index("stock_drive") < offered.index("rent_pod")
 
-    def test_stocking_spends_so_it_waits_for_the_same_questions(self) -> None:
+    def test_stocking_spends_so_it_waits_for_the_same_questions(self, monkeypatch) -> None:
         """"""
+        monkeypatch.setattr(ladder, "_machine_busy", lambda settings: False)
         stage = next(one for one in ladder.build(
             {ladder.MODE_KEY: "rented"}, this_host="x")["stages"]
             if one["id"] == "renderer")

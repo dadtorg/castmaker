@@ -189,6 +189,7 @@ def test_portable_runtime_can_bootstrap_without_torch_in_full_python(tmp_path, m
     (Path(selected["root"]) / "models/loras/test.safetensors").write_bytes(b"model")
     monkeypatch.setattr(host, "bootstrap_probe", lambda p:{"system":"Windows","version":[3,12,4],"venv":True})
     monkeypatch.setattr(host.shutil, "which", lambda command:"fixture-git")
+    monkeypatch.setattr(host.shutil, "disk_usage", lambda path: host.shutil._ntuple_diskusage(1 << 40, 0, 1 << 40))
     result = host.make_plan(lock_for(), selected, tmp_path / "managed", runtime=True, bootstrap_python=Path(sys.executable))
     assert not result["blockers"]
     assert result["host"]["python"] == selected["python"]

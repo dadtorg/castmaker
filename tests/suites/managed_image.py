@@ -16,6 +16,9 @@ from types import SimpleNamespace
 
 import pytest
 
+if os.name == "nt":
+    pytest.skip("the image agent runs on the Linux pod only", allow_module_level=True)
+
 IMAGE = Path(__file__).resolve().parents[2] / "infra" / "runpod" / "image"
 SPEC = importlib.util.spec_from_file_location("castden_image_test_agent", IMAGE / "podagent.py")
 agent = importlib.util.module_from_spec(SPEC)

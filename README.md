@@ -42,6 +42,17 @@ When something goes wrong, double-click Castmaker Doctor in this folder (`.comma
 
 A completed installation opens Studio, and an unfinished one returns to setup. The application serves its documentation at `/docs/` on its local address, normally `http://127.0.0.1:8421/docs/`, and the same pages are readable in this repository.
 
+## Community
+
+Castmaker is new, and its first users are testing it with us. Tell us what works and what breaks.
+
+| For | Go to |
+| --- | --- |
+| A bug or a broken screen | A [GitHub issue](../../issues/new/choose), with the report from `npm run debug` or from the bug button beside the machine pill |
+| Questions, ideas and your pictures | [r/castmaker](https://www.reddit.com/r/castmaker/) |
+
+This repository covers Castmaker and its RPG theme. Adult content is off-topic here, in issues and in pull requests alike. Questions about adult themes go to [r/castmaker18](https://www.reddit.com/r/castmaker18/), which is for adults only.
+
 ## Go further
 
 | Need | Read |

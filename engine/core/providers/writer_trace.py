@@ -31,7 +31,7 @@ def path() -> pathlib.Path | None:
         _say(f'writer trace path cannot be resolved, tracing off: {raw!r}')
         return None
     if resolved == _REPO or resolved.is_relative_to(_REPO):
-        _say(f'writer trace REFUSED: {resolved} is inside the repository at {_REPO}. The trace carries full prompt text; the tree is in Dropbox and records_check.py stages untracked files for commit. Point CASTDEN_WRITER_TRACE outside the tree.')
+        _say(f'writer trace REFUSED: {resolved} is inside the repository at {_REPO}. The trace carries full prompt text. Point CASTDEN_WRITER_TRACE outside the tree.')
         return None
     return resolved
 
