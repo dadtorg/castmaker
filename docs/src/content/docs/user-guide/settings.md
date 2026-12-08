@@ -23,7 +23,7 @@ SETTINGS gathers the connections, the renderer controls and the library tools. S
 
 ## Defaults per theme
 
-SETUP → DEFAULTS PER THEME is a grid with one row per installed theme. RENDER ENGINE picks the style that renders every character, wardrobe plate and set that names no style of its own. A character or a set with its own style keeps it. MODERATION picks how new renders of that theme are moderated. A cell reads No choice available when the theme offers one style, and No rule available when the theme declares no moderation rules. A style the theme does not offer is refused.
+SETUP → DEFAULTS PER THEME is a grid with one row per installed theme. RENDER ENGINE picks the style that renders every character, wardrobe plate and set that names no style of its own. A character or a set with its own style keeps it. MODERATION picks how new renders of that theme are moderated. DATASET TAGS picks where the DATASET page's tags come from: Free reads what each set asked for, Qwen reads the finished picture ([Review and organise images](gallery.md#browse-every-frame-by-its-tags)). A cell reads No choice available when the theme offers one style, and No rule available when the theme declares no moderation rules. A style the theme does not offer is refused.
 
 ## Prompt moderation
 

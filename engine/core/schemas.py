@@ -394,6 +394,7 @@ class DropInRequest(BaseModel):
     text: str = Field(max_length=8000000)
     category: Category
     wearer_id: Optional[str] = None
+    wearer_ids: list[str] = Field(default_factory=list, max_length=1000)
     cast_picks: dict[str, str] = Field(default_factory=dict)
     bring_shots: bool = True
     and_render: bool = False

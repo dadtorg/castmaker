@@ -69,7 +69,7 @@ The drop-in routes carry characters, outfits and sets between installations ([AD
 | Field | Type | Required | Default | Bounds |
 |---|---|---|---|---|
 | `card_id` | string \| null | no | `null` |  |
-| `outfit_ids` | list[string] | no | `[]` | max length 24 |
+| `outfit_ids` | list[string] | no | `[]` | max length 500 |
 | `scene_id` | string \| null | no | `null` |  |
 
 ### DropInRequest
@@ -79,6 +79,7 @@ The drop-in routes carry characters, outfits and sets between installations ([AD
 | `text` | string | yes |  | max length 8000000 |
 | `category` | string | yes |  |  |
 | `wearer_id` | string \| null | no | `null` |  |
+| `wearer_ids` | list[string] | no | `[]` | max length 1000 |
 | `cast_picks` | dict[string, string] | no | `{}` |  |
 | `bring_shots` | boolean | no | `true` |  |
 | `and_render` | boolean | no | `false` |  |

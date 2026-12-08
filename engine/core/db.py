@@ -125,7 +125,7 @@ def connect(busy_timeout_ms: int=BUSY_TIMEOUT_REQUEST_MS) -> sqlite3.Connection:
     return conn
 
 def verify_schema(conn: sqlite3.Connection) -> None:
-    required = {'cards', 'outfits', 'scenes', 'locations', 'scene_cast', 'images', 'prompt_history', 'renders', 'jobs', 'labels', 'package_versions', 'writer_configurations', 'minted_recipes', 'workshop_grids', 'workshop_cells'}
+    required = {'cards', 'outfits', 'scenes', 'locations', 'scene_cast', 'images', 'prompt_history', 'renders', 'jobs', 'labels', 'package_versions', 'writer_configurations', 'minted_recipes', 'workshop_grids', 'workshop_cells', 'render_tags'}
     have = {r['name'] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     missing = required - have
     if missing:

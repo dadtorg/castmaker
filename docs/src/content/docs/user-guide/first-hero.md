@@ -39,11 +39,12 @@ Select an armor in the ARMORY. The drawer shows its picture, its brief and the f
 
 ## 5. Start a set from the armor
 
-In the armor's drawer, choose + NEW SET. The small NEW SET lightbox asks for four things:
+In the armor's drawer, choose + NEW SET. The small NEW SET lightbox asks for five things:
 
 - FRAME, the picture shape: 16:9 or 9:16.
 - IMAGES, how many pictures, from 1 to 12.
 - INTENSITY, how far the set escalates, from 1 to 4.
+- LOCATION, where the set takes place: New location lets the writer invent one, or pick an official location or the location of another set.
 - A BRIEF, which is optional. Leave it empty for a first try, or write a few words such as "holding the broken gate of a mountain hold against a horde, torches and snow".
 
 Choose QUEUE SET. The lightbox closes and the work runs in the bar at the bottom. The writer plans the set and writes each picture, and the renderer draws them one after the other.

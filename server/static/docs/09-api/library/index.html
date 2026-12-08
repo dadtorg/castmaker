@@ -448,7 +448,7 @@
 
 
 
-<table><thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Default</th><th>Bounds</th></tr></thead><tbody><tr><td><code dir="auto">card_id</code></td><td>string</td><td>null</td><td>no</td><td><code dir="auto">null</code></td></tr><tr><td><code dir="auto">outfit_ids</code></td><td>list[string]</td><td>no</td><td><code dir="auto">[]</code></td><td>max length 24</td></tr><tr><td><code dir="auto">scene_id</code></td><td>string</td><td>null</td><td>no</td><td><code dir="auto">null</code></td></tr></tbody></table>
+<table><thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Default</th><th>Bounds</th></tr></thead><tbody><tr><td><code dir="auto">card_id</code></td><td>string</td><td>null</td><td>no</td><td><code dir="auto">null</code></td></tr><tr><td><code dir="auto">outfit_ids</code></td><td>list[string]</td><td>no</td><td><code dir="auto">[]</code></td><td>max length 500</td></tr><tr><td><code dir="auto">scene_id</code></td><td>string</td><td>null</td><td>no</td><td><code dir="auto">null</code></td></tr></tbody></table>
 <h3 id="dropinrequest">DropInRequest</h3>
 
 
@@ -518,7 +518,14 @@
 
 
 
-<table><thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Default</th><th>Bounds</th></tr></thead><tbody><tr><td><code dir="auto">text</code></td><td>string</td><td>yes</td><td></td><td>max length 8000000</td></tr><tr><td><code dir="auto">category</code></td><td>string</td><td>yes</td><td></td><td></td></tr><tr><td><code dir="auto">wearer_id</code></td><td>string</td><td>null</td><td>no</td><td><code dir="auto">null</code></td></tr><tr><td><code dir="auto">cast_picks</code></td><td>dict[string, string]</td><td>no</td><td><code dir="auto">{}</code></td><td></td></tr><tr><td><code dir="auto">bring_shots</code></td><td>boolean</td><td>no</td><td><code dir="auto">true</code></td><td></td></tr><tr><td><code dir="auto">and_render</code></td><td>boolean</td><td>no</td><td><code dir="auto">false</code></td><td></td></tr><tr><td><code dir="auto">render_plates</code></td><td>boolean</td><td>null</td><td>no</td><td><code dir="auto">null</code></td></tr><tr><td><code dir="auto">only_cloth</code></td><td>boolean</td><td>no</td><td><code dir="auto">false</code></td><td></td></tr></tbody></table>
+
+
+
+
+
+
+
+<table><thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Default</th><th>Bounds</th></tr></thead><tbody><tr><td><code dir="auto">text</code></td><td>string</td><td>yes</td><td></td><td>max length 8000000</td></tr><tr><td><code dir="auto">category</code></td><td>string</td><td>yes</td><td></td><td></td></tr><tr><td><code dir="auto">wearer_id</code></td><td>string</td><td>null</td><td>no</td><td><code dir="auto">null</code></td></tr><tr><td><code dir="auto">wearer_ids</code></td><td>list[string]</td><td>no</td><td><code dir="auto">[]</code></td><td>max length 1000</td></tr><tr><td><code dir="auto">cast_picks</code></td><td>dict[string, string]</td><td>no</td><td><code dir="auto">{}</code></td><td></td></tr><tr><td><code dir="auto">bring_shots</code></td><td>boolean</td><td>no</td><td><code dir="auto">true</code></td><td></td></tr><tr><td><code dir="auto">and_render</code></td><td>boolean</td><td>no</td><td><code dir="auto">false</code></td><td></td></tr><tr><td><code dir="auto">render_plates</code></td><td>boolean</td><td>null</td><td>no</td><td><code dir="auto">null</code></td></tr><tr><td><code dir="auto">only_cloth</code></td><td>boolean</td><td>no</td><td><code dir="auto">false</code></td><td></td></tr></tbody></table>
 <h3 id="gridcreate">GridCreate</h3>
 
 

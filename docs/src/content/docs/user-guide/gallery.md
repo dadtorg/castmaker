@@ -23,6 +23,12 @@ Stars mark pictures or sets you want to find again, and the gallery can show sta
 
 BUILD in the gallery lets you click frames from any set. A picked frame keeps full strength and gains a thin amber frame, and the frames go into the new set in the order you click them. The floating BUILD button opens CREATE STAR with those frames ([Create scenes and shots](scenes.md#build-a-set-from-starred-frames)). Escape cancels and Enter builds.
 
+## Browse every frame by its tags
+
+DATASET, beside GALLERY, shows every frame of the theme's live sets with the tags that describe it: the character, what they wear, the camera and the pose. The TAGS drawer groups the tags in tabs. Click values to filter. The frames that carry every value you picked come first under EXACT, the frames that miss one follow under CLOSE, and every other frame stays after them, faded. Rest the pointer on a frame to see it larger, and click it to open it full screen. More like this in the full-screen view takes that frame's tags as the filter.
+
+The tags come from what the set asked for (Free), or from the finished picture itself (Qwen). SETTINGS → SETUP → DEFAULTS PER THEME chooses per theme in the DATASET TAGS column. Qwen reads pictures through OpenRouter, at about a tenth of a cent each. With a writer on your own computer, DATASET uses Free and sends no picture anywhere.
+
 ## Correct one detail
 
 Open NOTE or CHANGE ONE THING and describe a single correction, such as "Turn the map so its folded edge points toward the gate." The writer receives the current prompt together with your note, writes a revised prompt, and the new picture is drawn from it.

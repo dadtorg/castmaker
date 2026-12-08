@@ -1,5 +1,5 @@
 import type { Page } from './store';
-export const PAGES: Page[] = ['cards', 'scenes', 'gallery', 'settings'];
+export const PAGES: Page[] = ['cards', 'scenes', 'gallery', 'dataset', 'settings'];
 export const isPage = (value: string): value is Page => (PAGES as string[]).includes(value);
 export const isSetNumberSegment = (value: string): boolean => /^\d{6}$/.test(value);
 export function resolveSetSegment(segment: string, scenes: ReadonlyArray<{

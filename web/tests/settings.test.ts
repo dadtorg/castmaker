@@ -56,6 +56,8 @@ const themeSeeds: { original: string; replacement: string; once: boolean }[] = [
     replacement: 'useState<RenderDefaultRow[] | null>(globalThis.__opsFixture.stacks)', once: true },
   { original: 'useState<ModerationRow[] | null>(null)',
     replacement: 'useState<ModerationRow[] | null>(globalThis.__opsFixture.moderation)', once: true },
+  { original: 'useState<DatasetRow[] | null>(null)',
+    replacement: 'useState<DatasetRow[] | null>(globalThis.__opsFixture.tagging ?? [])', once: true },
 ]
 
 function seeded(source: string, list: { original: string; replacement: string; once: boolean }[]): string {
@@ -305,14 +307,15 @@ test('The defaults grid has one heading per theme, a pull-down where there is a 
       { genre: 'rpg', declared: true, modes: ['off', 'code', 'llm'], default_mode: 'code', chosen: 'code', rewrite_model: 'writer-x', explicit: false },
       { genre: 'second', declared: false, modes: [], default_mode: 'off', chosen: 'off', rewrite_model: '', explicit: false },
     ],
+    tagging: [{ genre: 'rpg', modes: ['vision', 'brief'], default_mode: 'vision', mode: 'brief' }],
   })
-  for (const head of ['DEFAULT STYLE', 'RENDER ENGINE', 'MODERATION']) assert.match(html, new RegExp(head))
+  for (const head of ['DEFAULT STYLE', 'RENDER ENGINE', 'MODERATION', 'DATASET TAGS']) assert.match(html, new RegExp(head))
   assert.doesNotMatch(html, />THEME</)
   for (const theme of ['Fantasy', 'Second', 'Third']) assert.match(html, new RegExp(theme))
-  assert.equal(html.split('<select').length - 1, 2)
+  assert.equal(html.split('<select').length - 1, 3)
   assert.match(html, /Fine detail/)
   assert.match(html, /OFF/)
-  assert.equal((html.match(/No choice available/g) || []).length, 2)
+  assert.equal((html.match(/No choice available/g) || []).length, 4)   // style and dataset tags, for Second and Third
   assert.equal((html.match(/No rule available/g) || []).length, 2)
   assert.doesNotMatch(html, /https?:\/\//)
 })

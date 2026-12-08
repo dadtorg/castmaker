@@ -87,7 +87,7 @@
     "docs/src/content/docs/07-data/files.md": "13ed66e9e446b41fa91b9c1a4e764a7bcb48b686e40a19fe9f4fd8b0bd378440",
     "docs/src/content/docs/07-data/index.md": "560d81c0887e2bb35d65aa27f390ac4a0cb13a6f2cb01298783828d13f20c38e",
     "docs/src/content/docs/07-data/library.md": "510833dd1dbe046ec34dcec4eb3c3af9008b19044c352eddafcb321605ff9ec2",
-    "docs/src/content/docs/07-data/migrations.md": "31144d5f70beb53363f1d96df3ec0d4c502e5546ea6a231654cd464828235d69",
+    "docs/src/content/docs/07-data/migrations.md": "2282b6f254b64be68b204a325030a9f3ab0a3ed0df96577c77151a6014c8bd68",
     "docs/src/content/docs/07-data/retention.md": "2c9488e0b99f99e60096a894c461c006759843c6d2f2a29785820e5383c891bf",
     "docs/src/content/docs/08-farm/adding-a-machine.md": "fb9efde6f37e433c7583d16f3426ffcc54d5f6c38ef8862cd2445be28347ba4b",
     "docs/src/content/docs/08-farm/index.md": "8eef1769daf439b39202ee8e70969f0c73d8a96225035f81c3da2c701afcd609",
@@ -95,15 +95,15 @@
     "docs/src/content/docs/08-farm/recipes.md": "d00b82059a3b5e42a45816a450d9f9bb99b3dbf4f257c5a7521a09d2dd61cb89",
     "docs/src/content/docs/09-api/cards.md": "1cb8359d88937659bd14e0f8d8e46a3f3f3020ea2203cd27f8d8090eba07278a",
     "docs/src/content/docs/09-api/conventions.md": "f64b7749ff81a31f80748089bfac1e12ffc906768f7c3332ffd23f56404c7ff3",
-    "docs/src/content/docs/09-api/images.md": "00dabf7994c0b1a65429511a0e9e584a730265ee43cab0446b5404c474a807c5",
+    "docs/src/content/docs/09-api/images.md": "7df41f55df31ec662f73c57dbc5e2a876f9d5492414912849e0b8cf74b77a0b0",
     "docs/src/content/docs/09-api/index.md": "85086cc85b4fea3ddee5e3b845602e1c4d5be595860320abdf4ec4d3f00b6d41",
     "docs/src/content/docs/09-api/jobs.md": "0cee573ee6ca2e20dfb0fb3c0ded172b437f36caa8a0e1c42b1f176cc95a2bce",
-    "docs/src/content/docs/09-api/library.md": "8230c54ba995cde93ac535adf4f2a6c38703567eb1e4263161657a11697a09ad",
+    "docs/src/content/docs/09-api/library.md": "7c8fd1d59ae5cf7f3061aeca8f1cb9ddd629d380f46fad5fd2571a75f8fd3ab2",
     "docs/src/content/docs/09-api/operations.md": "387c6b99840abc674f0602c228915be9bb434014d69780975f9882d128b94862",
     "docs/src/content/docs/09-api/outfits.md": "f89b00726c564911496a5ee3635e1784444addc8d644f564a934b97ac033982c",
     "docs/src/content/docs/09-api/scenes.md": "2a99c5cdca858b9449be1f77535636972c9e3f6d7c4faf0d8edf460bb47b900d",
-    "docs/src/content/docs/09-api/setup.md": "1a414106911a91c6a19ff1fb6607594f723904bde67d46707cf9b0e246c4f49c",
-    "docs/src/content/docs/09-api/worlds.md": "b125d4d8a8eac3f9038d0d51b48f1dc0bae6647cd1370ba2b0c5098575b932a9",
+    "docs/src/content/docs/09-api/setup.md": "c65fe69494dea0fc43f54bd86e9e1c4a284f9e7adc711626d08454a7f4adad96",
+    "docs/src/content/docs/09-api/worlds.md": "130178479c1cf291efb988c09d88100d5c42660e5982861e9e37aa8aee8925ab",
     "docs/src/content/docs/10-safety/fail-closed.md": "77f5b33eaf66183880dbb5025481676bc4a7f325c549355d2394a4842dec4bbf",
     "docs/src/content/docs/10-safety/index.md": "d219d9bc0eb9b2df6a86c1f06944bb4ab30f8893fd06525636565cab075a4640",
     "docs/src/content/docs/10-safety/prompt-laws.md": "e491f5df805b293392ec4be3b45c278123dfdb62928ee5a4ca259af537540cb1",
@@ -143,13 +143,13 @@
     "docs/src/content/docs/user-guide/before-you-start.md": "8a4797b3fafd75744a6d500ad270131278d96e1aa7be2abcf86e624c92c57ff4",
     "docs/src/content/docs/user-guide/characters.md": "ddf5789553e393976d812c621e733a92c6770964d396d0baa8cdde8cb836ca28",
     "docs/src/content/docs/user-guide/cheat-sheet.md": "f7811dea044cc175c0ef8707f85d23329b7e356c55bd40cc5f423454919ee85c",
-    "docs/src/content/docs/user-guide/first-hero.md": "e609d8662097f873f43282c35b6e0ee817a9c5975a6fc94750cdb653fd58b42f",
-    "docs/src/content/docs/user-guide/gallery.md": "df5d80108267efeccdb54e587fea71eec853d34362693b66bdd0605ca2608c72",
+    "docs/src/content/docs/user-guide/first-hero.md": "13261137f7e3c97a33d8996ddd2f8b21eb1ed126862c198ffb4da46a05a8a457",
+    "docs/src/content/docs/user-guide/gallery.md": "8743c9959c9b5147d1c191bca89f1e8027ef6680395678d73cc52f6b178b0071",
     "docs/src/content/docs/user-guide/index.md": "1da102be1b28019a2c58352fd082fe8cdfc077af7fa541e64160a08e2e9c91cc",
     "docs/src/content/docs/user-guide/installation.md": "0fcd63e05b4f2ce11b8179787241569c2190a2a166cf28e5cea81e19d6562ab0",
     "docs/src/content/docs/user-guide/jobs.md": "812ae03b63a7e05c00738cd1cb8c703fba96bfa17fd823c887c7e6f633790620",
     "docs/src/content/docs/user-guide/scenes.md": "0e91b0491d5e65fb487ba4d4fcd6cd102790efe57856e016b8fed73afeaffd47",
-    "docs/src/content/docs/user-guide/settings.md": "449484885f9fbfefa4a083beecd2fca3b09bd503fb8deaa9ca79c6fcbbdda4ae",
+    "docs/src/content/docs/user-guide/settings.md": "d079573030599c27108b84f7f56a842a50607524c1eec85d39efcd0ee7db4fc0",
     "docs/src/content/docs/user-guide/setup.md": "b7e95129e64e3dd3e8e1259f3282dcca33f57b55c7b9ab154e8171db11a21834",
     "docs/src/content/docs/user-guide/sharing.md": "ed436d3973b159c346a3d2129fe23c5162671ed465a6f315e6f69fccf981b646",
     "docs/src/content/docs/user-guide/stop-and-uninstall.md": "d7d79773fbd5b97772ad348a90a9a09ef9ebb1fe32b66bdfc2a6d5f27d88061f",
@@ -158,7 +158,7 @@
     "docs/src/content/docs/user-guide/updating.md": "2d0f5315f915d4e8a0cc801fa06b9433149ef3ab7bb54b281bd2d4152f3230c2",
     "docs/src/content/docs/user-guide/wardrobe.md": "663c14556c0dde07f4afda9a2d60a24682236e6bab9d23e0f01b47b0aa4c6e95",
     "docs/src/styles/docs.css": "30970d298759714df43242a91794d0a8f12ffb476ffe66421b710761f154b99a",
-    "docs/themes.md": "f2747068be7acf90ed255fdc08e228f50344f919f80577e126f7372c2f3c8914",
+    "docs/themes.md": "d7014f2f0343ec00d8ffc24d933c178d759b008b6d80046ff44122d8f9598524",
     "docs/tsconfig.json": "9919f9049419fabb35cf100d929fdc6d92cad6163d974e104dfd7dbbfd60a0ea"
   },
   "files": {
@@ -587,8 +587,8 @@
       "bytes": 52749
     },
     "07-data/migrations/index.html": {
-      "sha256": "46e1f3fe3c8ee2db57df5f6a1ae816134082a9a174c4d17124ece6e9964a4e0b",
-      "bytes": 52392
+      "sha256": "e83c39b07642b970272b3452284ceff1e95b075b93d0e3fcdbecbd3ccc7be798",
+      "bytes": 52496
     },
     "07-data/retention/index.html": {
       "sha256": "fe179d690e2dad4d68dae450ee55df8e9f93b518dd61281134375e557379e05c",
@@ -619,8 +619,8 @@
       "bytes": 57378
     },
     "09-api/images/index.html": {
-      "sha256": "63f8726049e53994c599cdf4ebdd797e99e0683688bab4b376e10048fae5290c",
-      "bytes": 63982
+      "sha256": "6d2fd1c3fd2cbf1a2cbd9e0be40bacf3f92e127030959a62f7507b212ac37aae",
+      "bytes": 66252
     },
     "09-api/index.html": {
       "sha256": "914caa806de651948ca7870106d92c41042d6d6d6997e1e55df269f29905c343",
@@ -631,8 +631,8 @@
       "bytes": 51158
     },
     "09-api/library/index.html": {
-      "sha256": "570db1b89bbfca417f270a4eab01bd452516d159cb13d2d9c931074eedb6f09c",
-      "bytes": 73213
+      "sha256": "bf0ef4af784e8a274d351396b69c9397921d60537b22d9ae0800463c609a956b",
+      "bytes": 73364
     },
     "09-api/operations/index.html": {
       "sha256": "d523b505571d20a2a7e722bf23c6cfd2b222d21873f2495b3820b4ac35b927aa",
@@ -647,12 +647,12 @@
       "bytes": 77246
     },
     "09-api/setup/index.html": {
-      "sha256": "1fc6d89db1e15027daebe5c0b08dbaf884e783badbe9ba8e1b06c87042a87a60",
-      "bytes": 56525
+      "sha256": "30c63e1039260c78234079c7a3205a51df5a55e1e0c928c04a79ee304255742b",
+      "bytes": 57056
     },
     "09-api/worlds/index.html": {
-      "sha256": "9394db2c8331c3a0ea4f242674c0b3e86772ec824f7b59fa8ee1fc337f4f09a9",
-      "bytes": 54846
+      "sha256": "e68a9d4dc71d5f8ea1be15d2f349f4fe62f8372932ae5e86c77ff5cb5cc53a9d",
+      "bytes": 55161
     },
     "10-safety/fail-closed/index.html": {
       "sha256": "a741e6ac44de5fc494225a2c17ad1237a67c3c20caa0027919e43a91d134ca60",
@@ -955,12 +955,12 @@
       "bytes": 62953
     },
     "reference/themes/index.html": {
-      "sha256": "f3ca3555470e3a64ec2506eaced7b48ea94efa98775ad7e9664c8e5e179cd17a",
-      "bytes": 73536
+      "sha256": "fd3c762820aabaf126afc14ddadc5dd7746acb82460138e6fd85e72cf675129f",
+      "bytes": 73640
     },
     "search-index.json": {
-      "sha256": "1fca10a0f206246160affaa250a0c915cabe1c9d2ea5cdd742e914ea961784e5",
-      "bytes": 414250
+      "sha256": "bcc538aa4228a6ca873fb6c8593b6114109bfaf58b48b25c37374743e8fb83f1",
+      "bytes": 416582
     },
     "user-guide/before-you-start/index.html": {
       "sha256": "5447f2b0a5803ad631bea96c969dd9d1b673e5d399d539661a2d9465db69309c",
@@ -975,12 +975,12 @@
       "bytes": 56390
     },
     "user-guide/first-hero/index.html": {
-      "sha256": "7cc44fcaa9e878c07d54d94ab98be68a10c62eb63fae5bc1c72c3b26b1bc9668",
-      "bytes": 59185
+      "sha256": "3a47b168f82572fb69d82eb28ec5fa0c82471ddf2cb39a24638aa715c1b0bca0",
+      "bytes": 59333
     },
     "user-guide/gallery/index.html": {
-      "sha256": "910d419be054dd6c32a0d2729acf255fb73fcc524ffde57495337cbeaf7f0c79",
-      "bytes": 54476
+      "sha256": "c158df8bf665d62a6db83626ca7ee5d8ae020f392a0f4abff3b9d11713ceb371",
+      "bytes": 55917
     },
     "user-guide/index.html": {
       "sha256": "913fa96f45ca5e702de08aadfa3c6fc64c98ff3f72867d5b0cb9ae977ce51775",
@@ -999,8 +999,8 @@
       "bytes": 62056
     },
     "user-guide/settings/index.html": {
-      "sha256": "74e52fb0642edc8a88fc54cea281e0839414e51e18a5da3aead8ae76ad1bea6c",
-      "bytes": 66199
+      "sha256": "0f3ef7621566b49935607f950a707a97b3e5957cc741a1773eade38214757931",
+      "bytes": 66430
     },
     "user-guide/setup/index.html": {
       "sha256": "5427a8f15b410f577f00a0e7729c3b396faea05a1d2655b882d72320c7d38523",

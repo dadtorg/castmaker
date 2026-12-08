@@ -186,10 +186,12 @@ export function SceneDrawer({ sceneId }: {
           <div>
             <div style={{ ...labelStyle, marginBottom: 8 }}>{t('scene.cast')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {castable.length > 0 && (<input value={castQuery} onChange={(e) => setCastQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape' && castQuery) {
-            e.stopPropagation();
-            setCastQuery('');
-        } }} placeholder={t('picker.search_set')} style={{
+              {castable.length > 0 && (<input value={castQuery} onChange={(e) => setCastQuery(e.target.value)} onKeyDown={(e) => {
+                if (e.key === 'Escape' && castQuery) {
+                    e.stopPropagation();
+                    setCastQuery('');
+                }
+            }} placeholder={t('picker.search_set')} style={{
                 padding: '7px 10px', boxSizing: 'border-box', width: '100%',
                 background: '#161311', color: CREAM, border: `1px solid ${cream(0.18)}`,
                 borderRadius: 5, font: `12px 'Archivo', sans-serif`, outline: 'none',
@@ -366,6 +368,7 @@ export function SceneDrawer({ sceneId }: {
 
       {briefOpen && (<BriefDialog kicker={t('card.brief_title', { subject: vocab.scene_word.toUpperCase() })} title={scene.title} value={scene.brief} cacheKey={scene.id} busy={busy} offersRewrite={sceneHasTypedSetting(scene)} remembered={rememberedBrief(cat)} lines={vocab.brief_lines} briefContext={{
                 intensity: scene.intensity,
+                frames: scene.target_count,
                 otype: scene.cast[0]?.outfit_otype,
                 attributes: cards.find((c) => c.id === scene.cast[0]?.card_id)?.attributes,
             }} onRun={runBrief} onClose={() => setBriefOpen(false)}/>)}
@@ -529,8 +532,10 @@ function OutfitPicker({ cardId, value, valueName, valueRender, onPick, }: {
     React.useEffect(() => {
         let alive = true;
         api.get<Card>(`/api/cards/${cardId}`)
-            .then((card) => { if (alive)
-            setOptions(card.outfits ?? []); })
+            .then((card) => {
+            if (alive)
+                setOptions(card.outfits ?? []);
+        })
             .catch(() => undefined);
         return () => { alive = false; };
     }, [cardId]);

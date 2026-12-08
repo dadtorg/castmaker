@@ -1165,7 +1165,15 @@ def _deal_brief_hand(conn: sqlite3.Connection, scene: dict, decl: dict, skip: 'f
     salt = f"{scene['id']}|{scene.get('deal_salt') or ''}"
     return {name: min(table, key=lambda o, n=name: (used.get((n, o), 0), hashlib.sha256(f'{salt}|{n}|{o}'.encode()).hexdigest())) for name, table in (decl.get('deal') or {}).items() if name not in skip}
 
+def _undealt_retired(decl: dict) -> dict:
+    block = decl.get('frame_cards') if isinstance(decl, dict) else None
+    if not isinstance(block, dict) or not isinstance(block.get('decks'), dict):
+        return decl
+    decks = {d: [c for c in cards if not (isinstance(c, dict) and c.get('retired'))] for d, cards in block['decks'].items()}
+    return {**decl, 'frame_cards': {**block, 'decks': decks}}
+
 def _deal_frame_cards(conn: sqlite3.Connection, scene: dict, decl: dict, rungs: list[int]) -> list[dict[str, str]]:
+    decl = _undealt_retired(decl)
     block = decl.get('frame_cards') if isinstance(decl, dict) else None
     if not isinstance(block, dict) or not rungs:
         return []
@@ -1312,6 +1320,7 @@ def _spread(eligible: list[int], count: int, salt: str) -> list[int]:
     return sorted(picks + rest[:count - len(picks)])
 
 def _deal_sparse(conn: sqlite3.Connection, scene: dict, decl: dict, rungs: list[int], cards: list[dict], signature: dict | None) -> list[dict]:
+    decl = _undealt_retired(decl)
     block = decl.get('frame_cards') if isinstance(decl, dict) else None
     if not isinstance(block, dict) or not signature or (not cards):
         return cards
@@ -2152,6 +2161,7 @@ class JobPools:
         for lane, limit in owned.items():
             for slot in range(limit):
                 self.tasks.append(asyncio.create_task(self._worker(lane, slot)))
+        self.tasks.append(asyncio.create_task(self._dataset_reader(), name='dataset-reader'))
 
     async def stop(self) -> None:
         self.stopping = True
@@ -2289,6 +2299,25 @@ class JobPools:
         conn.commit()
         self.wake[job['lane']].set()
         return one(conn, 'SELECT * FROM jobs WHERE id = ?', (job_id,))
+
+    async def _dataset_reader(self) -> None:
+        from . import dataset
+
+        def once() -> int:
+            conn = connect(busy_timeout_ms=BUSY_TIMEOUT_WORKER_MS)
+            try:
+                return dataset.sweep(conn, render_root=render_dir())
+            finally:
+                conn.close()
+        while not self.stopping:
+            try:
+                done = await asyncio.to_thread(once)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception('dataset reader pass failed')
+                done = 0
+            await asyncio.sleep(1 if done else 15)
 
     async def _worker(self, lane: str, slot: int) -> None:
         await run_worker(lambda: self._worker_body(lane, slot), name=f'catalog-{lane}-{slot}')

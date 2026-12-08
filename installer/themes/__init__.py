@@ -49,11 +49,25 @@ def _safe_file(path: Path) -> bytes:
         raw = stream.read(MAX_FILE + 1)
     if len(raw) > MAX_FILE:
         raise ThemeError('A theme file exceeds the size limit')
-    _json(raw)
+    if path.suffix == '.txt':
+        _figure(raw)
+    else:
+        _json(raw)
     return raw
+
+def _figure(raw: bytes) -> None:
+    """A figure the DATASET page draws (genre.json's `dataset.figure`): one PNG or JPEG data URL, text only."""
+    try:
+        text = raw.decode('ascii').strip()
+    except UnicodeDecodeError:
+        raise ThemeError('A theme figure must be plain text') from None
+    head, _, body = text.partition(',')
+    if head not in ('data:image/png;base64', 'data:image/jpeg;base64') or not re.fullmatch(r'[A-Za-z0-9+/]+={0,2}', body):
+        raise ThemeError('A theme figure must be one PNG or JPEG data URL')
 
 def _allowed(name: str) -> bool:
     return (name in _REQUIRED | _OPTIONAL
+            or bool(re.fullmatch(r'[a-z][a-z0-9_]{0,38}\.txt', name))
             or bool(re.fullmatch(r'locale/[A-Za-z][A-Za-z0-9-]{0,31}\.json', name))
             or bool(re.fullmatch(r'decks/_?[a-z][a-z0-9_]{0,38}\.json', name)))
 

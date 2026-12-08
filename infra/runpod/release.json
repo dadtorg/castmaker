@@ -4,5 +4,5 @@
   "status": "qualified",
   "download": "castden/comfyui@sha256:047a6b6d3b7bf1ec09dd38507b7a2818ca75c24d42874f0ba7fa763ad81a3b6d",
   "renderer": "castden/comfyui@sha256:879627af2508f2a512c82cb019e7e1df3f57de391a4b00896f43089eb959e693",
-  "requirements_digest": "8758eb62a3a846090a77c5aa2f9a5fb7c058324455bcc359fcc31f344151089f"
+  "requirements_digest": "81162a3aba5866b1d691d8fb15f37707e05ac9469a135d932b2c7dada44f8c51"
 }

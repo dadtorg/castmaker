@@ -23,11 +23,13 @@ Themes install from the command line ([Themes](../../../../themes.md)); these ro
 | PUT | `/api/studio/moderation` | `put_moderation` | `ModerationPut` |  | 200 |
 | GET | `/api/studio/render-defaults` | `get_render_defaults` |  |  | 200 |
 | PUT | `/api/studio/render-defaults` | `put_render_default` | `RenderDefaultPut` |  | 200 |
+| POST | `/api/studio/restart` | `restart` |  |  | 200 |
 | GET | `/api/studio/status` | `status` |  |  | 200 |
 | GET | `/api/studio/themes/files` | `theme_files` |  |  | 200 |
 | POST | `/api/studio/themes/inspect` | `theme_inspect` |  |  | 200 |
 | POST | `/api/studio/themes/install` | `theme_install` |  |  | 200 |
 | POST | `/api/studio/themes/prepare` | `theme_prepare` |  |  | 200 |
+| POST | `/api/studio/themes/upload` | `theme_upload` |  |  | 200 |
 | GET | `/api/studio/writer-models` | `read_writer_models` |  |  | 200 |
 | GET | `/api/themes/readiness` | `theme_readiness` |  |  | 200 |
 

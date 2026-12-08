@@ -1,7 +1,7 @@
 import { ThemeFilesBanner } from './components/ThemeFilesBanner';
 import { ThemeInstall } from './components/ThemeInstall';
 import { AttributeCreateDialog } from './components/AttributeFields';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useScrollMemory } from './scrollMemory';
 import { useStore } from './store';
 import { CardWall } from './components/CardWall';
@@ -12,6 +12,7 @@ import { SetView } from './components/SetView';
 import { SceneDrawer } from './components/SceneDrawer';
 import { ImageDrawer } from './components/ImageDrawer';
 import { FullscreenViewer, Gallery } from './components/Gallery';
+import { Dataset } from './components/Dataset';
 import { JobDock } from './components/JobDock';
 import { DropInButton } from './components/DropIn';
 import { ShowcaseButton } from './components/Showcase';
@@ -32,6 +33,7 @@ const PAGES: {
     { key: 'cards', label: (l) => l },
     { key: 'scenes', label: () => t('nav.scenes') },
     { key: 'gallery', label: () => t('nav.gallery') },
+    { key: 'dataset', label: () => t('nav.dataset') },
     { key: 'settings', label: () => t('nav.settings') },
 ];
 export default function App() {
@@ -39,6 +41,10 @@ export default function App() {
     const { meta, vocab, cat, page, saveState, toast, working, openCardId, setViewId, writer, sceneDrawerId, imageDrawerId, viewer, backStack, goBack, } = store;
     const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
     useScrollMemory(scroller, `${cat}/${page}/${openCardId ?? ''}/${setViewId ?? ''}`);
+    useEffect(() => {
+        if (page === 'dataset' && vocab && !vocab.dataset)
+            store.setPage('gallery');
+    }, [page, vocab, store.setPage]);
     if (!meta || !vocab) {
         return (<div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: INK, color: CREAM }}>
         <div style={{ flex: 'none', height: 58, display: 'flex', alignItems: 'center', gap: 20, padding: '0 26px', borderBottom: `1px solid ${cream(0.12)}`, position: 'relative' }}>
@@ -79,7 +85,7 @@ export default function App() {
             </div>))}
         </div>
         <div style={{ display: 'flex', gap: 18, marginLeft: 10 }}>
-          {PAGES.map(({ key, label }) => (<div key={key} onClick={() => {
+          {PAGES.filter(({ key }) => key !== 'dataset' || !!vocab.dataset).map(({ key, label }) => (<div key={key} onClick={() => {
                 if (page !== key)
                     return store.setPage(key);
                 store.setOpenCardId(null);
@@ -132,6 +138,7 @@ export default function App() {
         {page === 'scenes' && !setViewId && <ScenesBoard />}
         {page === 'scenes' && setViewId && <SetView sceneId={setViewId}/>}
         {page === 'gallery' && <Gallery />}
+        {page === 'dataset' && vocab.dataset && <Dataset />}
         {page === 'settings' && <SettingsPage workshop={<RecipeWorkshop />}/>}
       </div>
 

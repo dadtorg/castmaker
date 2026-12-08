@@ -75,9 +75,9 @@ test('a set that arrives with its shot list opens the duplicate step, and closin
 })
 
 test('cast_picks and bring_shots travel on both the read and the apply call, and the shot preview walks each cast member', () => {
-  assert.match(dropIn, /text: body, category: store\.cat, wearer_id: wearerId \|\| null,\s*\n\s*cast_picks: picks, bring_shots: bringShots,/,
-    'the read call must resend the picks so the preview reflects them')
-  assert.match(dropIn, /text: text\.trim\(\), category: store\.cat,\s*\n\s*wearer_id: wearerId \|\| null, and_render: andRender,\s*\n\s*cast_picks: picks, bring_shots: bringShots,/,
+  assert.match(dropIn, /text: body, category: store\.cat, wearer_id: wearerIds\[0\] \?\? null, wearer_ids: wearerIds,\s*\n\s*cast_picks: picks, bring_shots: bringShots,/,
+    'the read call must resend the picks and every wearer so the preview reflects them')
+  assert.match(dropIn, /text: text\.trim\(\), category: store\.cat,\s*\n\s*wearer_id: wearerIds\[0\] \?\? null, wearer_ids: wearerIds, and_render: andRender,\s*\n\s*cast_picks: picks, bring_shots: bringShots,/,
     'the apply call must send exactly what the last preview was read against')
   assert.match(dropIn, /creates\?\.scene\?\.shots_in_file/)
   assert.match(dropIn, /Tick on=\{bringShots\} label=\{t\('dropin\.bring_shots'\)\}/)

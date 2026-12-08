@@ -125,13 +125,22 @@ export function VariationDialog({ card, which, onClose }: {
     useEscapeLayer(!busy, onClose);
     const roster = useMemo(() => cards.filter((c) => c.category === card.category), [cards, card.category]);
     const accessories = useMemo(() => (vocab?.casting?.accent_pills ?? []).filter((p) => !p.axis), [vocab]);
+    const herPills = useMemo(() => accessories.filter((pill) => pill.text && (card.brief ?? '').includes(pill.text)), [accessories, card.brief]);
     const proposal = useMemo(() => (vocab && config
         ? variationDraft(card, roster, vocab.axes, config, vocab.casting, kind) : null), [card.id, kind, roll, vocab, config]);
     useEffect(() => {
-        setFields(proposal ? { ...proposal.fields } : null);
-        setOn(kind === 'accessories' && accessories.length
-            ? [accessories[Math.floor(Math.random() * accessories.length)]!.key] : []);
-    }, [proposal, kind, accessories]);
+        if (!proposal || !config) {
+            setFields(null);
+            setOn([]);
+            return;
+        }
+        const own: Partial<Record<CardAxisKey, string>> = {};
+        if (roll === 0)
+            for (const key of variationAxes(config, kind))
+                own[key] = String(card[key] ?? '');
+        setFields({ ...proposal.fields, ...own });
+        setOn(herPills.map((pill) => pill.key));
+    }, [proposal]);
     if (!vocab || !config || !proposal || !fields)
         return null;
     const varied = variationAxes(config, kind);
@@ -189,10 +198,11 @@ export function VariationDialog({ card, which, onClose }: {
             {accessories.map((pill) => (<button key={pill.key} type="button" disabled={busy} onClick={() => setOn(on.includes(pill.key) ? on.filter((k) => k !== pill.key) : [...on, pill.key])} style={on.includes(pill.key) ? pillOn : pillOff}>{pill.label}</button>))}
           </div>)}
 
-        {kept.length > 0 && (<div>
+        {(kept.length > 0 || (kind !== 'accessories' && herPills.length > 0)) && (<div>
             <div style={head}>{t('variation.kept')}</div>
             <div style={{ font: `13px ${sans}`, color: cream(0.7), marginTop: 5, lineHeight: 1.5 }}>
-              {kept.map((a) => `${a.label.toLowerCase()} ${String(card[a.key])}`).join(' · ')}
+              {[...kept.map((a) => `${a.label.toLowerCase()} ${String(card[a.key])}`),
+                ...(kind === 'accessories' ? [] : herPills.map((pill) => pill.label.toLowerCase()))].join(' · ')}
             </div>
           </div>)}
 

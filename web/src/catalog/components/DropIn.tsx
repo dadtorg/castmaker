@@ -6,6 +6,7 @@ import { t } from '../i18n';
 import { useStore } from '../store';
 import { AMBER, CREAM, cream, ghostBtn, mono, primaryBtn, sans, serif } from '../ui';
 import { ActionBtn, SectionLabel } from './bits';
+import { Frame } from './plate';
 import { CreateFromDialog, type Created, type Swap } from './CreateFromDialog';
 import type { Card, DropInExport, DropInPreview, Scene } from '../types';
 import { isThemeZip, takeThemeZip } from './ThemesPanel';
@@ -43,6 +44,66 @@ function Line({ label, value }: {
         {label}
       </div>
       <div style={{ font: `13px ${sans}`, color: CREAM }}>{value}</div>
+    </div>);
+}
+function WearerGrid({ wearers, chosen, onChange, }: {
+    wearers: {
+        id: string;
+        name: string;
+        age_ok: boolean;
+    }[];
+    chosen: string[];
+    onChange: (ids: string[]) => void;
+}) {
+    const { cards } = useStore();
+    const faces = useMemo(() => new Map(cards.map((c) => [c.id, c.current_render?.file_path ?? null])), [cards]);
+    const all = wearers.length > 0 && wearers.every((w) => chosen.includes(w.id));
+    const toggle = (id: string) => onChange(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]);
+    const [peek, setPeek] = useState<{
+        id: string;
+        x: number;
+        y: number;
+    } | null>(null);
+    const PW = 300;
+    const PH = 400;
+    const peekSrc = peek ? faces.get(peek.id) : null;
+    const peekName = peek ? wearers.find((w) => w.id === peek.id)?.name ?? '' : '';
+    return (<div>
+      {peek && createPortal(<div style={{
+                position: 'fixed', zIndex: 10000, pointerEvents: 'none',
+                left: peek.x + 24 + PW > window.innerWidth ? peek.x - 24 - PW : peek.x + 24,
+                top: Math.max(12, Math.min(peek.y - PH / 2, window.innerHeight - PH - 40)),
+                width: PW, background: '#1D1916', borderRadius: 8, padding: 6,
+                boxShadow: '0 24px 70px rgba(0,0,0,.7)', border: `1px solid ${cream(0.2)}`,
+            }}>
+          <Frame src={peekSrc} seed={peek.id + peekName} alt={peekName} tier="tile" radius={5} eager style={{ width: '100%', height: PH }}/>
+          <div style={{ font: `600 13px ${sans}`, color: CREAM, padding: '7px 4px 2px' }}>{peekName}</div>
+        </div>, document.body)}
+      <div onClick={() => onChange(all ? [] : [...chosen, ...wearers.map((w) => w.id).filter((id) => !chosen.includes(id))])} style={{
+            display: 'inline-block', cursor: 'pointer', marginBottom: 10, padding: '5px 12px', borderRadius: 99,
+            border: `1px solid ${all ? CREAM : cream(0.3)}`, background: all ? CREAM : 'transparent',
+            color: all ? '#161311' : CREAM, font: `600 12px ${sans}`,
+        }}>
+        {all ? '✓ ' : ''}{t('dropin.wearer_all', { count: wearers.length })}
+      </div>
+      <div style={{
+            display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 10,
+            maxHeight: 420, overflowY: 'auto', paddingRight: 4,
+        }}>
+        {wearers.map((w) => {
+            const on = chosen.includes(w.id);
+            return (<div key={w.id} onClick={() => toggle(w.id)} onMouseMove={(e) => setPeek({ id: w.id, x: e.clientX, y: e.clientY })} onMouseLeave={() => setPeek(null)} style={{ cursor: 'pointer', opacity: on ? 1 : 0.3, transition: 'opacity .12s' }}>
+              <Frame src={faces.get(w.id)} seed={w.id + w.name} alt={w.name} tier="wall" radius={6} style={{ width: '100%', aspectRatio: '3 / 4' }}/>
+              <div style={{
+                    font: `${on ? 600 : 400} 12px/1.3 ${sans}`, color: CREAM, marginTop: 5,
+                    whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                }}>
+                {w.name || t('wall.unnamed')}
+              </div>
+              {!w.age_ok && <div style={{ font: `700 10px ${sans}`, color: AMBER }}>{t('dropin.held')}</div>}
+            </div>);
+        })}
+      </div>
     </div>);
 }
 function Tick({ on, label, note, onToggle, disabled = false, }: {
@@ -323,7 +384,7 @@ function DropInPanel({ onClose, onDuplicate, onPending, initialText = '', }: {
     const [onlyCloth, setOnlyCloth] = useState(false);
     const [preview, setPreview] = useState<DropInPreview | null>(null);
     const [reading, setReading] = useState(false);
-    const [wearerId, setWearerId] = useState('');
+    const [wearerIds, setWearerIds] = useState<string[]>([]);
     const [andRender, setAndRender] = useState(false);
     const [over, setOver] = useState(false);
     const seq = useRef(0);
@@ -338,7 +399,7 @@ function DropInPanel({ onClose, onDuplicate, onPending, initialText = '', }: {
         const timer = window.setTimeout(() => {
             api
                 .post<DropInPreview>('/api/dropins/read', {
-                text: body, category: store.cat, wearer_id: wearerId || null,
+                text: body, category: store.cat, wearer_id: wearerIds[0] ?? null, wearer_ids: wearerIds,
                 cast_picks: picks, bring_shots: bringShots, only_cloth: onlyCloth,
             })
                 .then((answer) => {
@@ -355,7 +416,7 @@ function DropInPanel({ onClose, onDuplicate, onPending, initialText = '', }: {
             });
         }, 180);
         return () => window.clearTimeout(timer);
-    }, [text, store.cat, wearerId, picks, bringShots, onlyCloth]);
+    }, [text, store.cat, wearerIds, picks, bringShots, onlyCloth]);
     const offered = useRef(false);
     const offeredOnly = useRef(false);
     useEffect(() => {
@@ -389,7 +450,7 @@ function DropInPanel({ onClose, onDuplicate, onPending, initialText = '', }: {
             setOnlyCloth(true);
     }, [preview, store.openCardId]);
     useEffect(() => {
-        if (offered.current || wearerId)
+        if (offered.current || wearerIds.length)
             return;
         const wearers = preview?.wearers;
         if (!wearers)
@@ -400,13 +461,15 @@ function DropInPanel({ onClose, onDuplicate, onPending, initialText = '', }: {
             return;
         if (!wearers.some((w) => w.id === open))
             return;
-        setWearerId(open);
-    }, [preview, wearerId, store.openCardId]);
+        setWearerIds([open]);
+    }, [preview, wearerIds, store.openCardId]);
     const takeFile = useCallback(async (file: File) => {
         setText(await file.text());
     }, []);
     const land = (result: Applied) => {
-        const to = result.destination ?? deriveDestination(result.created, preview);
+        const to = result.destination !== undefined
+            ? result.destination
+            : deriveDestination(result.created, preview);
         if (!to)
             return;
         if (to.kind === 'scene') {
@@ -419,7 +482,7 @@ function DropInPanel({ onClose, onDuplicate, onPending, initialText = '', }: {
     const apply = async () => {
         const result = await store.action(() => api.post<Applied>('/api/dropins/apply', {
             text: text.trim(), category: store.cat,
-            wearer_id: wearerId || null, and_render: andRender,
+            wearer_id: wearerIds[0] ?? null, wearer_ids: wearerIds, and_render: andRender,
             cast_picks: picks, bring_shots: bringShots, only_cloth: onlyCloth,
         }));
         if (result?.next === 'duplicate' && result.created?.scene_id) {
@@ -465,7 +528,11 @@ function DropInPanel({ onClose, onDuplicate, onPending, initialText = '', }: {
             if (file)
                 void takeFile(file);
         }} style={{ ...SHEET, borderColor: over ? CREAM : cream(0.16) }}>
-        <Header kicker={t('dropin.kicker')} title={t('dropin.title')} onClose={onClose}/>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: -8 }}>
+          <div onClick={onClose} style={{ cursor: 'pointer', font: `14px ${mono}`, color: cream(0.5), padding: '2px 6px' }}>
+            ✕
+          </div>
+        </div>
 
         <textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={t('dropin.paste_placeholder')} spellCheck={false} style={{
             width: '100%', boxSizing: 'border-box', minHeight: 96,
@@ -483,7 +550,6 @@ function DropInPanel({ onClose, onDuplicate, onPending, initialText = '', }: {
 
         {preview?.usable && (<>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-              <Line label={t('dropin.shape')} value={preview.shape || preview.kind}/>
               {creates?.model && (<Line label={t('dropin.model')} value={<>
                       {creates.model.name || t('wall.unnamed')}
                       {creates.model.age !== null && <> · {creates.model.age}</>}
@@ -557,19 +623,10 @@ function DropInPanel({ onClose, onDuplicate, onPending, initialText = '', }: {
 
             {preview.wearers && (<div>
                 <SectionLabel>{t('dropin.wearer')}</SectionLabel>
-                <select value={wearerId} onChange={(e) => setWearerId(e.target.value)} style={{
-                    width: '100%', boxSizing: 'border-box', background: cream(0.05),
-                    border: `1px solid ${cream(0.18)}`, borderRadius: 5, color: CREAM,
-                    font: `12px ${sans}`, padding: '8px 10px',
-                }}>
-                  <option value="" style={{ background: '#1D1916' }}>
-                    {t('dropin.wearer_pick')}
-                  </option>
-                  {preview.wearers.map((w) => (<option key={w.id} value={w.id} style={{ background: '#1D1916' }}>
-                      {w.name || t('wall.unnamed')}
-                      {w.age_ok ? '' : ` — ${t('dropin.held')}`}
-                    </option>))}
-                </select>
+                <WearerGrid wearers={preview.wearers} chosen={wearerIds} onChange={setWearerIds}/>
+                {creates?.looks_total ? (<div style={{ font: `11px/1.6 ${sans}`, color: AMBER, fontWeight: 600, marginTop: 6 }}>
+                    {t('dropin.looks_total', { count: creates.looks_total })}
+                  </div>) : null}
               </div>)}
 
             
@@ -581,23 +638,8 @@ function DropInPanel({ onClose, onDuplicate, onPending, initialText = '', }: {
                 </div>
               </div>)}
 
-            <div>
-              <SectionLabel>
-                {preview.repairs.length
-                ? t('dropin.repairs', { count: preview.repairs.length })
-                : t('dropin.no_repairs')}
-              </SectionLabel>
-              {preview.repairs.length > 0 && (<div style={{
-                    maxHeight: 168, overflowY: 'auto', background: cream(0.04),
-                    border: `1px solid ${cream(0.12)}`, borderRadius: 6, padding: '9px 12px',
-                }}>
-                  {preview.repairs.map((r, i) => (<div key={i} style={{ font: `10.5px/1.6 ${mono}`, color: cream(0.62), padding: '2px 0' }}>
-                      {r.text}
-                    </div>))}
-                </div>)}
-            </div>
-
-            {(preview.refusal || preview.blocked) && (<div style={{
+            
+            {(preview.refusal || (preview.blocked && !(preview.wearers && wearerIds.length === 0))) && (<div style={{
                     border: `1px solid rgba(217,164,65,.45)`, background: 'rgba(217,164,65,.1)',
                     borderRadius: 6, padding: '11px 14px', font: `11.5px/1.6 ${sans}`, color: AMBER,
                 }}>

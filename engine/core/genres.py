@@ -87,6 +87,8 @@ def _validate_frame_cards(gid: str, block: object) -> None:
                 ok = isinstance(card['atmosphere'], str) and 0 < len(card['atmosphere'].split()) <= 12
             if ok and 'shape' in card:
                 ok = isinstance(card['shape'], str) and bool(re.fullmatch('[a-z][a-z_]{0,23}', card['shape']))
+            if ok and 'retired' in card:
+                ok = card['retired'] is True
             if ok and 'acts_on' in card:
                 ok = isinstance(card['acts_on'], list) and card['acts_on'] and all((isinstance(w, str) and w == w.lower() and w.strip() for w in card['acts_on']))
             if not ok:
@@ -97,7 +99,7 @@ def _validate_frame_cards(gid: str, block: object) -> None:
         for rung in range(1, 5):
             if name in (block.get('sparse') or []):
                 break
-            if not any((rung in c['rungs'] for c in cards)):
+            if not any((rung in c['rungs'] for c in cards if not c.get('retired'))):
                 _fail(gid, f'{where}.decks.{name} holds no card for rung {rung}')
     names = {f"{d}:{c['key']}" for d, cards in decks.items() for c in cards}
     sparse = block.get('sparse', [])
@@ -781,6 +783,217 @@ def moderation(gid: str) -> dict | None:
     source = _REGISTRY.get(gid) or _SNAPSHOT_OVERRIDES.get().get(gid) or {}
     block = source.get('moderation')
     return copy.deepcopy(block) if isinstance(block, dict) else None
+_TOP_LEVEL_KEYS = _TOP_LEVEL_KEYS | {'dataset'}
+_DATASET_KEYS = frozenset({'_note', 'tabs', 'vision', 'lists', 'figure'})
+_DATASET_TAB_KEYS = frozenset({'id', 'label', 'sections', 'all', 'tags'})
+_DATASET_WIDGETS = {'ribbons': frozenset({'label', 'widget', 'tags'}), 'camera': frozenset({'label', 'widget', 'side', 'distance', 'height', 'aim'}), 'cards': frozenset({'label', 'widget', 'tags', 'size'}), 'swatches': frozenset({'label', 'widget', 'tags'})}
+DATASET_CAMERA_SHAPE = {'side': 5, 'distance': 4, 'height': 7, 'aim': 4}
+_DATASET_CARD_SIZES = ('big', 'small', 'tall')
+
+def _dataset_tag_source(pack: dict, tag: str) -> dict | None:
+    kind, _, rest = tag.partition('.')
+    name, colon, mode = rest.partition(':')
+    if colon and (mode != 'group' or kind in ('frame', 'list')):
+        return None
+    form = pack.get('form') or {}
+    if kind in ('card', 'outfit'):
+        for axis in form.get('axes' if kind == 'card' else 'outfit_axes') or []:
+            if isinstance(axis, dict) and axis.get('key') == name:
+                if colon and (not axis.get('groups')):
+                    return None
+                return {'kind': kind, 'axis': axis, 'by_group': bool(colon)}
+    elif kind == 'frame':
+        decks = (((pack.get('flow') or {}).get('brief_expand') or {}).get('frame_cards') or {}).get('decks') or {}
+        deck = decks.get(name)
+        if isinstance(deck, list) and deck:
+            return {'kind': 'frame', 'deck': deck}
+    elif kind == 'list':
+        lists = (pack.get('dataset') or {}).get('lists') or {}
+        lst = lists.get(name) if isinstance(lists, dict) else None
+        if isinstance(lst, dict):
+            return {'kind': 'list', 'list': lst, 'name': name}
+    return None
+
+def _dataset_values(pack: dict, tag: str) -> list[str]:
+    src = _dataset_tag_source(pack, tag)
+    if src is None:
+        return []
+    if src['kind'] == 'frame':
+        return [str(e['key']) for e in src['deck'] if isinstance(e, dict) and e.get('key')]
+    if src['kind'] == 'list':
+        return [str(v.get('key')) for v in src['list'].get('values') or [] if isinstance(v, dict)]
+    axis = src['axis']
+    if axis.get('groups'):
+        if src['by_group']:
+            return [str(g['label']) for g in axis['groups']]
+        return [str(o) for g in axis['groups'] for o in g.get('options') or []]
+    return [str(o) for o in axis.get('options') or []]
+
+def _validate_dataset(gid: str, pack: dict) -> None:
+    block = pack.get('dataset')
+    if block is None:
+        return
+    if not isinstance(block, dict):
+        _fail(gid, 'dataset must be an object')
+    stray = set(block) - _DATASET_KEYS
+    if stray:
+        _fail(gid, f'dataset has unknown keys {sorted(stray)}')
+    lists = block.get('lists', {})
+    if not isinstance(lists, dict):
+        _fail(gid, 'dataset.lists must be an object')
+    for name, lst in lists.items():
+        if not isinstance(lst, dict) or set(lst) - {'label', 'values', 'from'}:
+            _fail(gid, f'dataset.lists.{name} carries only label, values and from')
+        if not isinstance(lst.get('label'), str) or not lst['label'].strip():
+            _fail(gid, f'dataset.lists.{name}.label must be a locale key')
+        values = lst.get('values')
+        if not isinstance(values, list) or not values:
+            _fail(gid, f'dataset.lists.{name}.values must be a non-empty list')
+        keys = [v.get('key') if isinstance(v, dict) else None for v in values]
+        if any((not isinstance(k, str) or not k.strip() for k in keys)) or len(set(keys)) != len(keys) or any((set(v) - {'key', 'label', 'swatch'} for v in values)):
+            _fail(gid, f'dataset.lists.{name}.values are distinct {{key, label?, swatch?}}')
+        for src_tag, table in (lst.get('from') or {}).items():
+            have = set(_dataset_values(pack, src_tag))
+            if not have or src_tag.startswith('list.') or (not isinstance(table, dict)):
+                _fail(gid, f'dataset.lists.{name}.from names {src_tag!r}, which is no card axis, outfit axis or frame deck of this setting')
+            for k, v in table.items():
+                if k not in have or v not in keys:
+                    _fail(gid, f'dataset.lists.{name}.from.{src_tag} maps {k!r} to {v!r}: both must be values of their lists')
+
+    def tag_ok(where: str, tag: object) -> None:
+        if not isinstance(tag, str) or _dataset_tag_source(pack, tag) is None:
+            _fail(gid, f'{where} names {tag!r}, which is no card axis, outfit axis, frame deck or dataset list of this setting')
+    tabs = block.get('tabs')
+    if not isinstance(tabs, list) or not tabs:
+        _fail(gid, 'dataset.tabs must be a non-empty list')
+    seen: set[str] = set()
+    named = 0
+    for tab in tabs:
+        if not isinstance(tab, dict) or set(tab) - _DATASET_TAB_KEYS:
+            _fail(gid, f'dataset.tabs entry {tab!r} carries only id, label, sections and all')
+        tid = tab.get('id')
+        if not isinstance(tid, str) or not tid.strip() or tid in seen:
+            _fail(gid, f'dataset.tabs id {tid!r} must be distinct non-empty text')
+        seen.add(tid)
+        if not isinstance(tab.get('label'), str) or not tab['label'].strip():
+            _fail(gid, f'dataset.tabs.{tid}.label must be a locale key')
+        if tab.get('all') is True:
+            if 'sections' in tab:
+                _fail(gid, f'dataset.tabs.{tid} lists every tag; it has no sections')
+            extra = tab.get('tags', [])
+            if not isinstance(extra, list) or len(set(map(str, extra))) != len(extra):
+                _fail(gid, f'dataset.tabs.{tid}.tags must be distinct tags')
+            for tag in extra:
+                tag_ok(f'dataset.tabs.{tid}.tags', tag)
+            named += len(extra)
+            continue
+        if 'all' in tab or 'tags' in tab:
+            _fail(gid, f'dataset.tabs.{tid}.all is true or absent')
+        sections = tab.get('sections')
+        if not isinstance(sections, list) or not sections:
+            _fail(gid, f'dataset.tabs.{tid}.sections must be a non-empty list')
+        for k, sec in enumerate(sections):
+            where = f'dataset.tabs.{tid}.sections[{k}]'
+            widget = sec.get('widget') if isinstance(sec, dict) else None
+            if widget not in _DATASET_WIDGETS or set(sec) - _DATASET_WIDGETS[widget]:
+                _fail(gid, f'{where} is one of {sorted(_DATASET_WIDGETS)} with only its own keys')
+            if not isinstance(sec.get('label'), str) or not sec['label'].strip():
+                _fail(gid, f'{where}.label must be a locale key')
+            if widget == 'camera':
+                for part, size in DATASET_CAMERA_SHAPE.items():
+                    tag_ok(f'{where}.{part}', sec.get(part))
+                    if len(_dataset_values(pack, sec[part])) != size:
+                        _fail(gid, f"{where}.{part} needs a list of exactly {size} values, in the dial's order")
+                named += 4
+                continue
+            tags = sec.get('tags')
+            want = (2, 4) if widget == 'ribbons' else (1, 1)
+            if not isinstance(tags, list) or not want[0] <= len(tags) <= want[1] or len(set(map(str, tags))) != len(tags):
+                _fail(gid, f'{where}.tags must name {want[0]} to {want[1]} distinct tags')
+            for tag in tags:
+                tag_ok(where, tag)
+            if widget == 'cards' and sec.get('size', 'big') not in _DATASET_CARD_SIZES:
+                _fail(gid, f'{where}.size is one of {list(_DATASET_CARD_SIZES)}')
+            if widget == 'swatches':
+                src = _dataset_tag_source(pack, tags[0])
+                if src['kind'] != 'list' or not all((v.get('swatch') for v in src['list']['values'])):
+                    _fail(gid, f'{where} needs a dataset list whose every value carries a swatch')
+            named += len(tags)
+    if not named:
+        _fail(gid, 'dataset.tabs name no tag')
+    figure = block.get('figure')
+    if figure is not None and (not isinstance(figure, str) or '/' in figure or (not figure.endswith('.txt'))):
+        _fail(gid, 'dataset.figure names a .txt file beside genre.json')
+    vision = block.get('vision')
+    if not isinstance(vision, dict) or set(vision) != {'instruction'} or (not isinstance(vision['instruction'], str)) or (not vision['instruction'].strip()):
+        _fail(gid, 'dataset.vision must carry exactly a non-empty instruction')
+
+def _dataset_tab_tags(tab: dict) -> list[str]:
+    out: list[str] = list(tab.get('tags') or []) if tab.get('all') else []
+    for sec in tab.get('sections') or []:
+        names = [sec[p] for p in DATASET_CAMERA_SHAPE] if sec['widget'] == 'camera' else sec['tags']
+        out += [n for n in names if n not in out]
+    return out
+
+def dataset(gid: str) -> dict | None:
+    _ensure()
+    pack = _REGISTRY.get(gid) or _SNAPSHOT_OVERRIDES.get().get(gid) or {}
+    block = pack.get('dataset')
+    if not isinstance(block, dict):
+        return None
+    order: list[str] = []
+    for tab in block['tabs']:
+        for tag in _dataset_tab_tags(tab):
+            if tag not in order:
+                order.append(tag)
+    for lst in (block.get('lists') or {}).values():
+        for src in lst.get('from') or {}:
+            if src not in order:
+                order.append(src)
+    tags: dict[str, dict] = {}
+    for name in order:
+        src = _dataset_tag_source(pack, name)
+        if src['kind'] == 'frame':
+            values = [{'key': str(e['key']), 'text': str(e.get('text') or e.get('view') or e['key']), 'label': str(e.get('view') or str(e['key']).replace('_', ' '))} for e in src['deck'] if isinstance(e, dict) and e.get('key')]
+            tags[name] = {'kind': 'frame', 'label': f"dataset.deck.{name.split('.', 1)[1]}", 'values': values, 'group_of': None, 'column': None, 'from': None}
+            continue
+        if src['kind'] == 'list':
+            lst = src['list']
+            values = [{'key': v['key'], 'text': v['key'], 'label': v.get('label') or v['key'], **({'swatch': v['swatch']} if v.get('swatch') else {})} for v in lst['values']]
+            tags[name] = {'kind': 'list', 'label': lst['label'], 'values': values, 'group_of': None, 'column': None, 'from': copy.deepcopy(lst.get('from')) or None}
+            continue
+        axis = src['axis']
+        group_of = None
+        if axis.get('groups'):
+            group_of, values = ({}, [])
+            for group in axis['groups']:
+                if src['by_group']:
+                    values.append({'key': str(group['label']), 'text': str(group['label']), 'label': str(group['label'])})
+                for option in group.get('options') or []:
+                    group_of[str(option)] = str(group['label'])
+                    if not src['by_group']:
+                        values.append({'key': str(option), 'text': str(option), 'label': str(option)})
+            if not src['by_group']:
+                group_of = None
+        else:
+            values = [{'key': str(o), 'text': str(o), 'label': str(o)} for o in axis.get('options') or []]
+        tags[name] = {'kind': src['kind'], 'label': str(axis.get('label') or f"axis.{axis['key']}"), 'values': values, 'group_of': group_of, 'column': axis_column(axis), 'from': None}
+    tabs = []
+    for t in block['tabs']:
+        if t.get('all'):
+            tabs.append({'id': t['id'], 'label': t['label'], 'all': True, 'sections': [], 'tags': list(t.get('tags') or [])})
+        else:
+            tabs.append({'id': t['id'], 'label': t['label'], 'all': False, 'sections': copy.deepcopy(t['sections']), 'tags': []})
+    return {'tabs': tabs, 'tags': tags, 'figure': _dataset_figure(gid, block.get('figure')), 'instruction': block['vision']['instruction']}
+
+def _dataset_figure(gid: str, name: str | None) -> str | None:
+    if not name:
+        return None
+    path = pack_dir(gid) / name
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding='utf-8').strip()
+    return text if text.startswith('data:image/') else None
 _CONDITION_LEAD_FIELDS = ('condition_lead', 'condition_lead_worn', 'condition_lead_partial', 'condition_bare')
 
 def _validate_condition(gid: str, pack: dict) -> None:
@@ -2403,6 +2616,7 @@ def _validate(gid: str, pack: dict) -> None:
     _validate_render_text(gid, pack)
     _validate_key_art(gid, pack)
     _validate_moderation(gid, pack)
+    _validate_dataset(gid, pack)
     _validate_condition(gid, pack)
     _validate_soul(gid, pack)
     doctrine = pack['doctrine']

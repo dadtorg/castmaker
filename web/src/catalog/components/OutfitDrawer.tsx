@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { useEscapeLayer } from '../escapeLayers';
 import { t } from '../i18n';
@@ -9,6 +9,7 @@ import { ActionBtn, DrawerHeader, Field } from './bits';
 import { DropOutCTA } from './DropIn';
 import { EntityAttributes } from './AttributeFields';
 import { ArchiveButton, AxisOptions, BriefDialog, BriefDice, SET_SPEC_KEY, Frame, HoverPlate, Lightbox, PlateAction, PromptPeek, useStarting } from './plate';
+import { RoomPicker, roomOptions, type Room } from './CreateFromDialog';
 const selectStyle: React.CSSProperties = {
     width: '100%',
     marginTop: 5,
@@ -31,6 +32,7 @@ interface SetSpec {
     count: number;
     intensity: number;
     brief: string;
+    freedom: boolean;
 }
 const DEFAULT_TARGET_COUNT = 10;
 const COUNT_CHOICES = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -238,6 +240,9 @@ export function OutfitDrawer() {
             if (extra?.variant) {
                 await api.patch<Scene>(`/api/scenes/${created.id}`, { base_rev: casted.rev, set_variant: extra.variant });
             }
+            if (extra?.room) {
+                await api.post(`/api/scenes/${created.id}/locations`, extra.room);
+            }
             return api.post(`/api/scenes/${created.id}/write-direction`, {});
         });
         if (!queued)
@@ -377,7 +382,12 @@ type SetExtra = {
         outfit_id: string | null;
     }[];
     variant?: string;
+    room?: {
+        name: string;
+        description: string;
+    };
 };
+const NEW_ROOM: Room = { from_location_id: '', name: '', description: '', changed: false, source: 'keep' };
 function NewSetDialog({ cardName, setForm, outfitName, category, ratios, defaultAspect, lines, otype, attributes, onQueue, onAdvanced, onClose, }: {
     cardName: string;
     setForm?: SetForm;
@@ -408,18 +418,30 @@ function NewSetDialog({ cardName, setForm, outfitName, category, ratios, default
                 ? cached.intensity
                 : DEFAULT_INTENSITY,
             brief: typeof cached.brief === 'string' ? cached.brief : '',
+            freedom: cached.freedom === true,
         };
     });
     const free = setForm?.freedom;
-    const [freedom, setFreedom] = useState(false);
+    const freedom = spec.freedom;
+    const setFreedom = (on: boolean) => setSpec({ ...spec, freedom: on });
     const freeExtra = (extra?: SetExtra): SetExtra | undefined => (freedom && free
         ? { ...(extra ?? {}), variant: free.variant }
+        : extra);
+    const { scenes } = useStore();
+    const elsewhere = useMemo(() => roomOptions(scenes), [scenes]);
+    const [room, setRoom] = useState<Room>(NEW_ROOM);
+    const pickRoom = (value: string) => {
+        const source = elsewhere.find((option) => option.id === value);
+        setRoom(source ? { ...NEW_ROOM, changed: true, source: value, name: source.name, description: source.description } : NEW_ROOM);
+    };
+    const roomExtra = (extra?: SetExtra): SetExtra | undefined => (room.changed && room.description.trim()
+        ? { ...(extra ?? {}), room: { name: room.name, description: room.description } }
         : extra);
     useEscapeLayer(true, onClose);
     const empty = !spec.brief.trim();
     const dialsBlock = (<>
         
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px 16px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '84px 64px 64px minmax(0, 1fr)', gap: '12px 14px', alignItems: 'end' }}>
           <div>
             <div style={labelStyle}>{t('scene.frame')}</div>
             <select value={spec.aspect} onChange={(e) => setSpec({ ...spec, aspect: e.target.value })} style={selectStyle}>
@@ -442,6 +464,10 @@ function NewSetDialog({ cardName, setForm, outfitName, category, ratios, default
         })}
             </select>
           </div>
+          <div style={{ minWidth: 0 }}>
+            <div style={labelStyle}>{t('scene.location')}</div>
+            <RoomPicker room={room} elsewhere={elsewhere} busy={false} own={false} keepLabel={t('set.location_new')} onPick={pickRoom} onSaved={(saved) => setRoom({ ...NEW_ROOM, changed: true, source: 'own', name: saved.name, description: saved.description })}/>
+          </div>
         </div>
         <RungHint words={ladder} level={spec.intensity}/>
         {free && (<div>
@@ -453,7 +479,7 @@ function NewSetDialog({ cardName, setForm, outfitName, category, ratios, default
     const briefBlock = (<div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 6 }}>
             <div style={labelStyle}>{t('card.brief')}</div>
-            <BriefDice lines={lines} context={{ intensity: spec.intensity, otype, attributes }} current={spec.brief} onRoll={(brief) => setSpec({ ...spec, brief })}/>
+            <BriefDice lines={lines} context={{ intensity: spec.intensity, frames: spec.count, otype, attributes }} current={spec.brief} onRoll={(brief) => setSpec({ ...spec, brief })}/>
           </div>
           <textarea autoFocus value={spec.brief} onChange={(e) => setSpec({ ...spec, brief: e.target.value })} placeholder={t('plate.brief_example')} style={{ ...briefArea, minHeight: 118 }}/>
           
@@ -488,11 +514,11 @@ function NewSetDialog({ cardName, setForm, outfitName, category, ratios, default
         {briefBlock}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <ActionBtn disabled={empty} busyLabel={t('action.starting')} style={{ ...primaryBtn, opacity: empty ? 0.45 : 1 }} onRun={() => onQueue({ ...spec, brief: spec.brief.trim() }, freeExtra())}>{t('outfit.queue_set')}</ActionBtn>
+          <ActionBtn disabled={empty} busyLabel={t('action.starting')} style={{ ...primaryBtn, opacity: empty ? 0.45 : 1 }} onRun={() => onQueue({ ...spec, brief: spec.brief.trim() }, roomExtra(freeExtra()))}>{t('outfit.queue_set')}</ActionBtn>
           <ActionBtn busyLabel={t('action.starting')} title={t('newset.advanced_hint')} style={{
             cursor: 'pointer', background: 'transparent', border: `1px solid ${cream(0.2)}`, borderRadius: 99, color: cream(0.55),
             font: `600 8.5px ${mono}`, letterSpacing: '.14em', padding: '8px 12px',
-        }} onRun={() => onAdvanced({ ...spec, brief: spec.brief.trim() }, freeExtra())}>{t('newcard.advanced')}</ActionBtn>
+        }} onRun={() => onAdvanced({ ...spec, brief: spec.brief.trim() }, roomExtra(freeExtra()))}>{t('newcard.advanced')}</ActionBtn>
           <button type="button" onClick={onClose} style={{
             cursor: 'pointer', background: 'transparent',
             border: 'none', color: cream(0.45), font: `600 9px ${mono}`,
@@ -600,7 +626,6 @@ function BriefButton({ brief, locked, disabled, onOpen, }: {
       </span>
     </button>);
 }
-
 export function RungHint({ words, level }: {
     words?: LadderWords;
     level: number;

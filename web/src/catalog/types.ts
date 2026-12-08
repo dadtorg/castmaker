@@ -233,7 +233,15 @@ export interface BriefLines {
     lines: {
         id: string;
         text: string;
-        fits: Record<string, (string | number)[]>;
+        fits: Record<string, (string | number)[]> & {
+            intensity: number[];
+            frames?: number[];
+        };
+        pool?: {
+            moments: string[];
+            close: string[];
+            end: string[];
+        };
     }[];
 }
 export interface CastIssue {
@@ -464,7 +472,61 @@ export interface SetForm {
         variant: string;
     };
 }
+export interface DatasetValue {
+    key: string;
+    label: string;
+    swatch?: string;
+}
+export interface DatasetTag {
+    label: string;
+    kind: 'card' | 'outfit' | 'frame' | 'list';
+    values: DatasetValue[];
+}
+export type DatasetSection = {
+    label: string;
+    widget: 'ribbons' | 'swatches';
+    tags: string[];
+} | {
+    label: string;
+    widget: 'cards';
+    tags: string[];
+    size?: 'big' | 'small' | 'tall';
+} | {
+    label: string;
+    widget: 'camera';
+    side: string;
+    distance: string;
+    height: string;
+    aim: string;
+};
+export interface DatasetSchema {
+    tabs: {
+        id: string;
+        label: string;
+        all: boolean;
+        sections: DatasetSection[];
+        tags: string[];
+    }[];
+    tags: Record<string, DatasetTag>;
+    figure: string | null;
+}
+export interface DatasetFrame {
+    render_id: string;
+    image_id: string;
+    scene_id: string;
+    set_no: number | null;
+    title: string;
+    position: number;
+    file_path: string;
+    width: number;
+    height: number;
+    starred: number;
+    created_at: string;
+    tags: Record<string, string>;
+    source: 'brief' | 'vision';
+}
 export interface Vocab {
+    dataset?: DatasetSchema | null;
     authoring?: PackageAuthoring;
     casting?: CastingRules;
     condition_required?: boolean;
@@ -702,6 +764,12 @@ export interface DropInPreview {
             id: string;
             name: string;
         };
+        wearers?: {
+            id: string;
+            name: string;
+            age_ok: boolean;
+        }[];
+        looks_total?: number;
     };
     wearers?: {
         id: string;

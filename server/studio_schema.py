@@ -6,8 +6,11 @@ import uuid
 from pathlib import Path
 
 SCHEMA = Path(__file__).with_suffix(".sql")
-VERSION = 15
+VERSION = 16
 MIGRATIONS = {
+    16: (
+         "CREATE TABLE render_tags ( render_id TEXT PRIMARY KEY REFERENCES renders (id) ON DELETE CASCADE, tags TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(tags) AND json_type(tags) = 'object'), invalid TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(invalid) AND json_type(invalid) = 'array'), model TEXT NOT NULL DEFAULT '', prompt_sha TEXT NOT NULL DEFAULT '', cost_usd REAL NOT NULL DEFAULT 0, error TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL )",
+    ),
     15: (
          "CREATE TABLE scene_novels ( id TEXT PRIMARY KEY, scene_id TEXT NOT NULL REFERENCES scenes(id) ON DELETE CASCADE, model TEXT NOT NULL DEFAULT '', reference TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', intro TEXT NOT NULL DEFAULT '', scenes TEXT NOT NULL DEFAULT '[]', raw TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL )",
          'CREATE INDEX idx_scene_novels_scene ON scene_novels (scene_id, created_at)',

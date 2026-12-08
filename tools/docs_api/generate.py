@@ -19,15 +19,16 @@ PAGES: list[tuple[str, tuple[str, ...]]] = [
     ("cards.md", ("/api/studio/cards", "/api/studio/looks")),
     ("scenes.md", ("/api/studio/scenes", "/api/studio/locations", "/api/studio/places")),
     ("images.md", ("/api/studio/images", "/api/studio/renders", "/api/studio/gallery",
-                   "/api/studio/media", "/api/studio/exports")),
+                   "/api/studio/media", "/api/studio/exports", "/api/studio/dataset")),
     ("jobs.md", ("/api/studio/jobs",)),
     ("library.md", ("/api/studio/labels", "/api/studio/prompts", "/api/studio/keywords", "/api/studio/pod/loras",
                     "/api/studio/wardrobe", "/api/studio/dropins", "/api/studio/workshop")),
     ("operations.md", ("/api/studio/ops",)),
     ("worlds.md", ("/api/studio/meta", "/api/studio/writer-models", "/api/studio/status",
                    "/api/studio/themes", "/api/studio/render-defaults", "/api/studio/moderation",
-                   "/api/themes", "/api/locale", "/api/modules")),
-    ("setup.md", ("/api/setup", "/api/readiness", "/api/trace", "/api/dropins", "/api/health", "/api/doctor", "/api/studio/health")),
+                   "/api/themes", "/api/locale", "/api/modules", "/api/studio/restart")),
+    ("setup.md", ("/api/setup", "/api/readiness", "/api/trace", "/api/dropins", "/api/health", "/api/doctor", "/api/studio/health",
+                  "/api/support")),
 ]
 
 SKIPPED = ("/docs", "/assets", "/media", "/")

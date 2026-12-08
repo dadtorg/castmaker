@@ -1,7 +1,7 @@
 from __future__ import annotations
 import json
 import sqlite3
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 from . import entity_attributes
 from .. import genres
@@ -52,6 +52,7 @@ class Planned:
     story_beats: list[dict] = field(default_factory=list)
     cast: list[dict] = field(default_factory=list)
     labels_created: list[str] = field(default_factory=list)
+    also: list['Planned'] = field(default_factory=list)
 
     @property
     def shape(self) -> str:
@@ -167,6 +168,14 @@ def _gate_casting(value: Any, category: str, out: list[Repair]) -> str:
         out.append(Repair(f'model.{what}', '<casting>', None, why))
     return kept
 
+def _wearer(conn: sqlite3.Connection, wearer_id: str | None, category: str) -> tuple[dict | None, str | None]:
+    wearer = one(conn, 'SELECT * FROM cards WHERE id = ?', (wearer_id,)) if wearer_id else None
+    if wearer is None:
+        return (None, 'This drop-in is a look with no wearer. Choose who wears it.')
+    if wearer['category'] != category:
+        return (None, f"{wearer['name'] or 'That card'} belongs to the other genre — Models and RPG never share cards.")
+    return (dict(wearer), None)
+
 def plan(conn: sqlite3.Connection, loaded: Loaded, category: str, wearer_id: str | None=None, cast_picks: dict[str, str] | None=None, bring_shots: bool=True, only_cloth: bool=False) -> Planned:
     out: list[Repair] = list(loaded.repairs)
     planned = Planned(loaded=loaded, category=category, repairs=out, condition_required=condition_required(category))
@@ -188,11 +197,9 @@ def plan(conn: sqlite3.Connection, loaded: Loaded, category: str, wearer_id: str
         planned.scene, planned.locations = _plan_scene(scene, category, out)
         _plan_shots(conn, planned, scene, stated, cast_picks or {}, bring_shots, out)
     if planned.outfits and (not planned.card):
-        wearer = one(conn, 'SELECT * FROM cards WHERE id = ?', (wearer_id,)) if wearer_id else None
-        if wearer is None:
-            planned.blocked = 'This drop-in is a look with no wearer. Choose who wears it.'
-        elif wearer['category'] != category:
-            planned.blocked = f"{wearer['name'] or 'That card'} belongs to the other genre — Models and RPG never share cards."
+        wearer, blocked = _wearer(conn, wearer_id, category)
+        if blocked:
+            planned.blocked = blocked
         else:
             planned.wearer = dict(wearer)
             for values in planned.outfits:
@@ -214,6 +221,58 @@ def plan(conn: sqlite3.Connection, loaded: Loaded, category: str, wearer_id: str
     elif (planned.card is not None or planned.outfits) and (not planned.rewrite_plates):
         planned.notes.append('No model is called: the fields and the prompts arrive written.')
     return planned
+SEVERAL_NEED_A_LOOK_ALONE = 'Several wearers take clothing on its own. This drop-in carries a model or a set, so choose one wearer, or tick only the clothing.'
+
+def plan_many(conn: sqlite3.Connection, loaded: Loaded, category: str, wearer_ids: list[str], only_cloth: bool=False) -> Planned:
+    ids = list(dict.fromkeys((i for i in wearer_ids if i)))
+    first = plan(conn, loaded, category, ids[0] if ids else None, None, True, only_cloth)
+    if len(ids) < 2 or not first.ready:
+        return first
+    if first.card is not None or first.scene is not None or (not first.outfits):
+        first.blocked = SEVERAL_NEED_A_LOOK_ALONE
+        return first
+    for wearer_id in ids[1:]:
+        wearer, blocked = _wearer(conn, wearer_id, category)
+        if blocked:
+            first.blocked = blocked
+            first.also = []
+            return first
+        first.also.append(replace(first, wearer=wearer, also=[], notes=[], repairs=list(first.repairs), outfits=[dict(values) for values in first.outfits]))
+    everyone = [first, *first.also]
+    held = [p.wearer['name'] or 'unnamed' for p in everyone if p.wearer is not None and (not age_gate.castable(p.wearer))]
+    looks = len(first.outfits)
+    first.notes = [n for n in first.notes if not n.startswith('The plate is written for')]
+    first.notes.append(f'{looks} look(s) go on each of {len(everyone)} cards: {looks * len(everyone)} in all. Each plate is written for its wearer on import, then rendered.')
+    if held:
+        first.notes.append('Imported without a render, held by the age gate: ' + ', '.join(held) + '.')
+    return first
+
+def apply_many(conn: sqlite3.Connection, pools, planned: Planned, and_render: bool=False, render_plates: bool | None=None) -> dict:
+    everyone = [planned, *planned.also]
+    done: list[tuple[Planned, dict]] = []
+    for each in everyone:
+        try:
+            done.append((each, apply(conn, pools, each, and_render=and_render, render_plates=render_plates)))
+        except Exception as exc:
+            if not done:
+                raise
+            dressed = ', '.join((p.wearer['name'] or 'unnamed' for p, _ in done))
+            raise ImportRefused(f"Stopped at {each.wearer['name'] or 'a card'}: {exc}. Already dressed: {dressed}.") from exc
+    created = {'card_id': None, 'scene_id': None, 'outfit_ids': [o for _, r in done for o in r['created']['outfit_ids']]}
+    jobs = [j for _, r in done for j in r['jobs']]
+    renders = [r['render'] for _, r in done]
+    started = [r for r in renders if r['started']]
+    render = {'started': bool(started), 'job_ids': [j for r in renders for j in r['job_ids']], 'why': None if started else renders[0]['why'], 'offer': any((r['offer'] for r in renders))}
+    looks = len(planned.outfits)
+    sentence = f"{looks} outfit(s) onto each of {len(everyone)} cards, {len(created['outfit_ids'])} in all."
+    if render['job_ids']:
+        sentence += f" {len(render['job_ids'])} plate(s) being written for their wearers, then rendered — no second press needed."
+    held = [p.wearer['name'] or 'unnamed' for p, r in done if not r['render']['started']]
+    if held and started:
+        sentence += ' Nothing renders for ' + ', '.join(held) + '.'
+    elif not started and render['why']:
+        sentence += f" {render['why']}"
+    return {'created': created, 'destination': None, 'jobs': jobs, 'render': render, 'cast_held': False, 'cascade': sentence, 'wearers': [{'id': p.wearer['id'], 'name': p.wearer['name'], 'outfit_ids': r['created']['outfit_ids'], 'started': r['render']['started']} for p, r in done]}
 
 def _plan_shots(conn: sqlite3.Connection, planned: Planned, scene: dict, stated: str, picks: dict[str, str], bring_shots: bool, out: list[Repair]) -> None:
     shots = scene.get('shots') or []

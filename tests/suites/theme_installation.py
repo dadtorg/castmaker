@@ -54,6 +54,23 @@ def test_hash_mismatch_and_extra_executable_are_rejected(bundle):
         themes.install_bundle(source, data, digest)
     assert not themes.installed(data)['themes']
 
+def test_a_dataset_figure_installs_and_anything_else_in_text_is_refused(bundle):
+    source, data = bundle
+    genre = json.loads((source / 'genre.json').read_text())
+    assert genre.get('dataset'), 'the RPG pack declares a DATASET page'
+    genre['dataset']['figure'] = 'dataset_figure.txt'
+    save(source / 'genre.json', genre)
+    (source / 'dataset_figure.txt').write_text('not a picture')
+    with pytest.raises(themes.ThemeError, match='data URL'):
+        themes.install_bundle(source, data, seal(source))
+    (source / 'dataset_figure.txt').write_text('data:image/png;base64,iVBORw0KGgo=\n')
+    themes.install_bundle(source, data, seal(source))
+    import engine
+    engine.configure(data_dir=data / 'studio', packages_dir=ROOT / 'packages', additional_packages_dirs=themes.package_roots(data))
+    from engine.core import genres
+    genres.load()
+    assert genres.dataset('example')['figure'] == 'data:image/png;base64,iVBORw0KGgo='
+
 def test_link_and_changed_registered_release_are_rejected(bundle, tmp_path):
     source, data = bundle
     digest = seal(source)
@@ -232,6 +249,7 @@ def test_scene_direction_earns_only_quoted_emotion(bundle):
     genre['composure']['rungs'][2]['earned'] = 'event'
     (genre.get('flow') or {}).pop('brief_expand', None)
     genre.pop('set_variants', None)
+    genre.pop('dataset', None)
     save(source / 'genre.json', genre)
     themes.install_bundle(source, data, seal(source))
     import engine

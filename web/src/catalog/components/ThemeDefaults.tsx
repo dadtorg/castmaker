@@ -10,6 +10,12 @@ interface RenderDefaultRow {
     choices: string[];
     labels?: Record<string, string>;
 }
+interface DatasetRow {
+    genre: string;
+    modes: string[];
+    default_mode: string;
+    mode: string;
+}
 interface ModerationRow {
     genre: string;
     declared: boolean;
@@ -26,6 +32,7 @@ const select: React.CSSProperties = {
     font: `10.5px ${mono}`, padding: '6px 6px', cursor: 'pointer', width: '100%', minWidth: 0,
 };
 const cellNone: React.CSSProperties = { font: `11px ${mono}`, color: cream(0.4) };
+const datasetText = (mode: string) => mode === 'vision' ? t('settings.dataset_vision') : t('settings.dataset_brief');
 const modeText = (mode: string) => mode === 'off' ? t('settings.moderation_off')
     : mode === 'llm' ? t('settings.moderation_llm') : t('settings.moderation_code');
 export function ThemeDefaults() {
@@ -35,6 +42,8 @@ export function ThemeDefaults() {
     const [savingStack, setSavingStack] = useState('');
     const [savingMode, setSavingMode] = useState('');
     const [confirmOff, setConfirmOff] = useState('');
+    const [tagging, setTagging] = useState<DatasetRow[] | null>(null);
+    const [savingTags, setSavingTags] = useState('');
     useEffect(() => {
         api.get<{
             items: RenderDefaultRow[];
@@ -44,9 +53,13 @@ export function ThemeDefaults() {
             items: ModerationRow[];
         }>('/api/moderation')
             .then((r) => setModeration(r.items)).catch(() => setModeration([]));
+        api.get<{
+            items: DatasetRow[];
+        }>('/api/dataset/tagging')
+            .then((r) => setTagging(r.items)).catch(() => setTagging([]));
     }, []);
     const themes = Object.keys(meta?.categories ?? {});
-    if (!stacks || !moderation || themes.length === 0)
+    if (!stacks || !moderation || !tagging || themes.length === 0)
         return null;
     const name = (genre: string) => meta?.categories?.[genre]?.label ?? genre;
     const pickStack = async (genre: string, recipeId: string) => {
@@ -82,6 +95,22 @@ export function ThemeDefaults() {
             setSavingMode('');
         }
     };
+    const saveTagging = async (genre: string, mode: string) => {
+        setSavingTags(genre);
+        try {
+            const r = await api.put<{
+                items: DatasetRow[];
+            }>('/api/dataset/tagging', { genre, mode });
+            setTagging(r.items);
+            flash(t('settings.dataset_saved'));
+        }
+        catch (e) {
+            flash(String((e as Error)?.message ?? e));
+        }
+        finally {
+            setSavingTags('');
+        }
+    };
     const pickMode = (row: ModerationRow, mode: string) => {
         if (mode === row.chosen || savingMode)
             return;
@@ -95,13 +124,15 @@ export function ThemeDefaults() {
         {t('settings.render_default_title')}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: '0 10px', alignItems: 'center' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)', gap: '0 10px', alignItems: 'center' }}>
         <span style={label}>{t('settings.defaults_engine')}</span>
         <span style={label} title={t('settings.moderation_hint')}>{t('settings.defaults_moderation')}</span>
+        <span style={label} title={t('settings.dataset_hint')}>{t('settings.defaults_dataset')}</span>
 
         {themes.map((genre) => {
             const stack = stacks.find((r) => r.genre === genre);
             const mod = moderation.find((r) => r.genre === genre);
+            const tags = tagging.find((r) => r.genre === genre);
             const rowLine: React.CSSProperties = { padding: '0 0 12px', minWidth: 0 };
             return (<React.Fragment key={genre}>
               <span style={{
@@ -131,6 +162,12 @@ export function ThemeDefaults() {
                   </select>) : (<span style={{ ...cellNone, color: mod?.explicit ? OFF_RED : cellNone.color }}>
                     {t('settings.moderation_none')}
                   </span>)}
+              </span>
+
+              <span style={rowLine}>
+                {tags ? (<select value={tags.mode} disabled={savingTags === genre} onChange={(e) => saveTagging(genre, e.target.value)} title={t('settings.dataset_hint')} style={{ ...select, color: tags.mode === tags.default_mode ? CREAM : AMBER, fontWeight: tags.mode === tags.default_mode ? 400 : 700 }}>
+                    {tags.modes.map((mode) => <option key={mode} value={mode}>{datasetText(mode)}</option>)}
+                  </select>) : (<span style={cellNone}>{t('settings.defaults_no_choice')}</span>)}
               </span>
             </React.Fragment>);
         })}

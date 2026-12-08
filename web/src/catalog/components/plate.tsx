@@ -158,7 +158,9 @@ export function Frame({ src, seed, alt = '', fit = 'cover', eager = false, tier,
       {children}
     </div>);
 }
-export function MissingImage({ file }: { file: string | null }) {
+export function MissingImage({ file }: {
+    file: string | null;
+}) {
     const [asked, setAsked] = useState<'' | 'asking' | 'queued' | string>('');
     const renderAgain = (event: React.MouseEvent) => {
         event.stopPropagation();
@@ -488,6 +490,7 @@ export function rememberBrief(category: string, brief: string): void {
 }
 export interface BriefContext {
     intensity: number;
+    frames?: number;
     otype?: string;
     attributes?: Record<string, unknown>;
 }
@@ -508,7 +511,10 @@ export function fittingLines(lines: BriefLines, context: BriefContext): BriefLin
         if (group)
             asks.push({ key: axis.key, group });
     }
-    const atRung = lines.lines.filter((line) => (line.fits.intensity ?? []).includes(context.intensity));
+    const rung = lines.lines.filter((line) => (line.fits.intensity ?? []).includes(context.intensity));
+    const sized = rung.filter((line) => line.pool || (line.fits.frames && context.frames !== undefined
+        && line.fits.frames.includes(context.frames)));
+    const atRung = sized.length ? sized : rung.filter((line) => !line.fits.frames);
     for (let kept = asks.length; kept > 0; kept--) {
         const fit = atRung.filter((line) => asks.slice(0, kept).every(({ key, group }) => !line.fits[key] || line.fits[key].includes(group)));
         if (fit.length)
@@ -516,10 +522,27 @@ export function fittingLines(lines: BriefLines, context: BriefContext): BriefLin
     }
     return atRung;
 }
+export function frameParts(frames: number): ('moments' | 'close' | 'end')[] {
+    return Array.from({ length: frames }, (_, k) => {
+        const i = k + 1;
+        return i === frames ? 'end' : i % 3 === 0 ? 'close' : 'moments';
+    });
+}
+export function composeLine(line: BriefLines['lines'][number], frames: number | undefined, random: () => number = Math.random): string {
+    if (!line.pool)
+        return line.text;
+    const parts = frameParts(Math.max(1, Math.min(12, frames ?? 6)));
+    const bag = { moments: [...line.pool.moments], close: [...line.pool.close], end: [...line.pool.end] };
+    const moments = parts.map((part) => {
+        const from = bag[part].length ? bag[part] : bag.moments.length ? bag.moments : bag.close;
+        return from.splice(Math.floor(random() * from.length), 1)[0];
+    });
+    return [line.text, ...moments.map((m, i) => `Frame ${i + 1}: ${m}`)].join('\n');
+}
 const rolled = new WeakMap<BriefLines, Set<string>>();
 export function rollLine(lines: BriefLines, context: BriefContext, current: string, random: () => number = Math.random): string {
     const fit = fittingLines(lines, context);
-    const open = fit.filter((line) => line.text !== current.trim());
+    const open = fit.filter((line) => !current.trim().startsWith(line.text));
     const from = open.length ? open : fit;
     if (!from.length)
         return '';
@@ -533,7 +556,7 @@ export function rollLine(lines: BriefLines, context: BriefContext, current: stri
     }
     const line = fresh[Math.floor(random() * fresh.length)]!;
     seen.add(line.id);
-    return line.text;
+    return composeLine(line, context.frames, random);
 }
 export function BriefDice({ lines, context, current, disabled, onRoll }: {
     lines?: BriefLines;

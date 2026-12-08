@@ -15,6 +15,9 @@ Deletion is explicit. `DELETE /images/{image_id}` also deletes the shot's render
 
 | Method | Path | Handler | Request body | Query | Success |
 |---|---|---|---|---|---|
+| GET | `/api/studio/dataset` | `get_dataset` |  | `category` | 200 |
+| GET | `/api/studio/dataset/tagging` | `get_dataset_tagging` |  |  | 200 |
+| PUT | `/api/studio/dataset/tagging` | `put_dataset_tagging` | `DatasetTaggingPut` |  | 200 |
 | GET | `/api/studio/exports/{token}` | `collect_export` |  |  | 200 |
 | GET | `/api/studio/gallery` | `gallery` |  | `category`, `scene_ids` | 200 |
 | DELETE | `/api/studio/images/{image_id}` | `delete_image` |  | `keep_renders` | 200 |
@@ -32,8 +35,16 @@ Deletion is explicit. `DELETE /images/{image_id}` also deletes the shot's render
 | GET | `/api/studio/media/{file:path}` | `media` |  | `tier` | 200 |
 | POST | `/api/studio/renders/bulk-delete` | `bulk_delete_renders` | `RenderIds` |  | 200 |
 | GET | `/api/studio/renders/recent` | `recent_renders` |  | `category`, `subject`, `limit`, `before`, `set_no` | 200 |
+| POST | `/api/studio/renders/render-again` | `render_again` | `RenderAgain` |  | 202 |
 | DELETE | `/api/studio/renders/{render_id}` | `delete_render` |  | `cascade` | 200 |
 | PUT | `/api/studio/renders/{render_id}/star` | `star_render` | `StarPut` |  | 200 |
+
+### DatasetTaggingPut
+
+| Field | Type | Required | Default | Bounds |
+|---|---|---|---|---|
+| `genre` | string | yes |  |  |
+| `mode` | string | yes |  |  |
 
 ### ImagePatch
 
@@ -88,6 +99,12 @@ Deletion is explicit. `DELETE /images/{image_id}` also deletes the shot's render
 | Field | Type | Required | Default | Bounds |
 |---|---|---|---|---|
 | `render_id` | string \| null | no | `null` |  |
+
+### RenderAgain
+
+| Field | Type | Required | Default | Bounds |
+|---|---|---|---|---|
+| `file` | string | yes |  | min length 1, max length 400 |
 
 ### RenderIds
 

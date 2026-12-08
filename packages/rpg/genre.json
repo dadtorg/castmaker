@@ -6265,5 +6265,116 @@
     }
    }
   }
+ },
+ "dataset": {
+  "lists": {
+   "light": {
+    "label": "dataset.list.light",
+    "values": [
+     {
+      "key": "Daylight",
+      "label": "dataset.val.light.daylight",
+      "swatch": "linear-gradient(160deg,#FFF6DF,#E3CF9C 55%,#6E6250)"
+     },
+     {
+      "key": "Golden hour",
+      "label": "dataset.val.light.golden_hour",
+      "swatch": "linear-gradient(160deg,#F6C26B,#C46A2C 70%,#3B2418)"
+     },
+     {
+      "key": "Overcast",
+      "label": "dataset.val.light.overcast",
+      "swatch": "linear-gradient(160deg,#C9CED3,#8E959C 70%,#4A5057)"
+     },
+     {
+      "key": "Storm light",
+      "label": "dataset.val.light.storm_light",
+      "swatch": "linear-gradient(160deg,#9AA3AE,#4B5563 55%,#1A1E25)"
+     },
+     {
+      "key": "Torchlight",
+      "label": "dataset.val.light.torchlight",
+      "swatch": "radial-gradient(circle at 30% 35%,#FFB347,#A2471B 45%,#1A0D06 80%)"
+     },
+     {
+      "key": "Moonlight",
+      "label": "dataset.val.light.moonlight",
+      "swatch": "radial-gradient(circle at 70% 25%,#DCE6F7,#4C5E86 45%,#0C1222 80%)"
+     },
+     {
+      "key": "Arcane glow",
+      "label": "dataset.val.light.arcane_glow",
+      "swatch": "radial-gradient(circle at 50% 50%,#B8F3FF,#4E58D8 45%,#120E2C 80%)"
+     },
+     {
+      "key": "Deep shadow",
+      "label": "dataset.val.light.deep_shadow",
+      "swatch": "linear-gradient(160deg,#3A332D,#17130F 60%,#050403)"
+     }
+    ]
+   }
+  },
+  "tabs": [
+   {
+    "id": "clothes",
+    "label": "dataset.tab.clothes",
+    "sections": [
+     {
+      "label": "dataset.sec.clothes",
+      "widget": "cards",
+      "size": "big",
+      "tags": [
+       "outfit.otype"
+      ]
+     },
+     {
+      "label": "dataset.sec.clothes_type",
+      "widget": "cards",
+      "size": "small",
+      "tags": [
+       "outfit.material"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "pose",
+    "label": "dataset.tab.pose",
+    "sections": [
+     {
+      "label": "dataset.sec.pose",
+      "widget": "cards",
+      "size": "tall",
+      "tags": [
+       "frame.body"
+      ]
+     },
+     {
+      "label": "dataset.sec.ambience",
+      "widget": "swatches",
+      "tags": [
+       "list.light"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "all",
+    "label": "dataset.tab.all",
+    "all": true,
+    "tags": [
+     "outfit.color",
+     "outfit.neckwear",
+     "outfit.footwear",
+     "frame.energy",
+     "frame.interaction",
+     "frame.composition",
+     "frame.camera"
+    ]
+   }
+  ],
+  "vision": {
+   "instruction": "You tag one image of a hero from a fantasy set. Look at the image only: what the hero wears, how they are posed, and where the camera stands in this frame. For each tag below, pick the one value closest to what the image shows, or \"none\" when nothing is close or it cannot be seen."
+  }
  }
 }

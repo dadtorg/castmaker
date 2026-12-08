@@ -5,7 +5,7 @@ import { PAGES, formatHash, historyWrite, isSetNumberSegment, isShotNumber, read
 import { affectedSceneIds } from './jobScope';
 import { newestSetFirst } from './organise';
 import type { AttributeSchema, AttributeValues, Card, Category, GalleryGroup, Job, Label, Meta, RenderRec, Scene, SceneImage, Vocab } from './types';
-export type Page = 'cards' | 'scenes' | 'gallery' | 'settings';
+export type Page = 'cards' | 'scenes' | 'gallery' | 'dataset' | 'settings';
 type ScenePatch = {
     kind: 'fresh';
     scene: Scene;

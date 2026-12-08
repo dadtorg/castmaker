@@ -82,6 +82,8 @@ def get_meta(request: Request, locale: str=i18n.BASE, conn: sqlite3.Connection=D
         casting = category.get('casting')
         if isinstance(casting, dict):
             category['casting'] = genres.casting_served(casting, gid)
+        from ..services import dataset as dataset_service
+        category['dataset'] = dataset_service.served(gid, locale)
         authoring = genres.authoring(gid)
         cap = genres.capabilities(gid)
         cap['local_draft'] = bool(category.get('has_local_draft') and authoring.get('local_draft'))
@@ -137,6 +139,32 @@ def put_moderation(body: ModerationPut, conn: sqlite3.Connection=Depends(get_db)
     except ValueError as exc:
         raise invalid(str(exc)) from exc
     return {'items': moderation.listing(conn)}
+
+class DatasetTaggingPut(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    genre: str
+    mode: str
+
+@router.get('/dataset/tagging')
+def get_dataset_tagging(conn: sqlite3.Connection=Depends(get_read_db)):
+    from ..services import dataset
+    return {'items': dataset.listing(conn)}
+
+@router.put('/dataset/tagging')
+def put_dataset_tagging(body: DatasetTaggingPut, conn: sqlite3.Connection=Depends(get_db)):
+    from ..services import dataset
+    try:
+        dataset.set_choice(conn, body.genre, body.mode)
+    except ValueError as exc:
+        raise invalid(str(exc)) from exc
+    return {'items': dataset.listing(conn)}
+
+@router.get('/dataset')
+def get_dataset(category: str, conn: sqlite3.Connection=Depends(get_read_db)):
+    from ..services import dataset
+    if not genres.exists(category) or genres.dataset(category) is None:
+        raise invalid(f'{category!r} has no DATASET page')
+    return dataset.frames(conn, category)
 
 @router.get('/health')
 def health(request: Request, conn: sqlite3.Connection=Depends(get_read_db)):

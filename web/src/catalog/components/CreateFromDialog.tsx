@@ -390,7 +390,7 @@ export function RoomRow({ room, elsewhere, busy, onChange, keepLabel, }: {
         </div>)}
     </div>);
 }
-export function RoomPicker({ room, elsewhere, busy, keepLabel, onPick, onSaved, fixed = true, selfMessage, }: {
+export function RoomPicker({ room, elsewhere, busy, keepLabel, onPick, onSaved, fixed = true, own = true, selfMessage, }: {
     room: Room;
     elsewhere: RoomOption[];
     busy: boolean;
@@ -401,6 +401,7 @@ export function RoomPicker({ room, elsewhere, busy, keepLabel, onPick, onSaved, 
         description: string;
     }) => void;
     fixed?: boolean;
+    own?: boolean;
     selfMessage?: (no: number) => string;
 }) {
     const [open, setOpen] = useState(false);
@@ -457,7 +458,7 @@ export function RoomPicker({ room, elsewhere, busy, keepLabel, onPick, onSaved, 
         <div style={{ overflowY: 'auto', padding: '0 6px 6px', minHeight: 0 }}>
           {fixed && !query && (<>
               <div onClick={() => choose('keep')} style={line(room.source === 'keep')}>{keepLabel}</div>
-              <div onClick={() => choose('own')} style={line(room.source === 'own')}>{t('createfrom.room_own')}</div>
+              {own && <div onClick={() => choose('own')} style={line(room.source === 'own')}>{t('createfrom.room_own')}</div>}
               <div style={{ height: 1, background: cream(0.1), margin: '5px 3px 8px' }}/>
             </>)}
           <OfficialRoomChoices current={room.changed ? room.description : ''} busy={busy} query={setRef ? '' : query} only={setRef ? setRef.locations.map((l) => l.description) : undefined} inPicker onPick={(place) => { onSaved(place); shut(); }}/>

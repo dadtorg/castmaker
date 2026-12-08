@@ -66,7 +66,7 @@ def test_core_locale_inventory_direction_and_fallback(catalogue):
     client, _host, _app, _data = catalogue
     english = client.get("/api/studio/meta?locale=en").json()
 
-    assert len(english["strings"]) == 1644
+    assert len(english["strings"]) == 1681
     assert {item["code"] for item in english["locales"]} == {"ar", "de", "en", "es", "fr", "hi", "ja", "pt", "ru", "zh-Hans"}
     for locale in english["locales"]:
         value = client.get("/api/studio/meta", params={"locale": locale["code"]}).json()
@@ -164,6 +164,14 @@ def test_the_story_dial_has_a_plain_name_and_one_line_per_step(catalogue):
     assert english["hints"]["1"] == "The ready"
     french = client.get("/api/studio/meta?locale=fr").json()["categories"]["rpg"]["ladder_words"]
     assert french["name"] == "JUSQU'OÙ ÇA VA" and len(french["hints"]) == 4
+
+def test_the_dataset_page_reaches_studio_in_the_readers_language(catalogue):
+    client, _host, _app, _data = catalogue
+    english = client.get("/api/studio/meta?locale=en").json()["categories"]["rpg"]["dataset"]
+    french = client.get("/api/studio/meta?locale=fr").json()["categories"]["rpg"]["dataset"]
+    assert english["tabs"] and english["tags"]
+    assert [tab["id"] for tab in english["tabs"]] == [tab["id"] for tab in french["tabs"]]
+    assert [tab["label"] for tab in english["tabs"]] != [tab["label"] for tab in french["tabs"]]
 
 def test_the_rpg_pack_stays_as_it_was_qualified():
     import json

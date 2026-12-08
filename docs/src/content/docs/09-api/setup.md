@@ -31,7 +31,7 @@ The `pod` routes observe a rented RunPod machine, renew its idle lease (`pod/lea
 | GET | `/api/setup/job/{kind}` | `read_job` |  |  | 200 |
 | POST | `/api/setup/job/{kind}/forget` | `forget_job` |  |  | 200 |
 | GET | `/api/setup/ladder` | `ladder_document` |  |  | 200 |
-| GET | `/api/setup/machine` | `read_machine` |  | `fresh`, `quote` | 200 |
+| GET | `/api/setup/machine` | `read_machine` |  | `fresh`, `quote`, `locale` | 200 |
 | POST | `/api/setup/mode` | `set_mode` |  |  | 200 |
 | GET | `/api/setup/pod` | `read_pod` |  |  | 200 |
 | POST | `/api/setup/pod/lease` | `lease_pod` |  |  | 200 |
@@ -45,6 +45,9 @@ The `pod` routes observe a rented RunPod machine, renew its idle lease (`pod/lea
 | POST | `/api/setup/studio` | `open_studio` |  |  | 200 |
 | POST | `/api/setup/tasks` | `run_task` |  |  | 200 |
 | GET | `/api/studio/health` | `health` |  |  | 200 |
+| POST | `/api/support/open-folder` | `open_support_folder` |  |  | 200 |
+| POST | `/api/support/report` | `write_support_report` |  |  | 200 |
+| POST | `/api/support/screenshot` | `write_screenshot` |  |  | 200 |
 | GET | `/api/trace` | `read_trace` |  |  | 200 |
 | POST | `/api/trace` | `write_trace` |  |  | 200 |
 

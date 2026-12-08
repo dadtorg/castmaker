@@ -8,7 +8,7 @@ from fastapi import APIRouter
 
 def metadata(host: Any, locale: str = "en") -> dict[str, Any]:
     from engine.core import genres, i18n, pack_authoring, recipe_bank
-    from engine.core.services import intensity
+    from engine.core.services import dataset, intensity
     from engine.core.services.jobs import LANE_LIMITS, RENDER_LANE_OWNER
 
     from engine.core.db import connect_read
@@ -46,6 +46,7 @@ def metadata(host: Any, locale: str = "en") -> dict[str, Any]:
         if own_minted and isinstance(category.get("recipes"), list):
             category["recipes"] = [*category["recipes"], *own_minted]
         category["ladder_words"] = genres.ladder_words(identifier, locale)
+        category["dataset"] = dataset.served(identifier, locale)
         category["pack_default_recipe"] = genres.default_recipe(identifier, "scene")
         if chosen[identifier]:
             category["default_recipe_by_kind"] = {kind: chosen[identifier] for kind in genres.RECIPE_KINDS}

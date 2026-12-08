@@ -211,7 +211,7 @@ def test_a_version_ten_catalog_gains_prompt_rows_text_versions_and_places_and_ke
     schema.verify(path)
     with sqlite3.connect(path) as db:
         db.execute('PRAGMA foreign_keys = ON')
-        assert db.execute('PRAGMA user_version').fetchone()[0] == schema.VERSION == 15
+        assert db.execute('PRAGMA user_version').fetchone()[0] == schema.VERSION == 16
         assert db.execute("SELECT worn FROM images WHERE id = 'img_a'").fetchone() == ('',)
         assert db.execute('SELECT count(*) FROM scene_novels').fetchone() == (0,)
         assert db.execute("SELECT title FROM workshop_grids WHERE id = 'wsg_a'").fetchone() == ('kept',)
@@ -232,3 +232,30 @@ def test_a_version_ten_catalog_gains_prompt_rows_text_versions_and_places_and_ke
         with pytest.raises(sqlite3.IntegrityError):
             db.execute(place, ('plc_b', stamp, stamp))
         assert db.execute('PRAGMA foreign_key_check').fetchall() == []
+
+
+def test_a_version_fifteen_catalog_gains_frame_tags_that_leave_with_their_frame(tmp_path):
+    path = tmp_path / 'catalog.db'
+    stamp = '2026-01-01T00:00:00Z'
+    with sqlite3.connect(path) as db:
+        db.executescript(schema.SCHEMA.read_text())
+        for number in range(2, 16):
+            for statement in schema.MIGRATIONS[number]:
+                db.execute(statement)
+        db.execute('PRAGMA user_version = 15')
+        db.execute("INSERT INTO app_settings VALUES ('retained', 'value', 'now')")
+    schema.install(path)
+    assert len(list(tmp_path.glob('catalog.db.v15-backup-*.sqlite3'))) == 1
+    schema.verify(path)
+    with sqlite3.connect(path) as db:
+        db.execute('PRAGMA foreign_keys = ON')
+        assert db.execute('PRAGMA user_version').fetchone()[0] == 16
+        assert db.execute("SELECT value FROM app_settings WHERE key='retained'").fetchone() == ('value',)
+        db.execute("INSERT INTO renders (id, subject_type, subject_id, revision, prompt_snapshot, provider, seed, "
+                   "width, height, file_path, created_at) VALUES ('ren_a', 'image', 'img_a', 1, '', 'stub', 1, 64, 80, "
+                   "'renders/a.png', ?)", (stamp,))
+        db.execute("INSERT INTO render_tags (render_id, tags, created_at) VALUES ('ren_a', '{\"light\": \"window\"}', ?)", (stamp,))
+        with pytest.raises(sqlite3.IntegrityError):
+            db.execute("INSERT INTO render_tags (render_id, tags, created_at) VALUES ('ren_b', '[]', ?)", (stamp,))
+        db.execute("DELETE FROM renders WHERE id = 'ren_a'")
+        assert db.execute('SELECT count(*) FROM render_tags').fetchone() == (0,)
