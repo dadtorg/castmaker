@@ -341,6 +341,7 @@ def test_windows_refuses_a_data_directory_outside_the_user_profile(tmp_path, mon
     with pytest.raises(InstallationError, match="user profile"):
         ManagedStore(tmp_path / "profile" / "data")
 
+@pytest.mark.skipif(os.name == "nt", reason="checks the guard on the other systems")
 def test_windows_guard_is_inert_off_windows(tmp_path, monkeypatch):
     
     monkeypatch.delenv("USERPROFILE", raising=False)

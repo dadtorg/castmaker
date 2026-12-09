@@ -21,6 +21,11 @@ def downloader(monkeypatch):
     spec.loader.exec_module(module)
     monkeypatch.setattr(module, "RESERVE_BYTES", 0)
     monkeypatch.setattr(module, "_open", lambda *_: pytest.fail("Unexpected network request"))
+    if os.name == "nt":
+        def linux_pod_only(*_args, **_kwargs):
+            pytest.skip("the model installer writes to the Linux pod's volume only")
+        monkeypatch.setattr(module, "run_manifest", linux_pod_only)
+        monkeypatch.setattr(module, "_locked", linux_pod_only)
     return module
 
 def manifest(data=b"synthetic tensor payload", *, seed=False):

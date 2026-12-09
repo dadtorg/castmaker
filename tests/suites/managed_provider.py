@@ -69,7 +69,8 @@ def test_unknown_list_shapes_never_mean_empty_account(answer):
     with pytest.raises(ProviderError):
         provider.pods()
 
-@pytest.mark.parametrize("payload", [b"not-json", b'{"balance":NaN}', b"x" * (MAX_RESPONSE_BYTES + 1)])
+@pytest.mark.parametrize("payload", [b"not-json", b'{"balance":NaN}', b"x" * (MAX_RESPONSE_BYTES + 1)],
+                         ids=["not-json", "not-a-number", "oversized"])
 def test_malformed_successful_creation_remains_ambiguous(payload):
     provider, requests = client(lambda _: httpx.Response(201, content=payload))
     with pytest.raises(ProviderError) as error:
