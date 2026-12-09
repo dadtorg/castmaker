@@ -611,6 +611,21 @@ def test_generic_dropin_rejects_changed_file_identity(tmp_path, monkeypatch):
     with pytest.raises(models.ModelManifestError, match="changed while reading"):
         models.load_module_manifest(source)
 
+def test_a_stat_by_name_that_lags_the_open_handle_is_not_a_change(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from installer.managed import models
+    source = tmp_path / "module.json"
+    source.write_text(json.dumps(manifest()))
+    real_lstat = Path.lstat
+    def lagging(self):
+        value = real_lstat(self)
+        if self != source:
+            return value
+        return SimpleNamespace(st_mode=value.st_mode, st_dev=value.st_dev, st_ino=value.st_ino,
+                               st_size=0, st_mtime_ns=0, st_ctime_ns=0)
+    monkeypatch.setattr(Path, "lstat", lagging)
+    assert models.load_module_manifest(source)["module"] == "example"
+
 def test_generic_dropin_enforces_frozen_image_schema(tmp_path):
     from installer.managed import models
     source = tmp_path / "module.json"
@@ -783,6 +798,7 @@ def _segmented(downloader, monkeypatch):
 
     monkeypatch.setattr(downloader, "CHUNK", 16)
 
+@pytest.mark.skipif(os.name == "nt", reason="the model installer writes to the Linux pod's volume only")
 def test_every_byte_is_written_exactly_once_while_ranges_are_stolen(downloader, monkeypatch, tmp_path):
     """"""
     data = bytes(range(256)) * 2

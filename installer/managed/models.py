@@ -55,8 +55,10 @@ def load_module_manifest(path: str | Path) -> dict:
             raw = stream.read(MAX_MANIFEST_BYTES + 1)
             after = os.fstat(stream.fileno())
         current = source.lstat()
+        # Size and times come from the open handle only: on Windows a stat by name can lag a stat by
+        # handle just after a write. The path is still held to the same file by device and inode.
         identity = lambda value: (value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns, value.st_ctime_ns)
-        if identity(before) != identity(after) or identity(after) != identity(current):
+        if identity(opened) != identity(after) or (current.st_dev, current.st_ino) != (after.st_dev, after.st_ino):
             raise ModelManifestError("The model manifest changed while reading. Retry after saving it.")
         if len(raw) > MAX_MANIFEST_BYTES:
             raise ModelManifestError("The model manifest is larger than the supported 2 MiB limit.")

@@ -84,14 +84,14 @@ def test_a_saved_plan_is_not_shown_until_a_disk_holds_it_to_its_region(tmp_path,
     _plan_seams(monkeypatch, store, provider)
     fresh = {"data_center": "FRESH-1"}
     monkeypatch.setattr(subject.Installer, "quote", lambda self: fresh)
-    assert subject._plan(SETTINGS)[2] is fresh
+    assert subject._plan({**SETTINGS, "FARM_DATA": str(tmp_path / "data")})[2] is fresh
 
 def test_a_disk_keeps_its_saved_region(tmp_path, monkeypatch):
     store, provider = _store(tmp_path, volume_id="owned-volume"), Mock()
     provider.account.return_value = {"id": "a"}
     _plan_seams(monkeypatch, store, provider)
     monkeypatch.setattr(subject.Installer, "quote", lambda self: _never())
-    assert subject._plan(SETTINGS)[2]["data_center"] == "TEST-1"
+    assert subject._plan({**SETTINGS, "FARM_DATA": str(tmp_path / "data")})[2]["data_center"] == "TEST-1"
 
 def _never():
     raise AssertionError("a disk cannot move, so its region is not chosen again")

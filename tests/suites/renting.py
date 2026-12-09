@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -16,6 +17,11 @@ from farm.runpod.client import Rented, RentedError
 from server import ladder
 
 KEY = "rpa_a_key_that_must_never_appear_in_a_message"
+
+# The app reads its settings over the process environment, so its data folder is always
+# known (Windows has no default without LOCALAPPDATA). Hand-built settings carry the same.
+def _as_the_app_reads(settings: dict[str, str]) -> dict[str, str]:
+    return {"FARM_DATA": os.environ["FARM_DATA"], **settings}
 
 class _Provider(BaseHTTPRequestHandler):
     balance = 25.0
@@ -132,8 +138,8 @@ def api(monkeypatch):
 
     from server.app import create_app
 
-    monkeypatch.setattr("installer.environment.load", lambda: {})
-    monkeypatch.setattr("server.routes.environment.load", lambda: {})
+    monkeypatch.setattr("installer.environment.load", lambda: _as_the_app_reads({}))
+    monkeypatch.setattr("server.routes.environment.load", lambda: _as_the_app_reads({}))
     with TestClient(create_app()) as made:
         yield made
 
@@ -238,7 +244,7 @@ class TestTheBranchDrawsWhatItCanActuallyUse:
     def test_the_key_is_asked_for_now_that_it_answers_something(self) -> None:
         assert ladder.preflight_available() is True
         stage = next(one for one in
-                     ladder.build({ladder.MODE_KEY: "rented"}, this_host="x")["stages"]
+                     ladder.build(_as_the_app_reads({ladder.MODE_KEY: "rented"}), this_host="x")["stages"]
                      if one["id"] == "renderer")
         assert "RUNPOD_API_KEY" in [row["name"] for row in stage["fields"]]
 
@@ -256,9 +262,9 @@ class TestAStoredCredentialLooksStored:
     def test_the_box_says_so_without_saying_what_it_holds(self, with_disk) -> None:
         """"""
 
-        stage = next(one for one in ladder.build(
+        stage = next(one for one in ladder.build(_as_the_app_reads(
             {ladder.MODE_KEY: "rented", "RUNPOD_API_KEY": KEY,
-             "CIVITAI_TOKEN": "civitai-token", "RUNPOD_VOLUME_ID": "vol1"},
+             "CIVITAI_TOKEN": "civitai-token", "RUNPOD_VOLUME_ID": "vol1"}),
             this_host="x")["stages"] if one["id"] == "renderer")
         box = next(row for row in stage["fields"]
                    if row["name"] == "RUNPOD_API_KEY")
@@ -268,8 +274,8 @@ class TestAStoredCredentialLooksStored:
         assert KEY not in str(box["placeholder"])
 
     def test_an_unset_one_says_nothing_of_the_kind(self) -> None:
-        stage = next(one for one in ladder.build(
-            {ladder.MODE_KEY: "rented"}, this_host="x")["stages"]
+        stage = next(one for one in ladder.build(_as_the_app_reads(
+            {ladder.MODE_KEY: "rented"}), this_host="x")["stages"]
             if one["id"] == "renderer")
         box = next(row for row in stage["fields"]
                    if row["name"] == "RUNPOD_API_KEY")
@@ -284,7 +290,7 @@ class TestTheDiskIsFilledBeforeAnyCardIsRented:
         settings = {ladder.MODE_KEY: "rented", "RUNPOD_API_KEY": KEY,
                     "CIVITAI_TOKEN": "civitai-token"}
 
-        stage = next(one for one in ladder.build(settings, this_host="x")["stages"]
+        stage = next(one for one in ladder.build(_as_the_app_reads(settings), this_host="x")["stages"]
                      if one["id"] == "renderer")
         offered = [one["id"] for one in stage["actions"]]
         assert offered.index("stock_drive") < offered.index("rent_pod")
@@ -292,8 +298,8 @@ class TestTheDiskIsFilledBeforeAnyCardIsRented:
     def test_stocking_spends_so_it_waits_for_the_same_questions(self, monkeypatch) -> None:
         """"""
         monkeypatch.setattr(ladder, "_machine_busy", lambda settings: False)
-        stage = next(one for one in ladder.build(
-            {ladder.MODE_KEY: "rented"}, this_host="x")["stages"]
+        stage = next(one for one in ladder.build(_as_the_app_reads(
+            {ladder.MODE_KEY: "rented"}), this_host="x")["stages"]
             if one["id"] == "renderer")
         stock = next(a for a in stage["actions"] if a["id"] == "stock_drive")
         assert stock["danger"] is True, "it spends; it confirms like renting"
@@ -549,7 +555,7 @@ class TestABoxSaysWhereItsValueIsMade:
 
     def test_it_reaches_the_browser(self) -> None:
 
-        drawn = ladder.build({ladder.MODE_KEY: "rented"},
+        drawn = ladder.build(_as_the_app_reads({ladder.MODE_KEY: "rented"}),
                              this_host="test").get("stages", [])
         renderer = next(one for one in drawn if one["id"] == "renderer")
         field = next(one for one in renderer["fields"]
@@ -1040,7 +1046,7 @@ class TestAnAddressDoesNotOutliveItsMachine:
 
     def test_with_no_address_the_stage_says_why_it_has_no_verdict(self) -> None:
         """"""
-        drawn = ladder.build({ladder.MODE_KEY: "rented"},
+        drawn = ladder.build(_as_the_app_reads({ladder.MODE_KEY: "rented"}),
                              this_host="test").get("stages", [])
         renderer = next(one for one in drawn if one["id"] == "renderer")
         assert renderer["checks"] == [], (
@@ -1059,7 +1065,7 @@ class TestAnAddressDoesNotOutliveItsMachine:
             {ladder.MODE_KEY: "rented", "COMFY_URL": "http://127.0.0.1:8188"},
             {ladder.MODE_KEY: "local", "COMFY_URL": "http://127.0.0.1:8188"},
         ):
-            drawn = ladder.build(dict(settings), this_host="test")
+            drawn = ladder.build(_as_the_app_reads(dict(settings)), this_host="test")
             for stage in drawn.get("stages", []):
                 if stage["state"] != "current":
                     continue

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import os
 import socket
 
 import pytest
@@ -212,7 +213,8 @@ def test_install_verifies_models_releases_compute_and_preserves_renderer(install
     assert store.latest_run("module:landscapes")["status"] == "succeeded"
     root = store.directory / "runs" / complete["run_id"]
     assert read_json(root / "complete.json") == complete
-    assert (root / "manifest.json").stat().st_mode & 0o777 == 0o600
+    if os.name != "nt":
+        assert (root / "manifest.json").stat().st_mode & 0o777 == 0o600
 
 def test_completed_identical_module_does_not_reinstall_or_recheck_model_origin(installation):
     first = run(installation)

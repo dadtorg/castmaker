@@ -124,7 +124,12 @@ def test_private_file_credentials_override_environment_and_saved_values(tmp_path
 def test_hidden_prompt_routes_key_without_echo(tmp_path, monkeypatch, capsys):
     keys = wire(monkeypatch, Account())
     prompts = []
-    monkeypatch.setattr(cli.sys.stdin, "isatty", lambda: True)
+    class Terminal:
+        def isatty(self):
+            return True
+    terminal = Terminal()
+    monkeypatch.setattr(cli.sys, "stdin", terminal)
+    monkeypatch.setattr(cli.sys, "__stdin__", terminal)
     def hidden(prompt):
         prompts.append(prompt)
         return KEY
