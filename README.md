@@ -1,5 +1,7 @@
 # Castmaker
 
+**Community:** [r/castmaker](https://www.reddit.com/r/castmaker/) for questions, ideas and your pictures. [GitHub issues](../../issues/new/choose) for bugs.
+
 <p align="center"><img src="docs/assets/screenshots/showcase.png" alt="Keldrin Marr, an old dwarf warrior, at the broken gate of a mountain hold: picture 5 of the set The Gatekeeper's Vow." width="100%"></p>
 
 **Make one character, in every picture.** Describe a hero once, give them armor, and place them in a scene. Castmaker writes every picture's description and renders it, and the same person comes back in each one. The pictures on this page were rendered with the included RPG theme and its `rpgv7.3` recipes, each hero from a short brief of their own.
