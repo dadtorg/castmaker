@@ -685,7 +685,11 @@ export function LookPicker({ card, onClose, onManual }: {
         const colours = palette && (step === 'palette' || step === 'ready') ? [...new Set(palette.map((p) => p.color))].join(' + ') : '';
         return [kind, entry && step !== 'style' ? entry.name : '', colours].filter(Boolean).join(' · ');
     }, [v, step, kind, entry, palette, pickedHere, building, order, patterned, many, total, rows, customs]);
-    const slab = (id: string, picked: boolean, height: number | string, inner: React.ReactNode, onClick: () => void, extra?: React.CSSProperties, onEnter?: (el: HTMLElement) => void) => {
+    const kindShot = (k: string): string | null => {
+        const shot = v?.kind_previews?.[k] ?? suggestedEntry(byKind(k).filter((e) => e.preview))?.preview ?? null;
+        return shot ? thumbUrl(shot, 'grid') : null;
+    };
+    const slab = (id: string, picked: boolean, height: number | string, inner: React.ReactNode, onClick: () => void, extra?: React.CSSProperties, onEnter?: (el: HTMLElement) => void, pic?: string | null) => {
         const anyPicked = step === 'style' ? !!kind : step === 'look' ? !!entry : !!palette;
         const lit = hover === id;
         return (<div key={id} id={picked ? 'lookpick-picked' : undefined} onClick={onClick} onMouseEnter={(ev) => { setHover(id); onEnter?.(ev.currentTarget); }} onMouseLeave={() => { setHover(null); setPeek(null); }} style={{
@@ -696,8 +700,13 @@ export function LookPicker({ card, onClose, onManual }: {
                     : 'linear-gradient(155deg, rgba(217,164,65,.08), rgba(239,231,219,.02) 55%)',
                 opacity: anyPicked && !picked && !lit ? 0.4 : 1,
                 transition: 'opacity .15s ease, border-color .15s ease, background .15s ease',
+                ...(pic ? { isolation: 'isolate' as const } : {}),
                 ...extra,
-            }}>{inner}</div>);
+            }}>
+        {pic && (<div style={{ position: 'absolute', inset: 0, zIndex: -1, backgroundSize: 'cover', backgroundPosition: 'center top',
+                    backgroundImage: `linear-gradient(to top, rgba(24,21,18,.94) 0%, rgba(24,21,18,.6) 34%, rgba(24,21,18,0) 62%), url(${pic})` }}/>)}
+        {inner}
+      </div>);
     };
     const rec = (text: string) => (<div style={{ position: 'absolute', top: 8, left: 10, font: `600 7px ${mono}`, letterSpacing: '.16em', color: AMBER }}>{text}</div>);
     const big = (text: string, size = 19, italic = false) => (<div style={{ font: `${italic ? 'italic ' : ''}400 ${size}px/1.1 ${serif}`, color: CREAM }}>{text}</div>);
@@ -744,10 +753,7 @@ export function LookPicker({ card, onClose, onManual }: {
               </div>)}
             {big(k.charAt(0).toUpperCase() + k.slice(1))}
             {lab(`${t('lookpick.n_looks', { count: byKind(k).length })}${herHas(k) ? '' : ` · ${t('lookpick.new_in_wardrobe')}`}`)}
-          </>), many ? () => bump(k, 1) : () => { setKind(k); setEntry(null); setPalette(null); }, many ? { opacity: 1, ...(counts[k] ? { borderWidth: 2, padding: '9px 11px' } : {}) } : undefined, (el) => {
-                    const shot = v.kind_previews?.[k] ?? suggestedEntry(byKind(k).filter((e) => e.preview))?.preview ?? null;
-                    showPeek(shot ? thumbUrl(shot, 'grid') : null, el);
-                }))}
+          </>), many ? () => bump(k, 1) : () => { setKind(k); setEntry(null); setPalette(null); }, many ? { opacity: 1, ...(counts[k] ? { borderWidth: 2, padding: '9px 11px' } : {}) } : undefined, (el) => showPeek(kindShot(k), el), kindShot(k)))}
         {special('rand', t('lookpick.randomize'), t('lookpick.surprise_me'), many ? () => {
                     const least = [...v.kinds].sort((a, b) => herHas(a) - herHas(b) || (v.kind_used[a] ?? 0) - (v.kind_used[b] ?? 0));
                     setCounts(Object.fromEntries(least.slice(0, 6).map((k) => [k, 1])));
