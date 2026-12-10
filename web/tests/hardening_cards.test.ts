@@ -150,7 +150,7 @@ function onboardSource(): string {
 
 test('the rented option carries rent_blocked as a warning, never as unavailable', () => {
   const source = onboardSource()
-  assert.ok(source.includes("warn: one.id === 'rented' ? (stage.rent_blocked ?? '') : ''"),
+  assert.ok(source.includes("warn: one.id === 'rented' ? (stage.rent_blocked ?? '') : (one.warn ?? '')"),
     'rent_blocked must be read onto the rented option specifically')
   assert.ok(!/unavailable: .*rent_blocked/.test(source),
     'the option must stay selectable so the refusal can be read in full')

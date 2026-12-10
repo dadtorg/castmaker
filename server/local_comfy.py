@@ -4,27 +4,17 @@
 as rows on the Stocked stage. `fix` is the job behind "Fix it for me": it adds
 the missing model files, node packs and packages, then waits for the operator
 to restart ComfyUI.
-
-The whole path sits behind a lab switch until it has rendered a real frame:
-CASTDEN_LOCAL_COMFY=1 in the environment or the settings file.
 """
 from __future__ import annotations
 
-import os
 import time
 from pathlib import Path
 from typing import Any
 
 from installer import environment, runtime
 
-SWITCH = "CASTDEN_LOCAL_COMFY"
 _CACHE_SECONDS = 5.0
 _cache: dict[tuple, tuple[float, dict]] = {}
-
-
-def enabled(settings: dict[str, str]) -> bool:
-    value = os.environ.get(SWITCH) or settings.get(SWITCH, "")
-    return str(value).strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _address(settings: dict[str, str]) -> tuple[str, str]:

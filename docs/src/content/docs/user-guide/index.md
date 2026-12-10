@@ -10,7 +10,7 @@ sidebar:
 
 Castmaker keeps a character looking like the same person across many pictures. You describe a character once, give them outfits, and place them in scenes; Castmaker writes the picture descriptions and sends them to an image renderer. Your library of characters, outfits, scenes and pictures stays on your own computer.
 
-Castmaker relies on two services that you connect during setup. A writer, which is a text model reached over the internet, turns your short descriptions into detailed instructions. A renderer, which is ComfyUI on a machine rented from RunPod, turns those instructions into pictures. Connecting a ComfyUI you run yourself is coming in a later version.
+Castmaker relies on two services that you connect during setup. A writer, which is a text model reached over the internet, turns your short descriptions into detailed instructions. A renderer, which is ComfyUI on a machine rented from RunPod or a ComfyUI you run yourself, turns those instructions into pictures.
 
 This guide follows the English interface with the included RPG theme. RPG calls its characters Heroes and its wardrobe the Armory, so those words appear on screen where this guide says character and wardrobe. Other themes use their own words for the same things.
 

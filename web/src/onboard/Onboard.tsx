@@ -1278,7 +1278,7 @@ export function Step({ notice, stage, step, of, done, busy, moving, says, said, 
                                                                              
                                                                              
                                                                       
-              warn: one.id === 'rented' ? (stage.rent_blocked ?? '') : '',
+              warn: one.id === 'rented' ? (stage.rent_blocked ?? '') : (one.warn ?? ''),
             }))}
             chosen={stage.mode}
             onPick={choose}

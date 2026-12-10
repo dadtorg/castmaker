@@ -218,10 +218,8 @@ def test_the_restart_wait_ends_when_the_nodes_answer(monkeypatch):
                     "ComfyUI is back with the new nodes"]
 
 
-def test_the_choice_stays_closed_without_the_lab_switch(monkeypatch):
-    from server import ladder, local_comfy
-    monkeypatch.delenv(local_comfy.SWITCH, raising=False)
+def test_the_own_comfyui_choice_is_open_and_carries_its_warning():
+    from server import ladder
     local = next(m for m in ladder.renderer_modes({}) if m["id"] == "local")
-    assert local["unavailable"] is True
-    local = next(m for m in ladder.renderer_modes({local_comfy.SWITCH: "1"}) if m["id"] == "local")
-    assert local["unavailable"] is False
+    assert not local.get("unavailable")
+    assert "24 GB" in local["warn"] and "Castmaker Doctor" in local["warn"]

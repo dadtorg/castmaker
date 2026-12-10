@@ -7,11 +7,13 @@ sidebar:
 
 # Prepare a computer running ComfyUI
 
-## Setup connects to your ComfyUI (lab)
+## Setup connects to your ComfyUI
 
-With `CASTDEN_LOCAL_COMFY=1` set, setup's "I already run ComfyUI" choice
-connects to the ComfyUI you already run and prepares it the way Castmaker
-prepares a rented machine (`installer/local_comfy/adopt.py`):
+Setup's "I already run ComfyUI" choice connects to the ComfyUI you already run
+and prepares it the way Castmaker prepares a rented machine
+(`installer/local_comfy/adopt.py`). This path is new. It needs an NVIDIA card
+with 24 GB to render at full quality. On an Apple chip it works, slowly, and its
+frames do not match a rented machine's pixel for pixel.
 
 1. It reads ComfyUI's own API: its version, its card, its nodes, its model
    lists and the folders it reads models from.
@@ -29,10 +31,8 @@ Files are written only when ComfyUI runs on the same computer as Castmaker.
 For a ComfyUI on another computer, Stocked lists the same steps as commands.
 What was added is recorded in `local-comfy-receipt.json` in the data folder.
 
-The helper below remains for preparing a separate, pinned runtime.
-
-Castmaker's setup offers Prepare your ComfyUI computer before asking for
-its connection address. Download the release's `comfy-setup.pyz`, move it to that
+The helper below remains for preparing a separate, pinned runtime by hand.
+Download the release's `comfy-setup.pyz`, move it to that
 computer and run it with Python 3.11 or 3.12. No Castmaker clone or Python packages
 are needed to run the helper. For Windows portable, its `python_embeded\python.exe`
 can run the helper and install models; preparing a separate runtime requires a

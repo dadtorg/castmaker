@@ -33,7 +33,7 @@
     "docs/assets/screenshots/studio.png": "7798ac3f95705296108de857593cbc1668410a5cc8b6f76f964d5b3123c8c678",
     "docs/assets/screenshots/wardrobe.png": "7c2271ef28ef22804cfc54d3efc1d42032c76a52fc7bde5307c5136d1a4a0553",
     "docs/astro.config.mjs": "5fc7ee938ac20110cfa28ee7b84de7091fbd13fb88b456086827506834bee635",
-    "docs/local-comfy.md": "649cd114c37f87b373ed302e499e0b88dee3ac240b63f5e0f9309ecac671fe7e",
+    "docs/local-comfy.md": "65488b92061ae4670389b98ad102db05ae200eef71ae94cfa86a51c196623579",
     "docs/managed-installation.md": "91b5b4aaba97c6c43d5dc1c6a2fe1a5e5ffb52d3e8c124d0ac4bb689648d2b49",
     "docs/package-lock.json": "0d93952fb6744cd7a6b10a8f2e175e6ea312f47b77f3cd86dec13d1239ff9e6e",
     "docs/package.json": "1e09f59685b9dca93d61352dbd5dd1c8723b2fd9609ddde3581f9550f5e1c102",
@@ -140,21 +140,21 @@
     "docs/src/content/docs/adr/index.md": "3c594d9a1a9270cb93dedcd6de0c70f58a01cf95568f4e5c51101ad19fcc1cf3",
     "docs/src/content/docs/adr/template.md": "233ac3278aeee7187969dd90bdd6bfd78207a9c26bb0010a49a4d36a39ffcb66",
     "docs/src/content/docs/index.md": "09f60ae64e941276b9abf5232e67ae1900d27544dab14a70473c42309f09e1b4",
-    "docs/src/content/docs/user-guide/before-you-start.md": "8a4797b3fafd75744a6d500ad270131278d96e1aa7be2abcf86e624c92c57ff4",
+    "docs/src/content/docs/user-guide/before-you-start.md": "40ebd3a952ebeb955cdfc126df989a828d112aea664df714ed7416b3599d92e1",
     "docs/src/content/docs/user-guide/characters.md": "ddf5789553e393976d812c621e733a92c6770964d396d0baa8cdde8cb836ca28",
     "docs/src/content/docs/user-guide/cheat-sheet.md": "f7811dea044cc175c0ef8707f85d23329b7e356c55bd40cc5f423454919ee85c",
     "docs/src/content/docs/user-guide/first-hero.md": "13261137f7e3c97a33d8996ddd2f8b21eb1ed126862c198ffb4da46a05a8a457",
     "docs/src/content/docs/user-guide/gallery.md": "8743c9959c9b5147d1c191bca89f1e8027ef6680395678d73cc52f6b178b0071",
-    "docs/src/content/docs/user-guide/index.md": "1da102be1b28019a2c58352fd082fe8cdfc077af7fa541e64160a08e2e9c91cc",
+    "docs/src/content/docs/user-guide/index.md": "bcfa3ae49cf98c94948e54bc3218cd723a93841efbf2b4acac5f757dc5752529",
     "docs/src/content/docs/user-guide/installation.md": "0fcd63e05b4f2ce11b8179787241569c2190a2a166cf28e5cea81e19d6562ab0",
     "docs/src/content/docs/user-guide/jobs.md": "812ae03b63a7e05c00738cd1cb8c703fba96bfa17fd823c887c7e6f633790620",
     "docs/src/content/docs/user-guide/scenes.md": "0e91b0491d5e65fb487ba4d4fcd6cd102790efe57856e016b8fed73afeaffd47",
     "docs/src/content/docs/user-guide/settings.md": "d079573030599c27108b84f7f56a842a50607524c1eec85d39efcd0ee7db4fc0",
-    "docs/src/content/docs/user-guide/setup.md": "b7e95129e64e3dd3e8e1259f3282dcca33f57b55c7b9ab154e8171db11a21834",
+    "docs/src/content/docs/user-guide/setup.md": "e49ff82464e5d2bf9cc66f43dbd11d4c85a4f78bdd8d9fbbd6d646af2060be39",
     "docs/src/content/docs/user-guide/sharing.md": "ed436d3973b159c346a3d2129fe23c5162671ed465a6f315e6f69fccf981b646",
     "docs/src/content/docs/user-guide/stop-and-uninstall.md": "d7d79773fbd5b97772ad348a90a9a09ef9ebb1fe32b66bdfc2a6d5f27d88061f",
     "docs/src/content/docs/user-guide/studio.md": "d004609247debd8a7de1790f0a76f2e06f2b8635790b360c7c22ddaeb7288c6f",
-    "docs/src/content/docs/user-guide/troubleshooting.md": "25ba3f53523d7f9b84e19afe11bfe981c551ce1b404ea8f2780b2267c02c7da2",
+    "docs/src/content/docs/user-guide/troubleshooting.md": "222f30ea67777e4063e4a24fc483291e03e239a8b7afd5ba614a213aba2b3f3a",
     "docs/src/content/docs/user-guide/updating.md": "2d0f5315f915d4e8a0cc801fa06b9433149ef3ab7bb54b281bd2d4152f3230c2",
     "docs/src/content/docs/user-guide/wardrobe.md": "663c14556c0dde07f4afda9a2d60a24682236e6bab9d23e0f01b47b0aa4c6e95",
     "docs/src/styles/docs.css": "30970d298759714df43242a91794d0a8f12ffb476ffe66421b710761f154b99a",
@@ -943,8 +943,8 @@
       "bytes": 51932
     },
     "reference/local-comfy/index.html": {
-      "sha256": "a82dcc59f7b6f1259c403d391c9ebe5383d67b838b06f54c61e4796b56c0096b",
-      "bytes": 75748
+      "sha256": "ac0a439d3fbf898ac3ee70ce5bdcfdc180b1f739aa8a6e5b692f781f50c11b6e",
+      "bytes": 75745
     },
     "reference/managed-installation/index.html": {
       "sha256": "a193178f1cefd2b595cf0eb20021334129954578bdf826ed8af18402876bedbe",
@@ -959,12 +959,12 @@
       "bytes": 75489
     },
     "search-index.json": {
-      "sha256": "db2991130add6d86ff47cbe1028c2ec2b4b22052f106cd2abe61c80617d600f2",
-      "bytes": 417862
+      "sha256": "4e8f5c273e9e08aa2360e4e63697406d17895812a4e86c2fab57485b0e918ffd",
+      "bytes": 418797
     },
     "user-guide/before-you-start/index.html": {
-      "sha256": "5447f2b0a5803ad631bea96c969dd9d1b673e5d399d539661a2d9465db69309c",
-      "bytes": 58857
+      "sha256": "7d5e06fdf2e611562840ff19aaf8c45abb486677c0737a32b86bd93a7b7fa9f8",
+      "bytes": 58841
     },
     "user-guide/characters/index.html": {
       "sha256": "9ebb1f435120af8ecdb89544b46dcf09d4171091631584b8c9a7389289094f2f",
@@ -983,8 +983,8 @@
       "bytes": 55917
     },
     "user-guide/index.html": {
-      "sha256": "913fa96f45ca5e702de08aadfa3c6fc64c98ff3f72867d5b0cb9ae977ce51775",
-      "bytes": 55211
+      "sha256": "6afe5ff4f7d01d06067d20982015c582d497fa29f9e839da79702c77993df280",
+      "bytes": 55173
     },
     "user-guide/installation/index.html": {
       "sha256": "2d842266fb02819f76c7a23c11a6ec1693d853b4de5650399c2945ab2138c855",
@@ -1003,8 +1003,8 @@
       "bytes": 66430
     },
     "user-guide/setup/index.html": {
-      "sha256": "5427a8f15b410f577f00a0e7729c3b396faea05a1d2655b882d72320c7d38523",
-      "bytes": 63698
+      "sha256": "eee1926849bc28e0bbdd840b4f132c70bf528c2b2c4051a1bdc10fc81ed9406e",
+      "bytes": 64731
     },
     "user-guide/sharing/index.html": {
       "sha256": "8d1e62f8527c129693279f232f5e79279a290ca9353cdfe1fc8abe0f3a436d13",
@@ -1019,8 +1019,8 @@
       "bytes": 53998
     },
     "user-guide/troubleshooting/index.html": {
-      "sha256": "50adfbf49a06eecd57cf8f679068671836bd3c0a4f4d571c8dc09b79a14c2dd3",
-      "bytes": 66147
+      "sha256": "3216b4825f4f041cbdcadf7d8e232b23407caf70ed6deac73ab43acac1f4a1fe",
+      "bytes": 66062
     },
     "user-guide/updating/index.html": {
       "sha256": "9adebdc2f7fed69277c0c66072fb181347f6282b77afffe43a3415d57658090f",

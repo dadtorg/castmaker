@@ -92,6 +92,8 @@ export interface Mode {
   detail: string
   note?: string
   unavailable?: boolean
+  /** A caution shown under the choice. */
+  warn?: string
 }
 
 export interface Stage {
@@ -136,8 +138,6 @@ export interface Ladder {
                                                                         
                                                  
   simulating: boolean
-  /** Local mode adopts the operator's own ComfyUI (lab switch CASTDEN_LOCAL_COMFY). */
-  local_adopt?: boolean
 }
 
                                                                              

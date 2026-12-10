@@ -25,7 +25,7 @@ The guided setup is a short series of screens. The pictures below show each one,
 
 ![Setup asking where pictures are drawn: rent a GPU, with your own ComfyUI marked Coming soon.](../../../../assets/screenshots/setup-renderer.png)
 
-**3. The renderer.** Choose Rent a GPU by the hour. Using a ComfyUI you already run is marked Coming soon.
+**3. The renderer.** Choose Rent a GPU by the hour, or I already run ComfyUI to use your own. Your own ComfyUI is new, and the next section covers it.
 
 ![The Civitai token screen, listing the five RPG model files.](../../../../assets/screenshots/setup-civitai.png)
 
@@ -55,9 +55,17 @@ The guided setup is a short series of screens. The pictures below show each one,
 
 **10. Castmaker is set up.** The last screen shows the first picture your renderer drew. It also says how to start Castmaker next time and how to stop the rented machine. OPEN STUDIO opens your library, where you create your first hero.
 
-## Your own ComfyUI (coming soon)
+## Your own ComfyUI
 
-Connecting a ComfyUI that you run on your own graphics card is coming in a later version. Setup keeps the option switched off until that path is tested from start to finish. Until then, every setup renders on a machine rented from RunPod, which the next section covers. The [local ComfyUI reference](../../../../local-comfy.md) describes the preparation helper for early testers.
+Choose I already run ComfyUI when ComfyUI runs on your computer. Start ComfyUI before you begin.
+
+1. Enter its address. Most installations answer at `http://127.0.0.1:8188`.
+2. Setup reads ComfyUI's version, its graphics card, its nodes and its model folders. The Stocked step lists, for each theme, whether every style can run and what is missing.
+3. Enter your CivitAI key. The RPG style adapters download from CivitAI.
+4. Choose Fix it for me. Castmaker downloads the missing model files (about 19 GB for RPG) into ComfyUI's own model folders. It adds the node packs RPG needs to ComfyUI's `custom_nodes` folder and installs their Python packages. A package already there keeps its version. A file of the same name with other contents is never replaced.
+5. Restart ComfyUI when setup asks. Setup carries on by itself once the new nodes answer.
+
+Your own ComfyUI is new. It needs an NVIDIA card with 24 GB to render at full quality. On an Apple chip it works slowly, and its pictures do not match a rented machine's exactly. For a ComfyUI on another computer, setup lists the same steps as commands to run there. If something goes wrong, the report from Castmaker Doctor helps us fix it ([Report a problem](troubleshooting.md#report-a-problem)). The [local ComfyUI reference](../../../../local-comfy.md) has the details.
 
 ## Rent a renderer on RunPod
 

@@ -1169,10 +1169,6 @@ def _start_long(kind: str, *,
     if kind == "fix_comfy":
         from server import local_comfy
 
-        if not local_comfy.enabled(settings):
-            raise ApiError("conflict", "Using your own ComfyUI is not switched on in this version.",
-                           detail={"kind": kind})
-
         def adopt_work(progress: Any) -> dict[str, Any]:
             return local_comfy.fix(settings, progress)
 

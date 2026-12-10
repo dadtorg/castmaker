@@ -37,27 +37,19 @@ RENDERER_MODES: tuple[dict[str, object], ...] = (
     {
         "id": "local",
         "label": "I already run ComfyUI",
-        "detail": "Connecting a ComfyUI server you run, on this computer or on "
-                  "your network, is coming in a later version.",
-        "note": "Coming soon",
-        "unavailable": True,
+        "detail": "Castmaker connects to the ComfyUI you run, checks it, and adds "
+                  "the model files and nodes it lacks. You restart ComfyUI once.",
+        "note": "New",
+        "warn": "This is new. It needs an NVIDIA card with 24 GB to render at full quality. "
+                "If something goes wrong, Castmaker Doctor writes a report you can send us.",
     },
 )
 
 _MODE_IDS = tuple(mode["id"] for mode in RENDERER_MODES)
 
 def renderer_modes(settings: dict[str, str]) -> list[dict[str, object]]:
-    """The renderer choices; "I already run ComfyUI" opens with the lab switch."""
-    from server import local_comfy
-
-    out = [dict(mode) for mode in RENDERER_MODES]
-    if local_comfy.enabled(settings):
-        for mode in out:
-            if mode["id"] == "local":
-                mode.update(detail="Castmaker connects to the ComfyUI you run, checks it, and adds "
-                                   "the model files and nodes it lacks. You restart ComfyUI once.",
-                            note="Lab", unavailable=False)
-    return out
+    """The renderer choices."""
+    return [dict(mode) for mode in RENDERER_MODES]
 
 @dataclass(frozen=True)
 class StageSpec:
@@ -481,7 +473,6 @@ def build(settings: dict[str, str], *, this_host: str) -> dict[str, object]:
 
         "config_read_only": config_host != "" and config_host != this_host,
         "restart_hint": restart_hint(settings),
-        "local_adopt": _adopting(settings),
         "writer_tested": _writer_tested(settings),
 
         "version": running_version(),
@@ -608,7 +599,7 @@ def _stage(spec: StageSpec, rows: dict[str, checks.Result], *,
     checks_drawn = (preflight_rows if preflight_rows is not None
                     else [check_row(result) for result in results] if results
                     else _measured_rows(spec, frames))
-    if spec.id == "stocked" and mode == "local" and blocker is None and _adopting(settings):
+    if spec.id == "stocked" and mode == "local" and blocker is None:
         from server import local_comfy
         checks_drawn = [*checks_drawn, *local_comfy.rows(local_comfy.assess(settings))]
     if spec.id == "renderer" and mode == "local":
@@ -934,12 +925,8 @@ def _actions(spec: StageSpec, rows: dict[str, checks.Result], *, mode: str,
 
             offered.append(_action("keep_pod", "Keep it running", "lease"))
 
-    if spec.id == "stocked" and mode == "local" and _adopting(settings):
+    if spec.id == "stocked" and mode == "local":
         offered.append(_fix_comfy_action(settings))
-    elif spec.id == "stocked" and mode == "local":
-
-        offered.append(_install_action(rows, settings))
-        offered.append(_local_pack_action(rows, settings))
 
     if spec.id == "writer":
 
@@ -1050,67 +1037,12 @@ def _setup_action(settings: dict[str, str]) -> dict[str, object]:
                        disabled_reason=_NO_RENTING)
     return _action("set_up_renderer", label, "task", danger=True, enabled=True)
 
-def _adopting(settings: dict[str, str]) -> bool:
-    from server import local_comfy
-    return local_comfy.enabled(settings)
-
 def _fix_comfy_action(settings: dict[str, str]) -> dict[str, object]:
     """Fix it for me: add what the operator's ComfyUI lacks (server/local_comfy.py)."""
     from server import local_comfy
 
     reason = local_comfy.can_fix(local_comfy.assess(settings))
     return _action("fix_comfy", "Fix it for me", "task", enabled=not reason, disabled_reason=reason)
-
-def _install_action(rows: dict[str, checks.Result],
-                    settings: dict[str, str]) -> dict[str, object]:
-    """"""
-    label = "Install what is missing"
-    renderer = _result(rows, "renderer")
-    if renderer.status != PASS:
-        return _action("install_models", label, "task", enabled=False,
-                       disabled_reason=renderer.summary)
-    try:
-        from farm import comfy_setup
-
-        found = comfy_setup.survey(settings)
-        root = comfy_setup.prove_root(settings, found.offered)
-        todo = comfy_setup.plan(found, root, settings)
-    except Exception as exc:  # noqa: BLE001
-        return _action("install_models", label, "task", enabled=False,
-                       disabled_reason=f"What is missing could not be worked "
-                                       f"out from here: {exc}")
-    if not todo.items:
-        reason = (todo.by_hand[0].why if todo.by_hand
-                  else "Every file the recipes name is already on this renderer.")
-        return _action("install_models", label, "task", enabled=False,
-                       disabled_reason=reason)
-    return _action("install_models", label, "task", enabled=True)
-
-def _local_pack_action(rows: dict[str, checks.Result],
-                       settings: dict[str, str]) -> dict[str, object]:
-    """"""
-    label = "Build a local pack"
-    renderer = _result(rows, "renderer")
-    if renderer.status != PASS:
-        return _action("build_local_pack", label, "task", enabled=False,
-                       disabled_reason=renderer.summary)
-    try:
-        bank = recipes.load()
-    except recipes.RecipeError as exc:
-        return _action("build_local_pack", label, "task", enabled=False,
-                       disabled_reason=str(exc))
-    held = _held(settings)
-    if held.refusal:
-        return _action("build_local_pack", label, "task", enabled=False,
-                       disabled_reason=held.refusal)
-    if not _unnamed(held, bank):
-        return _action(
-            "build_local_pack", label, "task", enabled=False,
-            disabled_reason="There is nothing on this renderer that a shipped "
-                            "recipe or an installed pack does not already "
-                            "name, so a pack built from it would be empty.",
-        )
-    return _action("build_local_pack", label, "task")
 
 def _proof_action(rows: dict[str, checks.Result]) -> dict[str, object]:
     """"""

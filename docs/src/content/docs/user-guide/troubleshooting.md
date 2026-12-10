@@ -61,9 +61,9 @@ Every problem Castmaker detects comes with a message that names what failed and 
 
 Run commands from the same Castmaker folder, so that they use the same library folder, which records every rented resource and every partial download. `npm run setup -- runpod status` shows where the installation stopped without contacting RunPod, `resume` continues it with the saved plan and limits, `repair` checks a finished installation again, and `stop` releases the machine. A lost network reply can leave an operation's outcome unknown, and in that case Castmaker checks with RunPod before repeating it. Starting over with a new library folder would lose track of resources that still exist on your account. The [managed installation reference](../../../../managed-installation.md#resume-inspect-and-stop) describes each command.
 
-## Prepare a local renderer (coming soon)
+## Your own ComfyUI
 
-Run the ComfyUI helper on the computer that runs ComfyUI, with the Python that ComfyUI itself uses. If port 8188 is already taken, find which program uses it before changing anything; the helper never stops a running ComfyUI. The helper's report covers the ComfyUI computer only, so test the address from setup afterwards to confirm that Castmaker's computer can reach it.
+Start ComfyUI before setup checks it. If setup cannot reach it, open its address in a browser on the same computer. If another program holds port 8188, find out which one before changing anything. Castmaker never stops a running ComfyUI. After Fix it for me, restart ComfyUI. If the new nodes do not load, ComfyUI's console names the error. A download that stops keeps what it fetched, and Fix it for me resumes it.
 
 ## Report a problem
 

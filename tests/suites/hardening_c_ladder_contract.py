@@ -247,14 +247,14 @@ class TestInstallActionsAreLocalOnly:
         assert "install_models" not in ids
         assert "build_local_pack" not in ids
 
-    def test_both_present_in_local_mode(self, monkeypatch):
-        from farm import comfy_setup, recipes
+    def test_local_mode_offers_fix_it_for_me_instead(self, monkeypatch):
+        from server import local_comfy
 
-        monkeypatch.setattr(recipes, "load", lambda: SimpleNamespace(recipes={}, slots={}))
+        monkeypatch.setattr(local_comfy, "assess", lambda settings: {"error": "ComfyUI did not answer."})
         actions = ladder._actions(STOCKED_SPEC, _rows(), mode="local", settings={})
         ids = {one["id"] for one in actions}
-        assert "install_models" in ids
-        assert "build_local_pack" in ids
+        assert "fix_comfy" in ids
+        assert "install_models" not in ids and "build_local_pack" not in ids
 
 class TestExposureRow:
     def test_present_and_warn_when_the_renderer_is_exposed(self, monkeypatch):

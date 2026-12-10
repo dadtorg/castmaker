@@ -609,11 +609,8 @@ def check_rpg_adapters(settings: dict[str, str], renderer: Renderer) -> Result:
                       ("Repair the RPG package and reconnect the renderer.",))
 
 def _local_comfy(settings: dict[str, str]) -> bool:
-    """Local mode with the lab switch on: the operator's own ComfyUI, adopted."""
-    if settings.get("SETUP_RENDERER_MODE") != "local":
-        return False
-    from server import local_comfy
-    return local_comfy.enabled(settings)
+    """Local mode: the operator's own ComfyUI, adopted."""
+    return settings.get("SETUP_RENDERER_MODE") == "local"
 
 def check_local_comfy(settings: dict[str, str]) -> Result:
     """Every installed theme against the operator's own ComfyUI (installer/local_comfy/adopt.py)."""
