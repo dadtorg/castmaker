@@ -733,39 +733,83 @@ def test_segmented_transfer_splits_ranges_and_verifies(downloader, monkeypatch, 
     assert max(e for _, e in requested) == len(data) - 1
     assert all(0 <= s <= e <= len(data) - 1 for s, e in requested)
 
-def test_segmented_transfer_cancellation_truncates_rather_than_leaves_false_complete(downloader, monkeypatch, tmp_path):
-    """"""
-    import threading
-
+@pytest.mark.skipif(os.name == "nt", reason="the model installer writes to the Linux pod's volume only")
+def test_segmented_cancellation_keeps_the_partial_and_a_record_of_what_it_lacks(downloader, monkeypatch, tmp_path):
+    """A cancelled segmented download keeps its bytes. A record beside them names the ranges still missing,
+    so the partial can never pass for complete, and the next run fetches only those ranges."""
     data = bytes(range(256)) * 2
     doc = manifest(data)
-    monkeypatch.setattr(downloader, "SEGMENT_THRESHOLD_BYTES", 100)
-    monkeypatch.setattr(downloader, "MIN_SEGMENT_BYTES", 100)
-    monkeypatch.setattr(downloader, "TARGET_SEGMENT_BYTES", 128)
-    monkeypatch.setattr(downloader, "MAX_SEGMENTS", 4)
-    monkeypatch.setattr(downloader, "MIN_STEAL_BYTES", 32)
-    monkeypatch.setattr(downloader, "CHUNK", 16)  
+    _segmented(downloader, monkeypatch)
+    monkeypatch.setattr(downloader, "_open", lambda *_: pytest.fail("A segmented file must not use the single-stream opener"))
     lock = threading.Lock()
-    should_cancel = False
+    reads = [0]
 
-    class TrackedResponse(Response):
+    class CountedResponse(Response):
         def read(self, *args):
-            nonlocal should_cancel
-            chunk = super().read(*args)
             with lock:
-                should_cancel = True  
-            return chunk
+                reads[0] += 1
+            return super().read(*args)
 
-    def opened_range(entry, start, end, credentials):
-        chunk = data[start:end + 1]
-        return TrackedResponse(chunk, 206, **{"Content-Range": f"bytes {start}-{end}/{len(data)}",
-                                              "Content-Length": str(len(chunk))})
+    def opened_range(_source, start, end, _credentials):
+        return CountedResponse(data[start:end + 1], 206, **{"Content-Range": f"bytes {start}-{end}/{len(data)}",
+                                                            "Content-Length": str(end - start + 1)})
 
     monkeypatch.setattr(downloader, "_open_range", opened_range)
     with pytest.raises(downloader.InstallCancelled):
-        run(downloader, doc, tmp_path, cancelled=lambda: should_cancel)
-    parts = list((tmp_path / "loras").glob("*.part-*"))
-    assert parts and parts[0].stat().st_size == 0
+        run(downloader, doc, tmp_path, cancelled=lambda: reads[0] >= 6)
+    part = next((tmp_path / "loras").glob("*.part-*[0-9a-f]"))
+    record = json.loads(downloader._ranges_record(part).read_text())
+    missing = [tuple(span) for span in record["missing"]]
+    lacking = sum(e - s + 1 for s, e in missing)
+    assert record["size"] == len(data) and 0 < lacking < len(data)
+    kept = part.read_bytes()
+    covered = set(range(len(data))) - {i for s, e in missing for i in range(s, e + 1)}
+    assert all(kept[i] == data[i] for i in covered), "a byte the record calls written is wrong"
+
+    written = []
+    real_pwrite = os.pwrite
+
+    def recording_pwrite(fd, payload, offset):
+        with lock:
+            written.append((offset, len(payload)))
+        return real_pwrite(fd, payload, offset)
+
+    monkeypatch.setattr(os, "pwrite", recording_pwrite)
+    monkeypatch.setattr(downloader, "_open_range", opened_range)
+    run(downloader, doc, tmp_path)
+    assert (tmp_path / "loras/example.safetensors").read_bytes() == data
+    rewritten = {i for offset, length in written for i in range(offset, offset + length)}
+    assert rewritten == {i for s, e in missing for i in range(s, e + 1)}, "the resumed run refetched bytes it had"
+    assert not list((tmp_path / "loras").glob("*.ranges")), "the record outlived its promoted file"
+
+def test_a_partial_with_holes_counts_only_its_written_bytes(downloader, tmp_path):
+    part = tmp_path / "loras" / "x.safetensors.part-0123456789abcdef"
+    part.parent.mkdir()
+    with part.open("wb") as stream:
+        stream.truncate(1000)
+    downloader._write_missing(part, 1000, [(100, 199), (900, 999)])
+    assert downloader._partial_bytes(part, 1000) == 800
+    downloader._ranges_record(part).write_text("{not json")
+    assert downloader._partial_bytes(part, 1000) == 0, "an unreadable record must not vouch for any byte"
+
+def test_a_streamed_download_never_trusts_a_segmented_partial(downloader, monkeypatch, tmp_path):
+    """A partial with holes has the full length, so the single-stream path must start it over."""
+    data = b"streamed payload " * 20
+    doc = manifest(data)
+    target = tmp_path / "loras/example.safetensors"
+    part = target.with_name(target.name + ".part-" + doc["files"][0]["sha256"][:16])
+    part.parent.mkdir()
+    part.write_bytes(b"\0" * len(data))
+    downloader._write_missing(part, len(data), [(0, len(data) - 1)])
+    offsets = []
+
+    def opened(_entry, have, _credentials):
+        offsets.append(have)
+        return Response(data, **{"Content-Length": str(len(data))})
+
+    monkeypatch.setattr(downloader, "_open", opened)
+    run(downloader, doc, tmp_path)
+    assert offsets == [0] and target.read_bytes() == data
 
 def test_progress_events_gain_additive_fields_without_losing_existing_ones(downloader, monkeypatch, tmp_path):
     """"""
@@ -891,9 +935,84 @@ def test_a_valid_mirror_is_accepted_and_carries_its_own_auth(downloader):
     doc["files"][0]["mirrors"] = [
         {"url": "https://civitai.com/api/download/models/3064297?fileId=2943083", "auth": "civitai"}]
     checked = downloader.validate_manifest(doc)
-    sources = downloader._sources(checked["files"][0])
+    sources = downloader._sources(checked["files"][0], credentials={"civitai": "fixture-access"})
     assert len(sources) == 2
     assert sources[1]["auth"] == "civitai" and "civitai.com" in sources[1]["url"]
+
+def test_a_mirror_whose_key_is_absent_is_never_asked(downloader, monkeypatch, tmp_path):
+    """Without a CivitAI key the CivitAI mirror can only fail, and each failure counts against the transfer."""
+    data = bytes(range(256)) * 2
+    doc = manifest(data)
+    doc["files"][0]["mirrors"] = [
+        {"url": "https://civitai.com/api/download/models/3064297?fileId=2943083", "auth": "civitai"}]
+    assert len(downloader._sources(downloader.validate_manifest(doc)["files"][0], credentials={})) == 1
+    _segmented(downloader, monkeypatch)
+    monkeypatch.setattr(downloader, "STREAM_GRACE_SECONDS", 0)
+    monkeypatch.setattr(downloader, "MIN_STREAM_BYTES_PER_SECOND", 1 << 40)
+    monkeypatch.setattr(downloader, "_open", lambda *_: pytest.fail("A segmented file must not use the single-stream opener"))
+    used = set()
+
+    def opened(source, start, end, _credentials):
+        used.add(source["url"])
+        return Response(data[start:end + 1], 206, **{"Content-Range": f"bytes {start}-{end}/{len(data)}",
+                                                     "Content-Length": str(end - start + 1)})
+
+    monkeypatch.setattr(downloader, "_open_range", opened)
+    run(downloader, doc, tmp_path)
+    assert (tmp_path / "loras/example.safetensors").read_bytes() == data
+    assert not any("civitai" in url for url in used)
+
+def _refusing(url, code=403):
+    return urllib.error.HTTPError(url, code, "Forbidden", {}, None)
+
+def test_a_refusing_mirror_never_aborts_a_working_primary(downloader, monkeypatch, tmp_path):
+    data = bytes(range(256)) * 2
+    doc = manifest(data)
+    doc["files"][0]["mirrors"] = [
+        {"url": "https://civitai.com/api/download/models/3064297?fileId=2943083", "auth": "civitai"}]
+    _segmented(downloader, monkeypatch)
+    monkeypatch.setattr(downloader, "MAX_RANGE_FAILURES", 0)
+    monkeypatch.setattr(downloader, "STREAM_GRACE_SECONDS", 0)
+    monkeypatch.setattr(downloader, "MIN_STREAM_BYTES_PER_SECOND", 1 << 40)
+    monkeypatch.setattr(downloader, "_open", lambda *_: pytest.fail("A segmented file must not use the single-stream opener"))
+    refusals = []
+    lock = threading.Lock()
+
+    def opened(source, start, end, _credentials):
+        if "civitai" in source["url"]:
+            with lock:
+                refusals.append(start)
+            raise _refusing(source["url"])
+        return Response(data[start:end + 1], 206, **{"Content-Range": f"bytes {start}-{end}/{len(data)}",
+                                                     "Content-Length": str(end - start + 1)})
+
+    monkeypatch.setattr(downloader, "_open_range", opened)
+    run(downloader, doc, tmp_path, credentials={"civitai": "fixture-access"})
+    assert refusals, "the mirror was never tried, so this proves nothing"
+    assert (tmp_path / "loras/example.safetensors").read_bytes() == data
+
+def test_when_every_source_refuses_the_partial_is_kept_and_the_refusal_named(downloader, monkeypatch, tmp_path):
+    data = bytes(range(256)) * 2
+    doc = manifest(data)
+    _segmented(downloader, monkeypatch)
+    monkeypatch.setattr(downloader, "_open", lambda *_: pytest.fail("A segmented file must not use the single-stream opener"))
+    served = [0]
+    lock = threading.Lock()
+
+    def opened(source, start, end, _credentials):
+        with lock:
+            served[0] += 1
+            first = served[0] == 1
+        if not first:
+            raise _refusing(source["url"])
+        return Response(data[start:end + 1], 206, **{"Content-Range": f"bytes {start}-{end}/{len(data)}",
+                                                     "Content-Length": str(end - start + 1)})
+
+    monkeypatch.setattr(downloader, "_open_range", opened)
+    with pytest.raises(downloader.InstallError, match="refused download access"):
+        run(downloader, doc, tmp_path)
+    part = next((tmp_path / "loras").glob("*.part-*[0-9a-f]"))
+    assert 0 < downloader._partial_bytes(part, len(data)) < len(data), "the bytes fetched before the refusal were lost"
 
 def test_a_bundled_seed_cannot_declare_mirrors(downloader):
     doc = manifest(b"payload")

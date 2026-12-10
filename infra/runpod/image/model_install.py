@@ -50,6 +50,10 @@ MIN_STREAM_BYTES_PER_SECOND = 2 * 1024 * 1024
 STREAM_GRACE_SECONDS = 20
 
 MIN_SEGMENT_BYTES = 64 * 1024 * 1024
+
+CHECKPOINT_SECONDS = 5.0
+
+_REFUSALS = (401, 403, 404, 410)
 _FOLDERS = {"diffusion_models", "text_encoders", "vae", "loras", "checkpoints", "upscale_models"}
 _HEX = re.compile(r"^[0-9a-f]{64}$")
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,180}$")
@@ -329,11 +333,15 @@ def _open(entry: dict, offset: int, credentials: dict):
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Redirects(family, _origin_host(family, entry["url"])))
     return opener.open(urllib.request.Request(entry["url"], headers=headers), timeout=TIMEOUT)
 
-def _sources(entry: dict, origins: list | tuple = ()) -> list[dict]:
-    """"""
+def _sources(entry: dict, origins: list | tuple = (), credentials: dict | None = None) -> list[dict]:
+    """The primary source, then each mirror. Given the credentials, a mirror whose key is absent is left out:
+    it can only fail, and every failure counts against the transfer."""
     held = tuple(origins)
     sources = [{"url": entry["url"], "auth": entry["auth"], "origins": held}]
-    sources.extend({"url": m["url"], "auth": m["auth"], "origins": held} for m in entry.get("mirrors", []))
+    for mirror in entry.get("mirrors", []):
+        if credentials is not None and mirror["auth"] != "none" and not credentials.get(mirror["auth"]):
+            continue
+        sources.append({"url": mirror["url"], "auth": mirror["auth"], "origins": held})
     return sources
 
 def _open_range(source: dict, start: int, end: int, credentials: dict):
@@ -381,10 +389,58 @@ class _Overall:
         with self._lock:
             return {"overall_completed_bytes": sum(self._live.values()), "overall_total_bytes": self._total}
 
+def _ranges_record(part: Path) -> Path:
+    """Beside a segmented partial: the byte ranges it still lacks. Without it the partial counts for nothing."""
+    return part.with_name(part.name + ".ranges")
+
+def _read_missing(part: Path, size: int) -> list[tuple[int, int]] | None:
+    """The ranges a kept segmented partial still lacks, or None when there is no trustworthy record."""
+    record = _ranges_record(part)
+    try:
+        if record.is_symlink() or part.is_symlink() or not part.is_file():
+            return None
+        data = json.loads(record.read_text(encoding="utf-8"))
+        if data.get("schema") != 1 or data.get("size") != size or os.stat(part).st_size > size:
+            return None
+        missing, previous = [], -1
+        for span in data["missing"]:
+            start, end = span
+            if type(start) is not int or type(end) is not int or not previous < start <= end < size:
+                return None
+            missing.append((start, end))
+            previous = end
+        return missing
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+def _write_missing(part: Path, size: int, missing: list[tuple[int, int]]) -> None:
+    _atomic_json(_ranges_record(part), {"schema": 1, "size": size, "missing": [[s, e] for s, e in missing]})
+
+def _forget_ranges(part: Path) -> None:
+    try:
+        os.unlink(_ranges_record(part))
+    except FileNotFoundError:
+        pass
+
+def _partial_bytes(part: Path, size: int) -> int:
+    """Bytes a partial already holds: a segmented one by its record, a streamed one by its length."""
+    missing = _read_missing(part, size)
+    if missing is not None:
+        return size - sum(e - s + 1 for s, e in missing)
+    if _ranges_record(part).exists():
+        return 0
+    return part.stat().st_size if part.exists() else 0
+
 def _transfer(entry, part, credentials, progress, cancelled, *, seed_dir: Path,
              file_index: int = 1, file_count: int = 1, attempt: int = 1,
              overall: _Overall | None = None, origins: list | tuple = ()) -> str | None:
     """"""
+    if _ranges_record(part).exists():
+        # A segmented partial has holes, so its length says nothing about what it holds: start over.
+        _safe_location(part)
+        if part.exists():
+            os.truncate(part, 0)
+        _forget_ranges(part)
     have = part.stat().st_size if part.exists() else 0
     size = entry["bytes"]
     if have > size:
@@ -483,16 +539,38 @@ class _Range:
 class _RangeQueue:
     """"""
 
-    def __init__(self, size: int, count: int):
+    def __init__(self, size: int, count: int, missing: list[tuple[int, int]] | None = None):
         self._lock = threading.Lock()
         self._pending: list[_Range] = []
         self._inflight: list[_Range] = []
+        if missing is not None:
+            # A resumed file: only the bytes its record lists as missing, each run split so every
+            # connection has work from the start.
+            share = max(MIN_SEGMENT_BYTES, -(-sum(e - s + 1 for s, e in missing) // max(1, count)))
+            for start, end in missing:
+                while start <= end:
+                    stop = min(end, start + share - 1)
+                    self._pending.append(_Range(start, stop))
+                    start = stop + 1
+            return
         base = size // count
         start = 0
         for index in range(count):
             end = size - 1 if index == count - 1 else start + base - 1
             self._pending.append(_Range(start, end))
             start = end + 1
+
+    def missing(self) -> list[tuple[int, int]]:
+        """Every byte range not yet written, in order. Bytes before a range's cursor were written."""
+        with self._lock:
+            spans = sorted((r.cursor, r.end) for r in [*self._pending, *self._inflight] if r.cursor <= r.end)
+        merged: list[tuple[int, int]] = []
+        for start, end in spans:
+            if merged and start <= merged[-1][1] + 1:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+            else:
+                merged.append((start, end))
+        return merged
 
     def take(self) -> _Range | None:
         """"""
@@ -641,34 +719,51 @@ def _transfer_segmented(entry, part, credentials, progress, cancelled, *,
     size = entry["bytes"]
     _cancelled(cancelled)
     _safe_location(part)
-    fd = os.open(part, os.O_WRONLY | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | os.O_TRUNC, 0o600)
-    complete = False
+    missing = _read_missing(part, size)
+    resumed = missing is not None
+    fd = os.open(part, os.O_WRONLY | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | (0 if resumed else os.O_TRUNC), 0o600)
+    count = _segment_count(size)
+    queue = _RangeQueue(size, count, missing)
+
+    def checkpoint() -> None:
+        # Only bytes already on disk leave the record, so a crash between the two keeps the record honest.
+        os.fsync(fd)
+        _write_missing(part, size, queue.missing())
+
     try:
-        sources = _sources(entry, origins)
-        count = _segment_count(size)
-        queue = _RangeQueue(size, count)
+        checkpoint()
+        tracker_done = size - sum(e - s + 1 for s, e in missing) if missing is not None else 0
+        sources = _sources(entry, origins, credentials)
         tracker = _SegmentProgress(entry, progress, overall, file_index=file_index, file_count=file_count, attempt=attempt)
+        if tracker_done:
+            tracker.report(tracker_done)
         errors: list[BaseException] = []
         lock = threading.Lock()
 
         attempts = [0]
+        refused: set[int] = set()
 
         def run(worker: int) -> None:
 
             choice = worker
             stalls = 0
             while True:
+                with lock:
+                    live = [i for i in range(len(sources)) if i not in refused]
+                if not live:
+                    return
                 claimed = queue.take()
                 if claimed is None:
                     return
+                index = live[choice % len(live)]
                 try:
 
-                    _fetch_range(sources[choice % len(sources)], entry, fd, claimed,
+                    _fetch_range(sources[index], entry, fd, claimed,
                                  queue, credentials, cancelled, tracker,
-                                 watch_rate=stalls < len(sources))
+                                 watch_rate=stalls < len(live))
                     queue.retire(claimed)
                 except InstallCancelled as exc:
-                    queue.retire(claimed)
+                    queue.release(claimed)  # its unwritten tail stays in the record
                     with lock:
                         errors.append(exc)
                     return
@@ -677,6 +772,24 @@ def _transfer_segmented(entry, part, credentials, progress, cancelled, *,
                     queue.release(claimed)
                     choice += 1
                     stalls += 1
+                except urllib.error.HTTPError as exc:
+                    queue.release(claimed)
+                    choice += 1
+                    if exc.code in _REFUSALS:
+                        # A refusal is that source's verdict, not a dropped connection: stop asking it, and
+                        # fail only once every source has refused.
+                        with lock:
+                            refused.add(index)
+                            if len(refused) == len(sources):
+                                errors.append(exc)
+                        continue
+                    with lock:
+                        attempts[0] += 1
+                        exhausted = attempts[0] > MAX_RANGE_FAILURES
+                        if exhausted:
+                            errors.append(exc)
+                    if exhausted:
+                        return
                 except BaseException as exc:  # noqa: BLE001 - a dropped connection, not a verdict
 
                     queue.release(claimed)
@@ -693,23 +806,22 @@ def _transfer_segmented(entry, part, credentials, progress, cancelled, *,
                    for i in range(count)]
         for worker in workers:
             worker.start()
-        for worker in workers:
-            worker.join()
+        while any(worker.is_alive() for worker in workers):
+            for worker in workers:
+                worker.join(CHECKPOINT_SECONDS / len(workers))
+            checkpoint()
+        checkpoint()
         if errors:
             cancellations = [exc for exc in errors if isinstance(exc, InstallCancelled)]
             raise cancellations[0] if cancellations else errors[0]
-        os.fsync(fd)
-        if os.fstat(fd).st_size != size:
+        if queue.missing() or os.fstat(fd).st_size != size:
             raise _TransferInterrupted("The model download ended early. Retry to resume the saved partial download.")
-        complete = True
     finally:
+        try:
+            checkpoint()
+        except OSError:
+            pass
         os.close(fd)
-        if not complete:
-
-            try:
-                os.truncate(part, 0)
-            except OSError:
-                pass
 
 def _stale_sibling_pattern(name: str) -> re.Pattern:
     """"""
@@ -778,11 +890,13 @@ def _install_one(entry, target, part, index, file_count, secrets, seeds, progres
         
         rejected = part.with_name(part.name + f".rejected-{time.time_ns()}")
         os.replace(part, rejected)
+        _forget_ranges(part)
         raise InstallError("The downloaded model failed SHA-256 verification. Its bytes were set aside; retry to download a fresh copy.")
     _safe_location(target)
     if target.exists():
         os.replace(target, target.with_name(target.name + f".replaced-{time.time_ns()}"))
     os.replace(part, target)
+    _forget_ranges(part)
     _sync_directory(target.parent)
     _emit(progress, phase="verified", path=entry["path"], completed_bytes=entry["bytes"], total_bytes=entry["bytes"],
           **overall.fields())
@@ -830,7 +944,7 @@ def run_manifest(manifest, progress, cancelled, *, models_dir=None, credentials=
                     _safe_location(source)
                     if not source.is_file() or source.stat().st_size != entry["bytes"]:
                         raise InstallError("The image does not contain the required bundled model. Use the matching published image.")
-                have = part.stat().st_size if part.exists() else 0
+                have = _partial_bytes(part, entry["bytes"])
                 todo.append((entry, target, part, have))
             needed = sum(max(0, e["bytes"] - have) for e, _, _, have in todo)
             if todo:
