@@ -16,7 +16,7 @@ from installer.runtime import replace_file
 MAX_FILE = 4_000_000
 MAX_BUNDLE = 24_000_000
 _REQUIRED = {'genre.json', 'recipes.json', 'requirements.json', 'install.json'}
-_OPTIONAL = {'compiler.json', 'keyword_shortlist.json', 'prompts.example.json', 'runtime.json'}
+_OPTIONAL = {'compiler.json', 'keyword_shortlist.json', 'prompts.example.json', 'runtime.json', 'updates.json'}
 _ID = re.compile(r'[a-z][a-z0-9_-]{0,63}')
 _HASH = re.compile(r'[a-f0-9]{64}')
 

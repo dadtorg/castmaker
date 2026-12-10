@@ -1,4 +1,4 @@
-import { ThemeFilesBanner } from './components/ThemeFilesBanner';
+import { ThemeFilesBanner, ThemeUpdateBanner } from './components/ThemeFilesBanner';
 import { ThemeInstall } from './components/ThemeInstall';
 import { AttributeCreateDialog } from './components/AttributeFields';
 import { useEffect, useState } from 'react';
@@ -71,6 +71,7 @@ export default function App() {
                 : t('save.error');
     return (<div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: INK, color: CREAM }}>
       <ThemeFilesBanner />
+      <ThemeUpdateBanner />
       <div style={{ flex: 'none', height: 58, display: 'flex', alignItems: 'center', gap: 20, padding: '0 26px', borderBottom: `1px solid ${cream(0.12)}`, position: 'relative', zIndex: 30 }}>
         <div style={{ font: `500 21px ${serif}`, letterSpacing: '.02em' }}>{vocab.wall_title}</div>
         <div style={{ display: 'flex', gap: 6 }}>

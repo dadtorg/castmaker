@@ -40,9 +40,13 @@ flowchart TB
 
 The installer stages verified files under `themes/releases/<theme>/<digest>` in the library folder and selects the release by an atomic update of the theme registry, `themes.json`. A failed installation leaves the previous release selected and the catalog untouched, earlier releases stay on disk for recovery, and installing the same release twice changes nothing. Every load verifies the release again, so a release folder edited after installation is refused. Compatibility is checked separately, after the renderer connects: each recipe is compiled in both orientations and validated against the renderer's reported nodes and models, and a style that lacks a file is switched off while the others render.
 
+## Updates
+
+A theme that carries `updates.json` names the address where its publisher describes the current release. Castmaker reads that address when it starts and every six hours after. When the release differs from the installed one, SETTINGS → THEMES shows the new version beside the theme with an UPDATE button, and a line above every page offers the same. The address answers with the release's id, version, name, the SHA-256 of its `theme.json`, the SHA-256 and size of its zip, and a download on the same host. UPDATE downloads the zip, checks it against both fingerprints and opens the same install box as a dropped zip. Castmaker offers and installs a release only when `installer/themes/publisher.json` names its digest, either in this checkout or in the same file on the main branch of the GitHub repository the checkout was cloned from. A checkout with no GitHub remote trusts its own list only. A release that is missing from both lists, a download that differs from its fingerprints, a download on another host and an address that is not https are all refused, and the installed theme stays selected. A theme without `updates.json` is never checked.
+
 ## Pack format
 
-A theme folder holds four required files and five optional kinds, all JSON, each at most 4 MB and together at most 24 MB. The installer rejects links and every other file.
+A theme folder holds four required files and six optional kinds, all JSON, each at most 4 MB and together at most 24 MB. The installer rejects links and every other file.
 
 | File | Required | Holds |
 |---|---|---|
@@ -53,6 +57,7 @@ A theme folder holds four required files and five optional kinds, all JSON, each
 | `compiler.json` | no | An overlay on the engine's profile (`engine/core/profile.json`): `writer` texts, `assembly` tables and `prompt_rules` patterns, each a key the engine already defines. The engine reads one profile for every theme, so an overlay changes the wording tables for the whole application, and it takes effect when Castmaker next starts. |
 | `keyword_shortlist.json` | no | The find tags the gallery's showcase offers, replacing the list that ships in `packages/`. |
 | `runtime.json`, `prompts.example.json` | no | Runtime requirements and example prompts. |
+| `updates.json` | no | Where the publisher offers newer releases: `{"schema": 1, "feed": "https://…"}`. See Updates. |
 | `locale/<language>.json` | no | Translated labels, looked up by key. |
 | `theme.json` | generated | The manifest: theme id, semantic version, engine contract, and each file's length and SHA-256. `python -m installer.themes manifest /path/to/theme` writes it once the other files are final. |
 

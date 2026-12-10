@@ -811,6 +811,7 @@ def attach(app: Any) -> StudioHost:
 
     def inspected(source: Path) -> dict[str, Any]:
         from installer import themes
+        from installer.themes import updates as theme_updates
         try:
             raw = (source / "theme.json").read_bytes()
             manifest = json.loads(raw)
@@ -821,7 +822,7 @@ def attach(app: Any) -> StudioHost:
             raise HTTPException(422, f"This folder is not a theme Castmaker can install: {exc}") from None
         digest = hashlib.sha256(raw).hexdigest()
         return {"id": manifest.get("id"), "version": manifest.get("version"), "path": str(source),
-                "digest": digest, "known": digest in themes.publisher_digests(), "hosts": hosts,
+                "digest": digest, "known": theme_updates.trusted(digest), "hosts": hosts,
                 "gigabytes": round(sum(int(row.get("bytes") or 0) for row in models) / 1e9, 2),
                 "installed": themes.installed(host.readiness.store.data_root).get("themes", {}).get(manifest.get("id"))}
 
@@ -852,6 +853,39 @@ def attach(app: Any) -> StudioHost:
             raise HTTPException(422, str(exc)) from None
         return inspected(folder)
 
+    @router.get("/api/studio/themes/updates")
+    async def theme_updates_check(fresh: int = 0) -> dict[str, Any]:
+        """Each installed theme that names an update address: what is installed and what is offered."""
+        from installer import themes
+        from installer.themes import updates as theme_updates
+        try:
+            found = await run_in_threadpool(theme_updates.check, host.readiness.store.data_root, fresh=bool(fresh))
+        except themes.ThemeError as exc:
+            raise HTTPException(409, str(exc)) from None
+        return {"themes": found}
+
+    @router.post("/api/studio/themes/update")
+    async def theme_update(payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:
+        """Download the offered release of one theme and answer as an upload does; installing stays the same step."""
+        import shutil
+        import uuid
+        from installer import themes
+        from installer.themes import updates as theme_updates
+        gid = str(payload.get("id") or "").strip()
+        if not themes._ID.fullmatch(gid):
+            raise HTTPException(422, "Name the theme to update.")
+        uploads = host.readiness.store.data_root / "theme-uploads"
+        if uploads.is_dir():
+            for older in uploads.iterdir():
+                if older.is_dir() and not older.is_symlink():
+                    shutil.rmtree(older, ignore_errors=True)
+        try:
+            folder, _ = await run_in_threadpool(theme_updates.download, host.readiness.store.data_root, gid,
+                                                uploads / uuid.uuid4().hex)
+        except themes.ThemeError as exc:
+            raise HTTPException(422, str(exc)) from None
+        return inspected(folder)
+
     @router.post("/api/studio/restart")
     def restart(payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:
         """"""
@@ -873,7 +907,8 @@ def attach(app: Any) -> StudioHost:
                 own = hashlib.sha256((source / "theme.json").read_bytes()).hexdigest()
             except OSError:
                 own = ""
-            if own in themes.publisher_digests():
+            from installer.themes import updates as theme_updates
+            if theme_updates.trusted(own):
                 digest = own
         await host.stop()
         from engine.core.services import content_defaults

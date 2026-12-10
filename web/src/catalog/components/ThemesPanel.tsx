@@ -42,6 +42,44 @@ const MODEL_BUDGET = 50;
 const RESTART_WAIT_MS = 120_000;
 
 let held: File | null = null;
+let wanted: string | null = null;
+
+export const THEME_UPDATE = 'castmaker:theme-update';
+const UPDATE_EVERY_MS = 3_600_000;
+
+export interface ThemeUpdate {
+    installed?: string;
+    version?: string;
+    label?: string;
+    bytes?: number;
+    available: boolean;
+    trusted?: boolean;
+    error?: string;
+}
+
+export function askThemeUpdate(id: string): void {
+    wanted = id;
+    localStorage.setItem(SETTINGS_TAB_KEY, 'themes');
+    window.dispatchEvent(new Event(OPEN_THEMES));
+    window.dispatchEvent(new Event(THEME_UPDATE));
+}
+
+export function readyUpdates(found: Record<string, ThemeUpdate>): [string, ThemeUpdate][] {
+    return Object.entries(found).filter(([, u]) => u.available && u.trusted && !!u.version);
+}
+
+export function useThemeUpdates(): Record<string, ThemeUpdate> {
+    const [found, setFound] = useState<Record<string, ThemeUpdate>>({});
+    useEffect(() => {
+        let alive = true;
+        const read = () => api.get<{ themes: Record<string, ThemeUpdate> }>('/api/themes/updates')
+            .then((v) => { if (alive) setFound(v.themes ?? {}); }).catch(() => undefined);
+        void read();
+        const timer = setInterval(read, UPDATE_EVERY_MS);
+        return () => { alive = false; clearInterval(timer); };
+    }, []);
+    return found;
+}
 
 export function takeThemeZip(file: File): void {
     held = file;
@@ -104,6 +142,7 @@ export function ThemesPanel() {
     const [error, setError] = useState('');
     const [files, setFiles] = useState<ThemeFiles | null>(null);
     const picker = useRef<HTMLInputElement>(null);
+    const updates = useThemeUpdates();
     useEffect(() => {
         let alive = true;
         const read = () => api.get<ThemeFiles>('/api/themes/files').then((v) => { if (alive) setFiles(v); }).catch(() => undefined);
@@ -145,6 +184,27 @@ export function ThemesPanel() {
         take();
         window.addEventListener(THEME_ZIP, take);
         return () => window.removeEventListener(THEME_ZIP, take);
+    }, []);
+    const update = async (id: string) => {
+        setBusy(`update:${id}`); setError(''); setFound(null);
+        try {
+            show(await api.post<Inspected>('/api/themes/update', { id }));
+        }
+        catch (cause) {
+            setError(cause instanceof Error ? cause.message : String(cause));
+        }
+        finally { setBusy(''); }
+    };
+    useEffect(() => {
+        const take = () => {
+            const id = wanted;
+            wanted = null;
+            if (id)
+                void update(id);
+        };
+        take();
+        window.addEventListener(THEME_UPDATE, take);
+        return () => window.removeEventListener(THEME_UPDATE, take);
     }, []);
     const inspect = async () => {
         setBusy('check'); setError(''); setFound(null);
@@ -198,6 +258,7 @@ export function ThemesPanel() {
         <div style={{ font: `600 11px ${mono}`, letterSpacing: '.16em', color: cream(0.55), marginBottom: 10 }}>{t('themes.installed_title')}</div>
         {themes.map(([id, vocab]) => {
             const waiting = files?.pending?.[id];
+            const offered = updates[id]?.available && updates[id]?.trusted ? updates[id] : null;
             return (<div key={id} style={{ display: 'flex', gap: 14, alignItems: 'baseline', padding: '6px 0', borderTop: `1px solid ${cream(0.08)}` }}>
             <span style={{ font: `600 12px ${mono}`, color: CREAM, minWidth: 110 }}>{vocab.label}</span>
             <span style={{ font: `12px ${sans}`, color: waiting ? AMBER : cream(0.55) }}>
@@ -205,6 +266,12 @@ export function ThemesPanel() {
                 : files?.job?.state === 'running' ? t('themes.files_arriving', { gb: waiting.gigabytes })
                     : t('themes.files_waiting', { gb: waiting.gigabytes })}
             </span>
+            {offered && (<span style={{ marginLeft: 'auto', display: 'flex', gap: 12, alignItems: 'baseline' }}>
+                <span style={{ font: `700 12px ${sans}`, color: AMBER }}>{t('themes.update_ready', { version: offered.version ?? '' })}</span>
+                <button type="button" disabled={busy !== ''} onClick={() => void update(id)} style={{ ...primaryBtn, opacity: busy !== '' ? 0.4 : 1 }}>
+                  {busy === `update:${id}` ? t('themes.updating') : t('themes.update')}
+                </button>
+              </span>)}
           </div>);
         })}
         {files?.job && files.job.state === 'running' && (<div style={{ marginTop: 10, font: `12px ${sans}`, color: AMBER }}>
