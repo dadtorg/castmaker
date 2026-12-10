@@ -864,7 +864,7 @@ def _without_chest_conjunct(segment: str) -> str | None:
     for sep, piece in kept[1:]:
         out += (sep or ' ') + piece
     return out if re.search('[A-Za-z0-9]', out) else None
-_REAR_VIEWPOINTS = ('full rear', 'rear view', 'from behind', 'back to the camera', 'back to camera')
+_REAR_VIEWPOINTS = ('full rear', 'rear view', 'from behind', 'back to the camera', 'back to camera', 'point of view')
 _FACE_VISIBLE_DESPITE_REAR = ('over-the-shoulder', 'over the shoulder', 'look-back', 'look back', 'looking back', 'looks back', 'glancing back')
 
 def shows_face(camera: str) -> bool:
@@ -1899,6 +1899,20 @@ def with_wide_frame(text: str, aspect_ratio: str | None) -> str:
         rest = t[len(_OPENER):].lstrip()
         return f'{_OPENER} {WIDE_FRAME_CLAUSE} {rest}'.strip()
     return f'{WIDE_FRAME_CLAUSE} {t}'
+
+def restore_look(text: str, look: str) -> tuple[str, list[str]]:
+    look = ' '.join(str(look or '').split()).strip(' .')
+    t = text or ''
+    if not look or not t.strip() or look.casefold() in ' '.join(t.split()).casefold():
+        return (text, [])
+    sentence = f'{look[0].upper()}{look[1:]}.'
+    stripped = t.lstrip()
+    if stripped.startswith(_OPENER):
+        rest = stripped[len(_OPENER):].lstrip()
+        out = f'{_OPENER} {sentence} {rest}'.strip()
+    else:
+        out = f'{sentence} {stripped}'
+    return (out, [f'style look restored: {look!r}'])
 _YEAR_AGE_RE = re.compile('\\b(?:an?\\s+)?\\d{1,3}(?:[-\\s]|\\s*-\\s*)year[-\\s]old\\s+(?=adult\\b)', re.I)
 _YEAR_AGE_LOOSE_RE = re.compile('\\b(?:an?\\s+)?\\d{1,3}[-\\s]year[-\\s]old\\b\\s*', re.I)
 

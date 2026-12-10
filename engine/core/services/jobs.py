@@ -1117,6 +1117,9 @@ def _restore_bare_statement(prompt: str, layers: list, genre: str, subject: dict
     at = next((i for i, s in enumerate(sentences) if age and f'{age}-year-old' in s), 0)
     return ' '.join(sentences[:at + 1] + [line] + sentences[at + 1:])
 
+def _restore_style_look(prompt: str, genre: str, style: object) -> str:
+    return prompt_rules.restore_look(prompt, genres.rulebook_look(genre, style))[0]
+
 def _restore_accessories(prompt: str, layers: list, outfit: dict | None, genre: str, subject: dict) -> str:
     if not prompt or not outfit:
         return prompt
@@ -1152,6 +1155,14 @@ def keep_brief_record(old: object, new_text: str) -> str:
     out = _deck_record(new_text)
     out['brief'] = brief
     return json.dumps(out, ensure_ascii=False)
+
+def _chosen_room(conn: sqlite3.Connection, scene_id: str) -> str:
+    for room in rows(conn, 'SELECT name, description FROM locations WHERE scene_id = ? ORDER BY position', (scene_id,)):
+        if prompt_rules.location_is_authored(room):
+            name = (room.get('name') or '').strip()
+            seen = (room.get('description') or '').strip()
+            return ': '.join((part for part in (name if prompt_rules.location_name_is_authored(name) else '', seen) if part))
+    return ''
 
 def _deal_brief_hand(conn: sqlite3.Connection, scene: dict, decl: dict, skip: 'frozenset[str]'=frozenset()) -> dict[str, str]:
     window = int(decl.get('window', 12))
@@ -2793,7 +2804,7 @@ class JobPools:
         if scene is None:
             raise JobRefused('Scene not found')
         self._guard_rev(payload, scene, 'Scene')
-        scene = await self._expand_brief(conn, scene)
+        scene = await self._expand_brief(conn, scene, keep_place=payload.get('mode', 'fill_empty') != 'rewrite')
         rewrite = payload.get('mode', 'fill_empty') == 'rewrite'
         _rooms = rows(conn, 'SELECT * FROM locations WHERE scene_id = ? ORDER BY position', (scene['id'],))
         primary = next((r for r in _rooms if prompt_rules.location_is_authored(r)), _rooms[0] if _rooms else None)
@@ -3423,6 +3434,11 @@ class JobPools:
                 if restored_acc != (written.get('prompt') or ''):
                     logger.info('image_write accessories restore image=%s', image['id'])
                     written['prompt'] = restored_acc
+        if scene_row is not None:
+            looked = _restore_style_look(written.get('prompt') or '', str(context.get('genre') or ''), scene_row['style'])
+            if looked != (written.get('prompt') or ''):
+                logger.info('image_write style look restore image=%s', image['id'])
+                written['prompt'] = looked
         log_framing_faults(written.get('prompt', ''), image['id'], 'image_write')
         ts = now_iso()
         if image['prompt']:
@@ -3693,7 +3709,7 @@ class JobPools:
         logger.warning('brief_keep on %s answered kept=%r; the draft stands', scene['id'], kept)
         return draft
 
-    async def _expand_brief(self, conn: sqlite3.Connection, scene: dict) -> dict:
+    async def _expand_brief(self, conn: sqlite3.Connection, scene: dict, keep_place: bool=True) -> dict:
         decl = genres.brief_expand(scene['category'])
         if decl is None:
             return scene
@@ -3716,6 +3732,11 @@ class JobPools:
                 named = {k: v.strip() for k, v in got.items() if k in (decl.get('deal') or {}) and isinstance(v, str) and v.strip()}
             if decl.get('pace') and states and isinstance(asked, dict):
                 paced = _read_pace(asked.get('pace'), len(states))
+        place = str(decl.get('place') or '')
+        if keep_place and place in (decl.get('deal') or {}):
+            room = _chosen_room(conn, scene['id'])
+            if room:
+                named[place] = room
         hand = _deal_brief_hand(conn, scene, decl, skip=frozenset(named))
         pending = _deck_record(one(conn, 'SELECT deck_draws FROM scenes WHERE id = ?', (scene['id'],))['deck_draws'])
         chosen = str(prior.get('chosen_signature') or '')

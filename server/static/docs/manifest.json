@@ -158,7 +158,7 @@
     "docs/src/content/docs/user-guide/updating.md": "2d0f5315f915d4e8a0cc801fa06b9433149ef3ab7bb54b281bd2d4152f3230c2",
     "docs/src/content/docs/user-guide/wardrobe.md": "663c14556c0dde07f4afda9a2d60a24682236e6bab9d23e0f01b47b0aa4c6e95",
     "docs/src/styles/docs.css": "30970d298759714df43242a91794d0a8f12ffb476ffe66421b710761f154b99a",
-    "docs/themes.md": "0f89eb585916d34035f1c8b0c804425ebf495f54bc1df0b1036062ceff5dcbd3",
+    "docs/themes.md": "ca6725d1daec573de8299dce1979f7ad6476e8ef0bd07464b9f7c765a970abf1",
     "docs/tsconfig.json": "9919f9049419fabb35cf100d929fdc6d92cad6163d974e104dfd7dbbfd60a0ea"
   },
   "files": {
@@ -955,12 +955,12 @@
       "bytes": 62953
     },
     "reference/themes/index.html": {
-      "sha256": "9a57c390e7a681b48437bdae3b4ae5797888baa153dfe079c95bf805161db0be",
-      "bytes": 75489
+      "sha256": "e6ce9ac0ecac79267c27ebd5bb9b309590d1d6a5a039ef669905e67486b6acc1",
+      "bytes": 76538
     },
     "search-index.json": {
-      "sha256": "4e8f5c273e9e08aa2360e4e63697406d17895812a4e86c2fab57485b0e918ffd",
-      "bytes": 418797
+      "sha256": "ce54c2e535ae3b6a0b5e5616e2e60d2b135167333a45f9561ffe00430a22d4b9",
+      "bytes": 419603
     },
     "user-guide/before-you-start/index.html": {
       "sha256": "7d5e06fdf2e611562840ff19aaf8c45abb486677c0737a32b86bd93a7b7fa9f8",

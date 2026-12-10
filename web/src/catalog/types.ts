@@ -242,6 +242,7 @@ export interface BriefLines {
             close: string[];
             end: string[];
         };
+        placeless?: boolean;
     }[];
 }
 export interface CastIssue {
@@ -470,6 +471,8 @@ export interface SetForm {
     }[];
     freedom?: {
         variant: string;
+        aspect?: string;
+        dice?: 'opening';
     };
 }
 export interface DatasetValue {

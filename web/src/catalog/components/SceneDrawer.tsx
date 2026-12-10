@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import { t } from '../i18n';
 import { castableCards, useSceneDetail, useStore } from '../store';
-import { castEntry, sceneHasTypedSetting, sceneHiddenOffDefault } from '../types';
+import { castEntry, locationIsAuthored, sceneHasTypedSetting, sceneHiddenOffDefault } from '../types';
 import type { Card, Location, Outfit, Scene } from '../types';
 import { AMBER, CREAM, cream, disabledBtn, drawerShell, ghostBtn, mono, primaryBtn, sans, serif, } from '../ui';
 import { ActionBtn, DrawerHeader, Field } from './bits';
@@ -371,6 +371,9 @@ export function SceneDrawer({ sceneId }: {
                 frames: scene.target_count,
                 otype: scene.cast[0]?.outfit_otype,
                 attributes: cards.find((c) => c.id === scene.cast[0]?.card_id)?.attributes,
+                place: (scene.locations ?? []).some(locationIsAuthored),
+                opening: vocab.set_form?.freedom?.dice === 'opening' && !!scene.set_variant
+                    && scene.set_variant === vocab.set_form.freedom.variant,
             }} onRun={runBrief} onClose={() => setBriefOpen(false)}/>)}
     </div>);
 }

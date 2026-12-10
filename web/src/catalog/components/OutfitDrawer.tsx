@@ -423,7 +423,11 @@ function NewSetDialog({ cardName, setForm, outfitName, category, ratios, default
     });
     const free = setForm?.freedom;
     const freedom = spec.freedom;
-    const setFreedom = (on: boolean) => setSpec({ ...spec, freedom: on });
+    const setFreedom = (on: boolean) => {
+        const wanted = free?.aspect && ratios.includes(free.aspect) ? free.aspect : null;
+        const aspect = !wanted ? spec.aspect : on ? wanted : spec.aspect === wanted ? defaultAspect : spec.aspect;
+        setSpec({ ...spec, freedom: on, aspect });
+    };
     const freeExtra = (extra?: SetExtra): SetExtra | undefined => (freedom && free
         ? { ...(extra ?? {}), variant: free.variant }
         : extra);
@@ -479,7 +483,7 @@ function NewSetDialog({ cardName, setForm, outfitName, category, ratios, default
     const briefBlock = (<div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 6 }}>
             <div style={labelStyle}>{t('card.brief')}</div>
-            <BriefDice lines={lines} context={{ intensity: spec.intensity, frames: spec.count, otype, attributes }} current={spec.brief} onRoll={(brief) => setSpec({ ...spec, brief })}/>
+            <BriefDice lines={lines} context={{ intensity: spec.intensity, frames: spec.count, otype, attributes, place: room.changed && room.description.trim() !== '', opening: freedom && free?.dice === 'opening' }} current={spec.brief} onRoll={(brief) => setSpec({ ...spec, brief })}/>
           </div>
           <textarea autoFocus value={spec.brief} onChange={(e) => setSpec({ ...spec, brief: e.target.value })} placeholder={t('plate.brief_example')} style={{ ...briefArea, minHeight: 118 }}/>
           

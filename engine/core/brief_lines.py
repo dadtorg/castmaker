@@ -8,6 +8,7 @@ MAX_TEXT = 240
 MAX_DIRECTED_TEXT = 1600
 FRAMES = 'frames'
 POOL = 'pool'
+PLACELESS = 'placeless'
 POOL_PARTS = {'moments': 8, 'close': 3, 'end': 2}
 MAX_OPENING = 480
 MAX_MOMENT = 240
@@ -23,7 +24,7 @@ _ATTRIBUTE_SOURCE_RE = re.compile('^card\\.attributes\\.([a-z][a-z0-9_]{0,63})$'
 OUTFIT_TYPE_SOURCE = 'outfit.otype'
 _FILE_KEYS = frozenset({'schema_version', 'axes', 'lines'})
 _AXIS_KEYS = frozenset({'source', 'groups'})
-_LINE_KEYS = frozenset({'id', 'text', 'status', 'fits', 'note', POOL})
+_LINE_KEYS = frozenset({'id', 'text', 'status', 'fits', 'note', POOL, PLACELESS})
 
 class Refused(ValueError):
     pass
@@ -94,6 +95,8 @@ def _check_line(line: object, axes: dict, rungs: list[int]) -> None:
         raise Refused(f'{where}: `text` is one trimmed line of at most {MAX_TEXT} characters')
     if line.get('status') not in STATUSES:
         raise Refused(f'{where}: `status` is one of {list(STATUSES)}')
+    if PLACELESS in line and line[PLACELESS] is not True:
+        raise Refused(f'{where}: `placeless` is true, or left out of a line that names its place')
     note = line.get('note', '')
     if not isinstance(note, str) or len(note) > MAX_NOTE:
         raise Refused(f'{where}: `note` is text of at most {MAX_NOTE} characters')
@@ -156,6 +159,11 @@ def parse(doc: object, pack: dict) -> dict:
         bare = [r for r in rungs if not any((r in line['fits'][INTENSITY] for line in shipped))]
         if bare:
             raise Refused(f'no shipped line holds intensity {bare}, so the dice could come up empty there')
+    placeless = [line for line in shipped if line.get(PLACELESS)]
+    if placeless:
+        bare = [r for r in rungs if not any((r in line['fits'][INTENSITY] for line in placeless))]
+        if bare:
+            raise Refused(f'no shipped placeless line holds intensity {bare}, so a set with a chosen place could come up empty there')
     return doc
 
 def read(directory: pathlib.Path, pack: dict) -> dict | None:
@@ -177,7 +185,7 @@ def read(directory: pathlib.Path, pack: dict) -> dict | None:
 def served(doc: dict | None) -> dict | None:
     if doc is None:
         return None
-    lines = [{'id': line['id'], 'text': line['text'], 'fits': line['fits'], **({POOL: line[POOL]} if POOL in line else {})} for line in doc['lines'] if line['status'] == SHIPPED]
+    lines = [{'id': line['id'], 'text': line['text'], 'fits': line['fits'], **({POOL: line[POOL]} if POOL in line else {}), **({PLACELESS: True} if line.get(PLACELESS) else {})} for line in doc['lines'] if line['status'] == SHIPPED]
     if not lines:
         return None
     axes = [{'key': key, 'source': axis['source'], 'groups': axis['groups']} for key, axis in doc['axes'].items()]

@@ -11,8 +11,9 @@ WIDE = {'environmental wide', 'full-length'}
 DETAIL_SCALES = frozenset({'tight face', 'hands-and-fabric', 'back detail', 'hips-to-upper-thigh', 'feet-and-residual'})
 MEDIUM_SCALES = frozenset({'three-quarter', 'waist-up', 'chest-up'})
 CLOSE_UP_SCALES = frozenset({'tight face', 'head-and-shoulders', 'hands-and-fabric', 'hips-to-upper-thigh', 'back detail'})
+CAMERA_PLACES: dict[str, str] = {'from the ground': 'ground', 'directly beneath': 'beneath', 'the step below': 'step below', 'along an edge': 'edge', 'through a gap': 'gap', 'point of view': 'point of view', 'tilted frame': 'tilted', 'long lens from far': 'far', 'soft foreground': 'foreground', "shadow's far end": 'shadow', 'at the waterline': 'waterline', 'two levels below': 'two levels below', 'past her near knee': 'near knee', 'edge she lies along': 'edge above'}
 _VIEWPOINT_TIERS: tuple[dict[str, str], ...] = ({'front': 'front', 'three-quarter front': 'three-quarter front', 'three-quarter oblique': 'oblique', 'true profile': 'profile', 'three-quarter rear': 'three-quarter rear', 'full rear': 'full rear', 'from directly behind': 'full rear', 'over-the-shoulder': 'look-back'}, {'directly overhead': 'above', 'high angle': 'above', 'low angle': 'below', 'doorway': 'frame', 'through a doorway': 'frame', 'mirror': 'mirror'}, {'straight-on': 'straight-on', 'slightly below eye level': 'front'})
-VIEWPOINT_FAMILIES: dict[str, str] = {k: v for tier in _VIEWPOINT_TIERS for k, v in tier.items()}
+VIEWPOINT_FAMILIES: dict[str, str] = {k: v for tier in (CAMERA_PLACES, *_VIEWPOINT_TIERS) for k, v in tier.items()}
 REAR_FAMILIES = frozenset({'three-quarter rear', 'full rear'})
 MIX_REPEAT = 'the same picture twice'
 MIX_REAR = 'too many frames in a row from behind'
@@ -24,7 +25,7 @@ MIX_FRONTAL = 'a frontal view at a scale it flattens'
 MIX_KEYS = frozenset({'distinct', 'rear_in_a_row', 'detail_share', 'medium_share', 'ends_on_her', 'frontal_scales', 'close_share'})
 FRONTAL_FAMILIES = frozenset({'front', 'straight-on'})
 CLOSING_SCALES = frozenset({'waist-up', 'three-quarter', 'full-length', 'environmental wide'})
-CLOSING_AWAY = frozenset({'three-quarter rear', 'full rear', 'look-back', 'mirror', 'above'})
+CLOSING_AWAY = frozenset({'three-quarter rear', 'full rear', 'look-back', 'mirror', 'above', 'point of view'})
 SAME_PICTURE = 0.8
 MIN_SHOTS_FOR_LADDER = 6
 
@@ -51,7 +52,7 @@ def split_camera(camera: str) -> tuple[str, str]:
     return (head.strip(), tail.split(',')[0].strip())
 
 def viewpoint_family(viewpoint: str) -> str:
-    for tier in _VIEWPOINT_TIERS:
+    for tier in (CAMERA_PLACES, *_VIEWPOINT_TIERS):
         found = _pick(viewpoint, list(tier))
         if found:
             return tier[found]
@@ -177,7 +178,7 @@ def spec_report(shots: list[dict]) -> dict:
     total = len(shots)
     halves = [split_camera(str(s.get('camera') or '')) for s in shots]
     scales = [_pick(tail, SCALES) for _, tail in halves]
-    views = [_pick(head, VIEWPOINTS) for head, _ in halves]
+    views = [_pick(head, list(CAMERA_PLACES)) or _pick(head, VIEWPOINTS) for head, _ in halves]
     unknown = [i + 1 for i, v in enumerate(scales) if not v]
     if unknown:
         faults.append(f"{len(unknown)} shot(s) name no scale this project publishes (shots {unknown[:6]}{('…' if len(unknown) > 6 else '')})")

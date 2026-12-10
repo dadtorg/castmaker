@@ -88,3 +88,21 @@ test('a broken stored value reads as empty', () => {
   rememberBrief('gamma', 'fresh')
   assert.equal(rememberedBrief('gamma'), 'fresh')
 })
+
+test('a chosen place rolls only placeless lines, and no place never rolls them', () => {
+  const set = lines(line('placed', [2]), { ...line('open', [2]), placeless: true })
+  assert.deepEqual(ids(fittingLines(set, { intensity: 2, place: true })), ['open'])
+  assert.deepEqual(ids(fittingLines(set, { intensity: 2 })), ['placed'])
+  assert.deepEqual(ids(fittingLines(lines(line('placed', [2])), { intensity: 2, place: true })), ['placed'])
+})
+
+test('an opening roll gives the opening alone and never a directed line', () => {
+  const pool = { moments: ['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'], close: ['c0', 'c1', 'c2'], end: ['e0', 'e1'] }
+  const set = lines(line('short', [4]), { ...line('pool', [4]), pool }, line('directed', [4], { frames: [8] }))
+  assert.deepEqual(ids(fittingLines(set, { intensity: 4, frames: 8, opening: true })), ['pool'])
+  assert.equal(rollLine(set, { intensity: 4, frames: 8, opening: true }, ''), 'text pool')
+  const plain = lines(line('short', [4]), line('directed', [4], { frames: [8] }))
+  assert.deepEqual(ids(fittingLines(plain, { intensity: 4, frames: 8, opening: true })), ['short'])
+  assert.deepEqual(ids(fittingLines(plain, { intensity: 4, frames: 8 })), ['directed'])
+  assert.match(rollLine(set, { intensity: 4, frames: 8 }, ''), /^text (pool|directed)/)
+})

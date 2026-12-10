@@ -6,7 +6,7 @@ __all__ = ['Workflow', 'DEFAULTS', 'MULTIPASS_DEFAULTS', 'PROMPT_WEIGHT_DEFAULTS
 Workflow = dict[str, dict[str, Any]]
 DEFAULTS: dict[str, Any] = dict(model='krea2_turbo_fp8_scaled.safetensors', clip='qwen3vl_4b_fp8_scaled.safetensors', vae='qwen_image_vae.safetensors', steps=8, cfg=1.0, sampler='euler', scheduler='simple', denoise=1.0)
 _OVERRIDABLE = ('model', 'clip', 'vae', 'steps', 'cfg', 'sampler', 'scheduler', 'denoise')
-_KNOWN_KEYS = frozenset(_OVERRIDABLE) | frozenset({'engine', 'loras', 'negative', 'eta', 'shift', 'prompt_weight', 'lora_schedule', 'compose_at', 'pass1', 'pass2', 'detailer', 'upscale', 'grain', 'refine', 'seedvr2', 'model_upscale', 'prompt_prefix', 'prompt_suffix', 'trigger', 'id', 'name', 'label', 'enabled', 'catalog', 'finish', 'reference_prompts', 'reference', 'face_edit'})
+_KNOWN_KEYS = frozenset(_OVERRIDABLE) | frozenset({'engine', 'loras', 'negative', 'eta', 'shift', 'prompt_weight', 'lora_schedule', 'model_schedule', 'compose_at', 'pass1', 'pass2', 'detailer', 'upscale', 'grain', 'refine', 'seedvr2', 'model_upscale', 'prompt_prefix', 'prompt_suffix', 'trigger', 'id', 'name', 'label', 'enabled', 'catalog', 'finish', 'reference_prompts', 'reference', 'face_edit'})
 _ENGINES = frozenset({'ksampler', 'clownshark', 'multipass', 'reid'})
 REID_LORA = 'krea2_reid_rank32.safetensors'
 REID_STYLE_LORA = 'krea2_style_reference.safetensors'
@@ -41,7 +41,7 @@ def _resolve_face_edit(recipe: dict[str, Any], engine: str) -> dict[str, Any] | 
         raise PipelineError(f'recipe {rid!r}: face_edit must be an object')
     if engine != 'ksampler':
         raise PipelineError(f"recipe {rid!r}: face_edit runs on engine 'ksampler' only, and this recipe's engine is {engine!r}. The other engines build their own passes.")
-    for key, why in (('lora_schedule', 'two base chains'), ('prompt_weight', 'a patched encoder'), ('compose_at', 'a split base run')):
+    for key, why in (('lora_schedule', 'two base chains'), ('model_schedule', 'two checkpoints'), ('prompt_weight', 'a patched encoder'), ('compose_at', 'a split base run')):
         if recipe.get(key) not in (None, False):
             raise PipelineError(f'recipe {rid!r}: face_edit cannot run with {key} ({why}); nobody has reasoned through which base the edit should start from.')
     if resolve_stage(recipe, 'detailer', default_on=False):
@@ -168,6 +168,33 @@ def _resolve_detailer_loras(recipe: dict[str, Any], det: dict[str, Any] | None) 
             raise PipelineError(f'recipe {rid!r}: detailer.loras[{i}] strength {strength!r} is not a number') from exc
     return out
 
+def _resolve_model_schedule(recipe: dict[str, Any]) -> dict[str, Any] | None:
+    ms = recipe.get('model_schedule')
+    if ms is None:
+        return None
+    rid = recipe.get('id')
+    if not isinstance(ms, dict):
+        raise PipelineError(f'recipe {rid!r}: model_schedule must be an object')
+    extra = set(ms) - {'model', 'loras', 'switch_at'}
+    missing = [k for k in ('model', 'switch_at') if k not in ms]
+    if extra or missing:
+        raise PipelineError(f'recipe {rid!r}: model_schedule has unknown keys {sorted(extra)} or is missing {missing}')
+    if not isinstance(ms['model'], str) or not ms['model']:
+        raise PipelineError(f'recipe {rid!r}: model_schedule.model must name a file')
+    loras = []
+    for pair in ms.get('loras') or []:
+        if not (isinstance(pair, (list, tuple)) and len(pair) == 2 and isinstance(pair[0], str)):
+            raise PipelineError(f'recipe {rid!r}: model_schedule.loras holds [file, strength] pairs')
+        loras.append((pair[0], float(pair[1])))
+    if recipe.get('lora_schedule') is not None:
+        raise PipelineError(f"recipe {rid!r}: model_schedule and lora_schedule both own the late sampler's model. Pick one.")
+    if recipe.get('compose_at') not in (None, False):
+        raise PipelineError(f'recipe {rid!r}: compose_at and model_schedule both split one sampling run in two. Pick one.')
+    engine = str(recipe.get('engine') or 'ksampler').lower()
+    if engine != 'ksampler':
+        raise PipelineError(f"recipe {rid!r}: model_schedule is only supported on engine 'ksampler', got {engine!r}.")
+    return {'model': ms['model'], 'loras': loras, 'switch_at': int(ms['switch_at'])}
+
 def _reject_unsupported_schedule(recipe: dict[str, Any]) -> None:
     sched = _resolve_lora_schedule(recipe)
     if sched is None:
@@ -274,6 +301,15 @@ def build_workflow(prompt: str, negative: str='', recipe: dict[str, Any] | None=
         return node
     src = lora_chain(100, (schedule['lora'], schedule['early']) if schedule else None)
     src_late = lora_chain(200, (schedule['lora'], schedule['late'])) if schedule else None
+    msched = _resolve_model_schedule(recipe)
+    if msched is not None:
+        nodes['11'] = {'class_type': 'UNETLoader', 'inputs': {**nodes['1']['inputs'], 'unet_name': msched['model']}}
+        node, nid = ('11', 200)
+        for name, strength in msched['loras']:
+            nodes[str(nid)] = {'class_type': 'LoraLoaderModelOnly', 'inputs': {'model': [node, 0], 'lora_name': name, 'strength_model': float(strength)}}
+            node, nid = (str(nid), nid + 1)
+        src_late = node
+        schedule = {'switch_at': msched['switch_at']}
 
     def explicit_lora_chain(first_id: int, pairs: list[tuple[str, float]]) -> str:
         node, nid = ('1', first_id)
@@ -372,7 +408,7 @@ def build_workflow(prompt: str, negative: str='', recipe: dict[str, Any] | None=
         steps = int(settings['steps'])
         k = int(schedule['switch_at'])
         if not 0 < k < steps:
-            raise PipelineError(f"recipe {recipe.get('id')!r}: lora_schedule.switch_at must be between 1 and steps-1 ({steps - 1}), got {k}. At 0 or {steps} one half of the schedule never runs and the recipe is a plain weight under a misleading name.")
+            raise PipelineError(f"recipe {recipe.get('id')!r}: {('model_schedule' if msched else 'lora_schedule')}.switch_at must be between 1 and steps-1 ({steps - 1}), got {k}. At 0 or {steps} one half of the schedule never runs and the recipe is a plain weight under a misleading name.")
         common = {'seed': seed, 'noise_seed': seed, 'steps': steps, 'cfg': cfg, 'sampler_name': settings['sampler'], 'scheduler': settings['scheduler'], 'positive': positive, 'negative': ['5', 0]}
         nodes['7'] = {'class_type': 'KSamplerAdvanced', 'inputs': {**common, 'model': [src, 0], 'latent_image': ['6', 0], 'add_noise': 'enable', 'start_at_step': 0, 'end_at_step': k, 'return_with_leftover_noise': 'enable'}}
         nodes['71'] = {'class_type': 'KSamplerAdvanced', 'inputs': {**common, 'model': [src_late, 0], 'latent_image': ['7', 0], 'positive': positive_late or positive, 'add_noise': 'disable', 'start_at_step': k, 'end_at_step': steps, 'return_with_leftover_noise': 'disable'}}

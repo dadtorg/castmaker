@@ -35,7 +35,7 @@ _COMPOSURE_KEYS = frozenset({'rungs', 'ceiling'})
 _COMPOSURE_RUNG_KEYS = frozenset({'key', 'label', 'face', 'body', 'earned', 'words', 'once', 'face_worn'})
 COMPOSURE_ROLES = ('event', 'after', 'affect')
 _FLOW_KEYS = frozenset({'deal', 'shapes', 'archetypes', 'cover', 'away_every', 'deal_rungs', 'beat_gaze', 'decks', 'decks_switch', 'decks_yields', 'decks_notes', 'decks_facts', 'decks_facets', 'decks_hands', 'shot_mix', 'wearing_one_way', 'top_rung_bare', 'retired_poses', 'brief_expand', 'versions', 'novelist'})
-_BRIEF_EXPAND_KEYS = frozenset({'_note', 'window', 'deal', 'wearing', 'steps_lead', 'frame_cards', 'signatures', 'pace'})
+_BRIEF_EXPAND_KEYS = frozenset({'_note', 'window', 'deal', 'wearing', 'steps_lead', 'frame_cards', 'signatures', 'pace', 'place'})
 _FRAME_CARD_KEYS = frozenset({'_note', 'window', 'notes', 'decks', 'clashes', 'sparse', 'top_hold', 'apart', 'last_frame', 'rules', 'yields', 'ordered', 'off'})
 _PACE_KEYS = frozenset({'_note', 'from_brief'})
 _FRAME_RULE_KEYS = frozenset({'_note', 'spares_end', 'scales', 'fallback_scale', 'append', 'prompt', 'only_when_dealt'})
@@ -183,6 +183,8 @@ def _validate_brief_expand(gid: str, block: object) -> None:
             _fail(gid, f'flow.brief_expand.deal.{name} must be a non-empty list of strings')
     if 'steps_lead' in block and (not isinstance(block['steps_lead'], bool)):
         _fail(gid, 'flow.brief_expand.steps_lead must be true or false')
+    if 'place' in block and block['place'] not in deal:
+        _fail(gid, f"flow.brief_expand.place is {block['place']!r}; it names one table of `deal`")
     if 'frame_cards' in block:
         _validate_frame_cards(gid, block['frame_cards'])
     if 'signatures' in block:
@@ -1910,8 +1912,12 @@ def _validate_set_form(gid: str, pack: dict) -> None:
     if not isinstance(block, dict) or set(block) - _SET_FORM_KEYS or type(block.get('advanced')) is not bool:
         _fail(gid, f'{where} must be {{advanced: true or false, figures: [...]}}')
     free = block.get('freedom')
-    if free is not None and (not isinstance(free, dict) or set(free) != {'variant'} or (not isinstance(free.get('variant'), str)) or (not free['variant'])):
-        _fail(gid, f'{where}.freedom must be {{variant: a set variant}}')
+    if free is not None and (not isinstance(free, dict) or 'variant' not in free or set(free) - {'variant', 'aspect', 'dice'} or (not isinstance(free.get('variant'), str)) or (not free['variant'])):
+        _fail(gid, f'{where}.freedom must be {{variant: a set variant, aspect: optional ratio, dice: optional "opening"}}')
+    if free is not None and 'aspect' in free and (free['aspect'] not in (pack['render'].get('aspect_ratios') or [])):
+        _fail(gid, f'{where}.freedom.aspect must be one of render.aspect_ratios')
+    if free is not None and 'dice' in free and (free['dice'] != 'opening'):
+        _fail(gid, f'{where}.freedom.dice must be "opening"')
     rules = block.get('figures')
     if not block['advanced']:
         if rules is not None:
@@ -2007,7 +2013,7 @@ def _validate_block_keys(gid: str, pack: dict) -> None:
         unknown = sorted((k for k in got if k not in known and (not k.startswith('_'))))
         if unknown:
             _fail(gid, f'the {block!r} block carries unknown key(s) {unknown}. It holds {sorted(known)}, and a key nothing reads is indistinguishable from a key that works — prefix a note with `_` if it was meant as one')
-_RULEBOOK_KEYS = frozenset({'name', 'text', 'camera_viewpoints', 'camera_scales', 'aspect_ratio', 'decks', 'hands_held'})
+_RULEBOOK_KEYS = frozenset({'name', 'text', 'camera_viewpoints', 'camera_scales', 'aspect_ratio', 'decks', 'hands_held', 'look'})
 
 def _validate_rulebooks(gid: str, pack: dict) -> None:
     books = (pack.get('render') or {}).get('rulebooks')
@@ -2038,6 +2044,12 @@ def _validate_rulebooks(gid: str, pack: dict) -> None:
             value = book[key]
             if not isinstance(value, list) or not all((isinstance(v, str) for v in value)):
                 _fail(gid, f'{where}.{key} must be a list of strings, got {type(value).__name__}')
+        if 'look' in book:
+            look = book['look']
+            if not isinstance(look, str) or not look.strip():
+                _fail(gid, f'{where}.look must be a non-empty string, got {look!r}')
+            if ' '.join(look.split()).casefold() not in ' '.join(str(book['text']).split()).casefold():
+                _fail(gid, f'{where}.look {look!r} is not words from its own text: a look is what the text already asks for, put back where the writer dropped it, never a second instruction')
         if 'aspect_ratio' in book and (not isinstance(book['aspect_ratio'], str)):
             _fail(gid, f"{where}.aspect_ratio must be a string, got {type(book['aspect_ratio']).__name__}")
         _validate_rulebook_decks(gid, pack, book, where)
@@ -3657,6 +3669,10 @@ def _rulebook_book(gid: str, name: object) -> dict | None:
         if str(book['name']).strip().casefold() == want:
             return book
     return None
+
+def rulebook_look(gid: str, name: object) -> str:
+    book = _rulebook_book(gid, name)
+    return ' '.join(str((book or {}).get('look') or '').split())
 
 def rulebook_decks(gid: str, name: object) -> dict[str, dict]:
     try:
