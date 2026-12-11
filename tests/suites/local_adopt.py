@@ -223,3 +223,75 @@ def test_the_own_comfyui_choice_is_open_and_carries_its_warning():
     local = next(m for m in ladder.renderer_modes({}) if m["id"] == "local")
     assert not local.get("unavailable")
     assert "24 GB" in local["warn"] and "Castmaker Doctor" in local["warn"]
+
+
+# ------------------------------------------------- the setup screens (server/local_comfy.py view)
+
+def test_the_restart_moments_are_reported_in_order(monkeypatch):
+    answers = [{"Other": {}}, adopt.Unreachable("down"), {"Other": {}}, {"Krea2PromptWeight": {}}]
+    moments = []
+
+    def answer(*args, **kwargs):
+        value = answers.pop(0)
+        if isinstance(value, Exception):
+            raise value
+        return value
+
+    monkeypatch.setattr(adopt, "_request", answer)
+    adopt.wait_for_nodes("http://127.0.0.1:8188", "", {"Krea2PromptWeight"}, say=lambda s: None,
+                         sleep=lambda s: None, moment=moments.append)
+    assert moments == ["waiting", "stopped", "failed", "loaded"]
+
+
+def _assessed(tmp_path, lock, **survey):
+    found = _survey(tmp_path, **survey)
+    evaluation = adopt.evaluate(found, lock)
+    return {"survey": found, "evaluation": evaluation, "plan": adopt.plan(found, evaluation), "error": ""}
+
+
+@pytest.mark.parametrize("devices,verdict", [
+    ([{"name": "cuda:0 NVIDIA GeForce RTX 4090 : cudaMallocAsync", "type": "cuda", "vram_gb": 25.4}], "ready"),
+    ([{"name": "cuda:0 NVIDIA L4 : cudaMallocAsync", "type": "cuda", "vram_gb": 24.15}], "ready"),
+    ([{"name": "cuda:0 NVIDIA GeForce RTX 3060 : cudaMallocAsync", "type": "cuda", "vram_gb": 12.6}], "small"),
+    ([{"name": "mps", "type": "mps", "vram_gb": 38.6}], "apple"),
+    ([{"name": "cpu", "type": "cpu", "vram_gb": 0}], "none"),
+])
+def test_the_card_check_reads_what_comfyui_reports(tmp_path, lock, devices, verdict):
+    """An L4 reports 23034 MiB (24.15 GB): a literal 24 GiB floor would turn it away."""
+    from server import local_comfy
+    card = local_comfy.card(_assessed(tmp_path, lock, devices=devices), need_bytes=19_330_000_000)
+    assert card["verdict"] == verdict
+    assert "cuda:0" not in card["name"] and "cudaMallocAsync" not in card["name"]
+
+
+def test_the_approval_lists_each_file_its_folder_and_size(tmp_path, lock):
+    from server import local_comfy
+    info = _without_lora(INFO, "rpg-v7.safetensors") if "rpg-v7.safetensors" in str(INFO) else INFO
+    assessed = _assessed(tmp_path, lock, info=info)
+    approval = local_comfy.approval(assessed)
+    downloads = [s for s in assessed["plan"]["steps"] if s["kind"] == "model" and s["state"] == "download"]
+    assert [f["name"] for f in approval["files"]] == [Path(s["path"]).name for s in downloads]
+    assert all(f["folder"].startswith("models/") for f in approval["files"])
+    assert approval["bytes"] == sum(s["bytes"] for s in downloads)
+
+
+def test_discovery_finds_a_comfyui_on_a_usual_port_and_names_its_install(monkeypatch):
+    from server import local_comfy
+    stats = {"system": {"comfyui_version": "0.48.0", "python_version": "3.12.10 (main)", "embedded_python": True,
+                        "argv": ["ComfyUI\\main.py"]},
+             "devices": [{"name": "cuda:0 NVIDIA GeForce RTX 4090 : cudaMallocAsync", "type": "cuda", "vram_total": 25_393_692_672}]}
+    folders = {"checkpoints": ["D:\\ComfyUI\\models\\checkpoints"], "custom_nodes": ["D:\\ComfyUI\\custom_nodes"]}
+
+    def answer(url, path, token, timeout):
+        if not url.endswith(":8000"):
+            raise adopt.Unreachable("no")
+        return stats if path == "/system_stats" else folders
+
+    monkeypatch.setattr(adopt, "_request", answer)
+    monkeypatch.setattr(local_comfy, "_found", None)
+    found = local_comfy.discover({})
+    assert [one["address"] for one in found] == ["127.0.0.1:8000"]
+    one = found[0]
+    assert one["install"] == "portable" and one["version"] == "0.48.0" and one["python"] == "3.12.10"
+    assert one["memory_gb"] == 25.4 and one["nodes"] == "D:\\ComfyUI\\custom_nodes"
+    assert one["models"] == "D:\\ComfyUI\\models"

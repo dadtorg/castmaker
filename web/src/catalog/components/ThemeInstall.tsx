@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { t } from '../i18n';
 import { useStore } from '../store';
-import { AMBER, CREAM, cream, ghostBtn, mono, primaryBtn, sans, serif } from '../ui';
+import { AMBER, CREAM, cream, mono, sans, serif } from '../ui';
+import { dropBtn } from './ThemeDrop';
 import type { ThemeFiles } from './ThemesPanel';
 
 const OPEN_EVENT = 'castden:theme-install';
@@ -83,23 +84,23 @@ export function ThemeInstall() {
         setPage('cards');
     };
     return (<div style={{ position: 'fixed', inset: 0, zIndex: 85, background: 'rgba(6,5,4,.72)', display: 'grid', placeItems: 'center', padding: 24 }}>
-      <div role="dialog" aria-label={t('themes.install_title', { label })} style={{ width: 'min(620px, 94vw)', background: '#1D1916', border: `1px solid ${cream(0.16)}`, borderRadius: 10, padding: '24px 26px 22px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ font: `8.5px ${mono}`, letterSpacing: '.24em', color: cream(0.4) }}>{t('themes.install_kicker')}</div>
-        <div style={{ font: `italic 500 24px ${serif}`, color: CREAM }}>
+      <div role="dialog" aria-label={t('themes.install_title', { label })} style={{ width: 'min(620px, 94vw)', background: '#1D1916', border: `1px solid ${cream(0.16)}`, borderRadius: 10, padding: '26px 28px 24px', display: 'flex', flexDirection: 'column', gap: 22 }}>
+        <div style={{ font: `13px ${mono}`, letterSpacing: '.2em', color: cream(0.62) }}>{t('themes.install_kicker')}</div>
+        <div style={{ font: `italic 500 30px/1.2 ${serif}`, color: CREAM }}>
           {ready ? t('themes.ready_title', { label }) : t('themes.install_title', { label })}
         </div>
         <ol style={{ margin: 0, paddingLeft: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
           {STEPS.map((key, index) => {
             const state = index < done ? 'done' : (running && index === done) ? 'now' : (failed && index === done) ? 'failed' : 'later';
-            return (<li key={key} style={{ display: 'flex', gap: 10, alignItems: 'baseline', font: `13.5px/1.5 ${sans}`, color: state === 'later' ? cream(0.4) : state === 'failed' ? '#E58C7A' : CREAM }}>
-                <span style={{ font: `600 11px ${mono}`, minWidth: 22, color: state === 'done' ? AMBER : 'inherit' }}>{state === 'done' ? '✓' : `${index + 1}.`}</span>
+            return (<li key={key} style={{ display: 'flex', gap: 10, alignItems: 'baseline', font: `15px/1.5 ${sans}`, color: state === 'later' ? cream(0.62) : state === 'failed' ? '#E58C7A' : CREAM }}>
+                <span style={{ font: `600 13px ${mono}`, minWidth: 22, color: state === 'done' ? AMBER : 'inherit' }}>{state === 'done' ? '✓' : `${index + 1}.`}</span>
                 <span>{t(key)}</span>
               </li>);
         })}
         </ol>
         {(running || failed) && job && (<div style={{ display: 'flex', flexDirection: 'column', gap: 6, borderTop: `1px solid ${cream(0.1)}`, paddingTop: 12 }}>
-            <div style={{ font: `12.5px/1.6 ${sans}`, color: cream(0.75) }}>{job.step}</div>
-            {typeof detail.file === 'string' && (<div style={{ font: `12px ${mono}`, color: cream(0.7) }}>
+            <div style={{ font: `14px/1.6 ${sans}`, color: cream(0.85) }}>{job.step}</div>
+            {typeof detail.file === 'string' && (<div style={{ font: `13px ${mono}`, color: CREAM }}>
                 {typeof detail.file_index === 'number' && typeof detail.file_count === 'number'
                                                                                                     
                     ? t('themes.file_of', { i: detail.file_index, n: detail.file_count, name: detail.file })
@@ -108,32 +109,32 @@ export function ThemeInstall() {
             {typeof detail.gb_done === 'number' && typeof detail.gb_total === 'number' && detail.gb_total > 0 && (<div aria-hidden style={{ height: 6, borderRadius: 3, background: cream(0.08), overflow: 'hidden' }}>
                 <div style={{ height: '100%', width: `${Math.min(100, Math.max(2, (detail.gb_done / detail.gb_total) * 100))}%`, background: AMBER, transition: 'width 600ms ease' }}/>
               </div>)}
-            {typeof detail.gb_done === 'number' && typeof detail.gb_total === 'number' && (<div style={{ font: `12px ${mono}`, color: cream(0.7) }}>
+            {typeof detail.gb_done === 'number' && typeof detail.gb_total === 'number' && (<div style={{ font: `14px ${sans}`, color: cream(0.62), fontVariantNumeric: 'tabular-nums' }}>
                 {t('themes.bytes', { done: detail.gb_done.toFixed(2), total: detail.gb_total.toFixed(2) })}
                 {typeof detail.mbps === 'number' && ` · ${t('themes.rate', { mbps: detail.mbps, c: typeof detail.connections === 'number' ? detail.connections : 1 })}`}
               </div>)}
             {rates.length > 1 && <RateChart values={rates}/>}
-            <div style={{ font: `11px ${mono}`, color: cream(0.45) }}>{t('themes.elapsed', { s: Math.round(job.seconds) })}</div>
+            <div style={{ font: `13px ${mono}`, color: cream(0.62) }}>{t('themes.elapsed', { s: Math.round(job.seconds) })}</div>
           </div>)}
-        {failed && job && <div role="alert" style={{ font: `12.5px/1.6 ${sans}`, color: '#E58C7A' }}>{job.error}</div>}
-        {phase === 'restarting' && <p className="theme-restarting" style={{ margin: 0, font: `600 13.5px/1.6 ${sans}`, color: AMBER }}>{t('themes.restarting')}</p>}
-        {phase === 'restart_by_hand' && <p role="alert" style={{ margin: 0, font: `13px/1.6 ${sans}`, color: '#E58C7A' }}>{t('themes.restart_by_hand')}</p>}
+        {failed && job && <div role="alert" style={{ font: `14px/1.6 ${sans}`, color: '#E58C7A' }}>{job.error}</div>}
+        {phase === 'restarting' && <p className="theme-restarting" style={{ margin: 0, font: `600 14px/1.6 ${sans}`, color: AMBER }}>{t('themes.restarting')}</p>}
+        {phase === 'restart_by_hand' && <p role="alert" style={{ margin: 0, font: `14px/1.6 ${sans}`, color: '#E58C7A' }}>{t('themes.restart_by_hand')}</p>}
         {starting && waiting && (<div className="theme-starting" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <p style={{ margin: 0, font: `600 13.5px/1.6 ${sans}`, color: CREAM }}>{t('themes.machine_starting')}</p>
-            <p style={{ margin: 0, font: `600 13px/1.6 ${sans}`, color: AMBER }}>{t('themes.first_install_short', { gb: waiting.gigabytes })}</p>
+            <p style={{ margin: 0, font: `600 14px/1.6 ${sans}`, color: CREAM }}>{t('themes.machine_starting')}</p>
+            <p style={{ margin: 0, font: `600 14px/1.6 ${sans}`, color: AMBER }}>{t('themes.first_install_short', { gb: waiting.gigabytes })}</p>
           </div>)}
-        {stopped && waiting && <p style={{ margin: 0, font: `13px/1.6 ${sans}`, color: cream(0.75) }}>{consented ? t('themes.stopped', { gb: waiting.gigabytes }) : waiting.message}</p>}
-        {ready && <p style={{ margin: 0, font: `13px/1.6 ${sans}`, color: cream(0.75) }}>{t('themes.ready_hint')}</p>}
+        {stopped && waiting && <p style={{ margin: 0, font: `14px/1.6 ${sans}`, color: cream(0.85) }}>{consented ? t('themes.stopped', { gb: waiting.gigabytes }) : waiting.message}</p>}
+        {ready && <p style={{ margin: 0, font: `14px/1.6 ${sans}`, color: cream(0.85) }}>{t('themes.ready_hint')}</p>}
         {ready && proof && proof.media_path && (<figure style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}>
             <img src={`/media/${proof.media_path}`} alt={t('themes.proof_alt', { label })} style={{ maxHeight: '38vh', maxWidth: '100%', borderRadius: 6, border: `1px solid ${cream(0.14)}` }}/>
-            <figcaption style={{ font: `11px ${mono}`, color: cream(0.5) }}>{t('themes.proof_caption', { s: Math.round(proof.seconds ?? 0) })}</figcaption>
+            <figcaption style={{ font: `13px ${mono}`, color: cream(0.62) }}>{t('themes.proof_caption', { s: Math.round(proof.seconds ?? 0) })}</figcaption>
           </figure>)}
-        {ready && proof?.skipped && <p style={{ margin: 0, font: `12px/1.6 ${sans}`, color: cream(0.5) }}>{t('themes.proof_skipped')}</p>}
+        {ready && proof?.skipped && <p style={{ margin: 0, font: `14px/1.6 ${sans}`, color: cream(0.62) }}>{t('themes.proof_skipped')}</p>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-          <button type="button" onClick={() => setOpen(null)} style={ghostBtn}>{ready ? t('action.close') : t('themes.hide')}</button>
-          {failed && <button type="button" disabled={retrying} onClick={() => void retry()} style={primaryBtn}>{t('themes.retry')}</button>}
-          {stopped && consented && <button type="button" onClick={() => { startMachine(); setOpen({ ...open, phase: 'machine_starting' }); }} style={primaryBtn}>{t('themes.start_machine')}</button>}
-          {ready && <button type="button" onClick={first} style={primaryBtn}>{t('themes.make_first', { noun: (vocab?.noun ?? '').toUpperCase() })}</button>}
+          <button type="button" onClick={() => setOpen(null)} style={dropBtn(false)}>{ready ? t('action.close') : t('themes.hide')}</button>
+          {failed && <button type="button" disabled={retrying} onClick={() => void retry()} style={dropBtn(true)}>{t('themes.retry')}</button>}
+          {stopped && consented && <button type="button" onClick={() => { startMachine(); setOpen({ ...open, phase: 'machine_starting' }); }} style={dropBtn(true)}>{t('themes.start_machine')}</button>}
+          {ready && <button type="button" onClick={first} style={dropBtn(true)}>{t('themes.make_first', { noun: (vocab?.noun ?? '').toUpperCase() })}</button>}
         </div>
       </div>
     </div>);

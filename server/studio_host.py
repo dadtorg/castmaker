@@ -824,7 +824,50 @@ def attach(app: Any) -> StudioHost:
         return {"id": manifest.get("id"), "version": manifest.get("version"), "path": str(source),
                 "digest": digest, "known": theme_updates.trusted(digest), "hosts": hosts,
                 "gigabytes": round(sum(int(row.get("bytes") or 0) for row in models) / 1e9, 2),
-                "installed": themes.installed(host.readiness.store.data_root).get("themes", {}).get(manifest.get("id"))}
+                "installed": themes.installed(host.readiness.store.data_root).get("themes", {}).get(manifest.get("id")),
+                **theme_fit(manifest, models)}
+
+    def theme_fit(manifest: dict[str, Any], models: list[dict[str, Any]]) -> dict[str, Any]:
+        """What the drop box draws: each file it adds or reuses, the renderer's card against its need."""
+        from installer import environment
+        from installer.local_comfy import adopt
+        from server import ladder, local_comfy
+
+        settings = environment.load()
+        renderer = ladder.renderer_mode(settings)
+        data_root = host.readiness.store.data_root
+        try:
+            have = {(row["path"], row["sha256"]) for _gid, _wf, rows in adopt._theme_rows(adopt.cached_lock(data_root))
+                    for row in rows}
+        except Exception:  # noqa: BLE001 -- no lock yet: every file counts as added
+            have = set()
+        card: dict[str, Any] | None = None
+        info: dict[str, Any] = {}
+        if renderer == "local":
+            assessed = local_comfy.assess(settings)
+            if not assessed.get("error"):
+                found = assessed["survey"]
+                info = found["info"]
+                gpu = next((d for d in found["devices"] if d["type"] not in ("cpu", "")), None)
+                if gpu is not None:
+                    card = {"name": local_comfy._short_card(gpu["name"]), "memory_gb": round(float(gpu["vram_gb"]), 1),
+                            "apple": gpu["type"] == "mps"}
+
+        def present(row: dict[str, Any]) -> bool:
+            if (row.get("path"), row.get("sha256")) in have:
+                return True
+            if not info:
+                return False
+            folder, name = str(row.get("path", "")).split("/", 1) if "/" in str(row.get("path", "")) else ("", "")
+            node_field = adopt.LOADER_FOR.get(folder)
+            return name in (adopt._listed(info, *node_field) if node_field else adopt._all_listed(info))
+
+        requirements = manifest.get("requirements") if isinstance(manifest.get("requirements"), dict) else {}
+        need = float(requirements.get("memory_gb") or local_comfy.KREA2_MEMORY_GB)
+        files = [{"name": str(row.get("path", "")).split("/")[-1], "folder": str(row.get("path", "")).split("/")[0],
+                  "bytes": int(row.get("bytes") or 0), "have": present(row)} for row in models]
+        return {"renderer": renderer, "files": files, "need_gb": need, "card": card,
+                "adds_gigabytes": round(sum(f["bytes"] for f in files if not f["have"]) / 1e9, 2)}
 
     @router.post("/api/studio/themes/inspect")
     def theme_inspect(payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:

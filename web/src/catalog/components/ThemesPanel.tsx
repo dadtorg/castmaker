@@ -4,16 +4,10 @@ import { t } from '../i18n';
 import { useStore } from '../store';
 import { AMBER, CREAM, cream, ghostBtn, mono, primaryBtn, sans } from '../ui';
 import { openThemeInstall, startMachine } from './ThemeInstall';
+import { ThemeDrop, type DroppedTheme } from './ThemeDrop';
 
-interface Inspected {
-    id: string;
-    version: string;
+interface Inspected extends DroppedTheme {
     path: string;
-    digest: string;
-    known: boolean;
-    hosts: string[];
-    gigabytes: number;
-    installed: { digest: string; version: string } | null | undefined;
 }
 
 export interface ThemeFiles {
@@ -247,12 +241,10 @@ export function ThemesPanel() {
         }
         finally { setBusy(''); }
     };
-    const matches = found !== null && (found.known || digest.trim().toLowerCase() === found.digest);
-    const allHosts = found !== null && found.hosts.every((h) => hosts.includes(h));
     const themes = Object.entries(meta?.categories ?? {});
     const hourly = machine?.quote?.hourly ?? machine?.hourly ?? null;
     const perGb = machine?.disk?.size_gb && machine.disk.monthly_usd ? machine.disk.monthly_usd / machine.disk.size_gb : DRIVE_PER_GB_MONTH;
-    const plan = found ? firstInstall(found.gigabytes, typeof hourly === 'number' ? hourly : null, perGb) : null;
+    const plan = found ? firstInstall(found.adds_gigabytes ?? found.gigabytes, typeof hourly === 'number' ? hourly : null, perGb) : null;
     return (<div style={{ display: 'flex', flexDirection: 'column', gap: 22, maxWidth: 760 }}>
       <section>
         <div style={{ font: `600 11px ${mono}`, letterSpacing: '.16em', color: cream(0.55), marginBottom: 10 }}>{t('themes.installed_title')}</div>
@@ -301,41 +293,17 @@ export function ThemesPanel() {
             <button type="button" disabled={busy !== '' || !path.trim()} onClick={() => void inspect()} style={{ ...ghostBtn, opacity: busy !== '' || !path.trim() ? 0.4 : 1 }}>{t('themes.check')}</button>
           </div>
         </details>
-        {found && plan && (<div className="theme-found" style={{ display: 'flex', flexDirection: 'column', gap: 12, border: `1px solid ${cream(0.14)}`, borderRadius: 7, padding: 14 }}>
-            <div style={{ font: `600 14px ${sans}`, color: CREAM }}>
-              {found.known ? t('themes.found_known', { id: found.id, version: found.version }) : t('themes.found_other', { id: found.id, version: found.version })}
-            </div>
-            {found.installed && <div style={{ font: `12px ${sans}`, color: cream(0.6) }}>{t('themes.replaces', { version: found.installed.version })}</div>}
-            {!found.known && (<label style={{ display: 'flex', flexDirection: 'column', gap: 5, font: `12px ${sans}`, color: cream(0.75) }}>
-                {t('themes.digest_other')}
-                <input value={digest} onChange={(e) => setDigest(e.target.value)} placeholder={t('themes.digest_placeholder')} style={field}/>
-                {digest.trim() !== '' && !matches && <span style={{ color: '#E58C7A' }}>{t('themes.digest_mismatch')}</span>}
-              </label>)}
-            {found.hosts.map((h) => (<label key={h} style={{ display: 'flex', gap: 8, alignItems: 'center', font: `12px ${sans}`, color: cream(0.75) }}>
-                <input type="checkbox" checked={hosts.includes(h)} onChange={(e) => setHosts((now) => e.target.checked ? [...now, h] : now.filter((x) => x !== h))}/>
-                {t('themes.allow_host', { host: h })}
-              </label>))}
-            {found.gigabytes > 0 && (<label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', font: `13px/1.5 ${sans}`, color: CREAM }}>
-                <input type="checkbox" checked={filesNow} onChange={(e) => setFilesNow(e.target.checked)} style={{ marginTop: 3 }}/>
-                <span>
-                  <span style={{ fontWeight: 700 }}>{t('themes.files_now', { gb: found.gigabytes })}</span>
-                  <span className="theme-first-install" style={{ display: 'block', color: AMBER, fontWeight: 700, marginTop: 4 }}>
-                    {plan.cost !== null
-                ? t('themes.first_install', { gb: found.gigabytes, min: plan.minutes, cost: dollars(plan.cost) })
-                : t('themes.first_install_unpriced', { gb: found.gigabytes, min: plan.minutes })}
-                  </span>
-                  <span style={{ display: 'block', color: cream(0.7), fontStyle: 'italic', marginTop: 2 }}>
-                    {t('themes.drive_grows', { gb: found.gigabytes, monthly: dollars(plan.monthly) })}
-                  </span>
-                </span>
-              </label>)}
-            <div>
-              <button type="button" disabled={busy !== '' || !matches || !allHosts} onClick={() => void install()} style={{ ...primaryBtn, opacity: busy !== '' || !matches || !allHosts ? 0.4 : 1 }}>
-                {busy === 'install' ? t('themes.installing') : t('themes.install')}
-              </button>
-            </div>
-          </div>)}
-        {error && <div role="alert" style={{ font: `12px ${sans}`, color: '#E58C7A' }}>{error}</div>}
+        {found && plan && (<ThemeDrop
+            found={found}
+            label={meta?.categories?.[found.id]?.label ?? found.id}
+            digest={digest} onDigest={setDigest}
+            hosts={hosts} onHosts={setHosts}
+            cost={{ minutes: plan.minutes, cost: plan.cost !== null ? dollars(plan.cost) : null, monthly: dollars(plan.monthly), hourly: typeof hourly === 'number' ? dollars(hourly) : null }}
+            busy={busy === 'install'}
+            error={error}
+            onInstall={() => void install()}
+            onCancel={() => { setFound(null); setDigest(''); setError(''); }}/>)}
+        {error && !found && <div role="alert" style={{ font: `12px ${sans}`, color: '#E58C7A' }}>{error}</div>}
       </section>
     </div>);
 }

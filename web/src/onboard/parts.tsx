@@ -489,7 +489,7 @@ export function Entry({ label, value, onChange, placeholder, secret, stored, onR
           font: `15px ${type.machine}`,
           color: ink(0.95),
           background: ground.sunk,
-          border: `1px solid ${focused ? ink(0.42) : ink(0.13)}`,
+          border: `1px solid ${focused ? ink(0.62) : ink(0.13)}`,
           borderRadius: 3,
           padding: '15px 16px',
           outline: 'none',
@@ -534,7 +534,7 @@ export function Entry({ label, value, onChange, placeholder, secret, stored, onR
           rel="noreferrer noopener"
           style={{
             font: `13px ${type.ui}`,
-            color: ink(0.45),
+            color: ink(0.62),
             textDecorationColor: ink(0.2),
             textUnderlineOffset: 4,
             alignSelf: 'flex-start',
@@ -544,7 +544,7 @@ export function Entry({ label, value, onChange, placeholder, secret, stored, onR
         </a>
       )}
       {hint !== undefined && hint !== '' && (
-        <span style={{ font: `13px/1.55 ${type.ui}`, color: ink(0.42) }}>{hint}</span>
+        <span style={{ font: `13px/1.55 ${type.ui}`, color: ink(0.62) }}>{hint}</span>
       )}
       {shadowed !== undefined && shadowed.length > 0 && (
         <span style={{ font: `13px/1.55 ${type.ui}`, color: sev.attention }}>
@@ -916,7 +916,7 @@ export function Installing({ step, done, total, seconds, budget, note, detail, h
         <span style={{ font: `16px/1.55 ${type.ui}`, color: ink(0.92) }}>{step}</span>
         <span style={{
           font: `13px ${type.machine}`,
-          color: ink(0.42),
+          color: ink(0.62),
           fontVariantNumeric: 'tabular-nums',
         }}>
           {total > 0 ? `step ${Math.min(done + 1, total)} of ${total} · ` : ''}{elapsed}
@@ -934,7 +934,7 @@ export function Installing({ step, done, total, seconds, budget, note, detail, h
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{
             display: 'flex', gap: 26, flexWrap: 'wrap',
-            font: `13px ${type.machine}`, color: ink(0.45),
+            font: `13px ${type.machine}`, color: ink(0.62),
             fontVariantNumeric: 'tabular-nums',
           }}>
             <span><b style={{ color: ink(0.9), fontWeight: 500 }}>{gbDone.toFixed(2)}</b> of {gbTotal.toFixed(2)} GB</span>
@@ -1075,7 +1075,7 @@ export function Waiting({ says, since }: { says: string, since: number }) {
       <div
         style={{
           font: `13px ${type.machine}`,
-          color: ink(0.42),
+          color: ink(0.62),
           fontVariantNumeric: 'tabular-nums',
         }}
       >

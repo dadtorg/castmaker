@@ -600,7 +600,7 @@ def _pip_install(python: Path, requirements: Path, say: Callable[[str], None]) -
 def apply(found: dict, evaluation: dict, the_plan: dict, *, data_root: Path,
           credentials: dict[str, str], say: Callable[[str], None] = lambda s: None,
           wait: bool = True, token: str = "", sleep: Callable[[float], None] = time.sleep,
-          python: Path | None = None) -> dict:
+          python: Path | None = None, events: Callable[[dict], None] | None = None) -> dict:
     """Do the plan. Writes a receipt of every file, folder and package it added."""
     if the_plan["refused"]:
         raise AdoptError(the_plan["refused"][0])
@@ -626,6 +626,8 @@ def apply(found: dict, evaluation: dict, the_plan: dict, *, data_root: Path,
             def progress(event: dict) -> None:
                 if event.get("phase") in ("installing", "verifying"):
                     say(f"Downloading {event.get('path', '')}")
+                if events is not None:
+                    events(event)
 
             module.run_manifest(manifest, progress, lambda: False, models_dir=root,
                                 credentials=credentials, accepted_origins=hosts)
@@ -658,7 +660,8 @@ def apply(found: dict, evaluation: dict, the_plan: dict, *, data_root: Path,
     receipt["restart_needed"] = bool(evaluation["missing_packs"])
     _write(receipt_path, receipt)
     if receipt["restart_needed"] and wait:
-        wait_for_nodes(found["url"], token, _classes_for(evaluation["missing_packs"]), say=say, sleep=sleep)
+        wait_for_nodes(found["url"], token, _classes_for(evaluation["missing_packs"]), say=say, sleep=sleep,
+                       moment=(lambda name: events({"phase": "restart", "moment": name})) if events else None)
         receipt["restart_needed"] = False
         _write(receipt_path, receipt)
     return receipt
@@ -669,20 +672,28 @@ def _classes_for(pack_names: list[str]) -> set[str]:
 
 
 def wait_for_nodes(url: str, token: str, classes: set[str], *, say: Callable[[str], None],
-                   sleep: Callable[[float], None] = time.sleep, limit: float = RESTART_WAIT_SECONDS) -> None:
-    """Wait for the operator to restart ComfyUI, until the new nodes answer."""
+                   sleep: Callable[[float], None] = time.sleep, limit: float = RESTART_WAIT_SECONDS,
+                   moment: Callable[[str], None] | None = None) -> None:
+    """Wait for the operator to restart ComfyUI, until the new nodes answer.
+
+    `moment` hears where the restart stands: waiting, stopped, back, failed, loaded.
+    """
+    tell = moment or (lambda name: None)
     deadline = time.monotonic() + limit
     went_down = False
     while time.monotonic() < deadline:
         try:
             info = _request(url, "/object_info", token, 30.0)
             if classes <= set(info):
+                tell("loaded")
                 say("ComfyUI is back with the new nodes")
                 return
+            tell("waiting" if not went_down else "failed")
             say("Restart ComfyUI now. Castmaker carries on when it is back."
                 if not went_down else "ComfyUI is back, but the new nodes did not load. Check its console for an error.")
         except Unreachable:
             went_down = True
+            tell("stopped")
             say("ComfyUI is stopped. Start it again.")
         except AdoptError:
             pass

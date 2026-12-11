@@ -190,6 +190,10 @@ export function cardsFor(ladder: Ladder): Card[] {
   for (const id of ['stocked', 'first']) {
     const stage = byId.get(id)
     if (stage === undefined) continue
+    if (id === 'stocked' && renderer?.mode === 'local' && ladder.local !== undefined && ladder.local !== null) {
+      // Your own ComfyUI: can its card run Krea 2 (LocalComfy.tsx LocalCard), before the approval.
+      out.push({ id: 'local.card', stage: id, eyebrow: stage.label, question: '', fields: [], checks: [], headline: '' })
+    }
     out.push({
       id,
       stage: id,

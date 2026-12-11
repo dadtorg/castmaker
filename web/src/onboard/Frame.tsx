@@ -179,9 +179,9 @@ export function Frame({ step, of, eyebrow: label, question, lede, children, foot
             position: 'fixed',
             left: 14,
             bottom: 7,
-            font: `10px ${type.machine}`,
+            font: `13px ${type.machine}`,
             letterSpacing: '.08em',
-            color: ink(0.4),
+            color: ink(0.6),
                                                                                
                                                                                
                                                                              

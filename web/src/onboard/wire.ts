@@ -119,7 +119,53 @@ export interface Stage {
   frame?: string
 }
 
+/** One ComfyUI answering on this computer (server/local_comfy.py discover). */
+export interface FoundComfy {
+  url: string
+  address: string
+  version: string
+  install: 'desktop' | 'portable' | 'manual'
+  python: string
+  card: string
+  card_type: string
+  memory_gb: number
+  models: string
+  nodes: string
+  local: boolean
+  chosen: boolean
+}
+
+/** What the own-ComfyUI setup screens draw (server/local_comfy.py view). */
+export interface LocalView {
+  found: FoundComfy[]
+  configured: string
+  install?: 'desktop' | 'portable' | 'manual'
+  card: {
+    name: string
+    kind: 'nvidia' | 'apple' | 'other' | 'none'
+    memory_gb: number
+    need_gb: number
+    verdict: 'ready' | 'small' | 'apple' | 'none'
+    disk_free_gb: number
+    disk_need_gb: number
+    disk_ok: boolean
+  } | null
+  approve: {
+    files: { name: string, folder: string, bytes: number }[]
+    packs: { name: string, folder: string }[]
+    packages: { added: string[], kept: string[] } | null
+    kept: number
+    bytes: number
+    restart: boolean
+    refused: string[]
+    ready: boolean
+  } | null
+  can_fix: string
+  error: string
+}
+
 export interface Ladder {
+  local?: LocalView | null
                                                                          
                                                                      
   jobs?: string[]

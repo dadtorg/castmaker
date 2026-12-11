@@ -81,10 +81,10 @@ export const MEASURE = 560
                                                                              
                
 export const eyebrow = {
-  font: `600 10px ${type.machine}`,
+  font: `600 13px ${type.machine}`,
   letterSpacing: '.24em',
   textTransform: 'uppercase' as const,
-  color: ink(0.34),
+  color: ink(0.62),
 }
 
                                                                                
@@ -92,7 +92,7 @@ export const eyebrow = {
                                       
 export function button(kind: 'forward' | 'quiet', off = false) {
   const base = {
-    font: `600 12px ${type.ui}`,
+    font: `600 13px ${type.ui}`,
     letterSpacing: '.06em',
     padding: '13px 26px',
     borderRadius: 2,

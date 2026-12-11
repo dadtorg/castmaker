@@ -49,6 +49,10 @@ def test_inspect_reads_the_digest_and_install_needs_it(studio, tmp_path):
     source, digest = sealed_copy(tmp_path)
     seen = client.post('/api/studio/themes/inspect', json={'path': str(source)}).json()
     assert (seen['id'], seen['digest']) == ('example', digest)
+    # The drop box: each file it adds or reuses, and the card's need (ThemeDrop.tsx).
+    assert {'renderer', 'files', 'need_gb', 'card', 'adds_gigabytes'} <= set(seen)
+    assert all({'name', 'folder', 'bytes', 'have'} <= set(one) for one in seen['files'])
+    assert seen['need_gb'] > 0
     wrong = client.post('/api/studio/themes/install', json={'path': str(source), 'sha256': '0' * 64})
     assert wrong.status_code == 422
     done = client.post('/api/studio/themes/install', json={'path': str(source), 'sha256': digest, 'accept_hosts': seen['hosts']})

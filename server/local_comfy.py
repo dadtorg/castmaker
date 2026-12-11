@@ -7,8 +7,11 @@ to restart ComfyUI.
 """
 from __future__ import annotations
 
+import json
+import shutil
 import time
-from pathlib import Path
+import urllib.parse
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from installer import environment, runtime
@@ -159,11 +162,250 @@ def fix(settings: dict[str, str], progress: Any) -> dict[str, Any]:
         raise adopt.AdoptError(reason)
     url, token = _address(settings)
     progress.allow(adopt.RESTART_WAIT_SECONDS + 3600)
+    files = [{"name": Path(s["path"]).name, "folder": _folder(assessed["plan"], s["path"]),
+              "bytes": s["bytes"], "path": s["path"], "done": 0}
+             for s in assessed["plan"]["steps"] if s["kind"] == "model" and s["state"] == "download"]
+    total = sum(f["bytes"] for f in files)
+    held = {"phase": "download", "rate": 0.0, "connections": 0, "moment": "waiting"}
+
+    def publish() -> None:
+        done = sum(f["done"] for f in files)
+        progress.detail(phase=held["phase"], gb_done=round(done / 1e9, 2), gb_total=round(total / 1e9, 2),
+                        mbps=round(held["rate"] / 1e6, 1), connections=held["connections"],
+                        moment=held["moment"], install=_install_kind(assessed["survey"]),
+                        files=json.dumps([{k: f[k] for k in ("name", "folder", "bytes", "done")} for f in files]))
+
+    def events(event: dict) -> None:
+        if event.get("phase") == "restart":
+            held["phase"], held["moment"] = "restart", str(event.get("moment") or "waiting")
+            publish()
+            return
+        path = event.get("path")
+        one = next((f for f in files if f["path"] == path), None)
+        if one is None:
+            return
+        if event.get("phase") in ("verified", "verifying", "installing"):
+            one["done"] = one["bytes"]
+        elif "completed_bytes" in event:
+            one["done"] = int(event["completed_bytes"])
+        held["rate"] = float(event.get("bytes_per_second") or held["rate"] if event.get("phase") == "downloading" else 0.0)
+        held["connections"] = int(event.get("connections") or 0)
+        publish()
+
+    publish()
     try:
         receipt = adopt.apply(assessed["survey"], assessed["evaluation"], assessed["plan"],
                               data_root=data_root(settings), credentials=credentials(settings),
-                              say=progress.say, token=token)
+                              say=progress.say, token=token, events=events)
     finally:
         forget()
     return {"models": len(receipt["models"]), "nodes": len(receipt["nodes"]),
             "packages": receipt["packages"]}
+
+
+# ------------------------------------------------------------------ setup screens
+
+PORTS = (8188, 8000, 8189, 8190, 8001)
+KREA2_MEMORY_GB = 22.0   # what Krea 2 needs at full quality, in the GB ComfyUI reports (an L4 reports 24.1)
+_FOUND_SECONDS = 5.0
+_found: tuple[float, tuple, list[dict]] | None = None
+_PACKAGES_SECONDS = 600.0
+_packages: dict[tuple, tuple[float, dict | None]] = {}
+
+
+def _install_kind(found: dict) -> str:
+    """How this ComfyUI was installed, read from how it was started."""
+    argv = " ".join(found.get("argv") or [])
+    if any(mark in argv for mark in ("Comfy Desktop", "comfyui-electron", "ComfyUI.app", "@comfyorg")):
+        return "desktop"
+    if found.get("embedded_python"):
+        return "portable"
+    return "manual"
+
+
+def discover(settings: dict[str, str]) -> list[dict]:
+    """Every ComfyUI answering on this computer: the configured address first, then the usual ports."""
+    global _found
+    from installer.local_comfy import adopt
+
+    configured = str(settings.get("COMFY_URL") or "").strip().rstrip("/")
+    token = environment.value(settings, "COMFY_TOKEN")
+    key = (configured, token)
+    if _found is not None and _found[1] == key and time.monotonic() - _found[0] < _FOUND_SECONDS:
+        return _found[2]
+    candidates = [configured] if configured else []
+    candidates += [f"http://127.0.0.1:{port}" for port in PORTS]
+    out: list[dict] = []
+    seen: set[str] = set()
+    for url in candidates:
+        if url in seen:
+            continue
+        seen.add(url)
+        try:
+            stats = adopt._request(url, "/system_stats", token if url == configured else "", 1.5)
+        except adopt.AdoptError:
+            continue
+        system = stats.get("system") or {} if isinstance(stats, dict) else {}
+        if not system.get("comfyui_version") and not stats.get("devices"):
+            continue
+        try:
+            folders = adopt._request(url, "/internal/folder_paths", token if url == configured else "", 2.0)
+        except adopt.AdoptError:
+            folders = None
+        devices = [d for d in stats.get("devices") or [] if isinstance(d, dict)]
+        card = next((d for d in devices if str(d.get("type", "")) not in ("cpu", "")), None)
+        found = {"argv": system.get("argv") or [], "embedded_python": bool(system.get("embedded_python"))}
+        models = nodes = ""
+        if isinstance(folders, dict):
+            for name in ("checkpoints", "loras", "vae"):
+                paths = folders.get(name) or []
+                if not paths:
+                    continue
+                # ComfyUI's own paths: a Windows ComfyUI answers with backslashes whatever reads them.
+                kind = PureWindowsPath if "\\" in paths[0] else PurePosixPath
+                if kind(paths[0]).name == name:
+                    models = str(kind(paths[0]).parent)
+                    break
+            nodes = str((folders.get("custom_nodes") or [""])[0])
+        out.append({
+            "url": url,
+            "address": urllib.parse.urlsplit(url).netloc,
+            "version": str(system.get("comfyui_version") or ""),
+            "install": _install_kind(found),
+            "python": str(system.get("python_version") or "").split(" ")[0],
+            "card": _short_card(str(card.get("name", ""))) if card else "",
+            "card_type": str(card.get("type", "")) if card else "cpu",
+            "memory_gb": round(float(card.get("vram_total") or 0) / 1e9, 1) if card else 0.0,
+            "models": models,
+            "nodes": nodes,
+            "local": adopt.is_local(url),
+            "chosen": url == configured,
+        })
+    _found = (time.monotonic(), key, out)
+    return out
+
+
+def _short_card(name: str) -> str:
+    """A device name as people say it: 'cuda:0 NVIDIA GeForce RTX 4090 : cudaMallocAsync' is 'NVIDIA GeForce RTX 4090'."""
+    import re
+    text = re.sub(r"^(?:cuda|mps|xpu|npu):\d+\s*", "", name).split(" : ")[0].strip()
+    return "Apple graphics" if text in ("", "mps") else text
+
+
+def card(assessed: dict, *, need_bytes: int) -> dict:
+    """Can this ComfyUI's card run Krea 2, and is there room for the files."""
+    found = assessed["survey"]
+    gpu = next((d for d in found["devices"] if d["type"] not in ("cpu", "")), None)
+    kind = "none" if gpu is None else "apple" if gpu["type"] == "mps" else "nvidia" if gpu["type"] == "cuda" else "other"
+    memory = float(gpu["vram_gb"]) if gpu else 0.0
+    free = 0.0
+    root = assessed["plan"].get("models_root") or ""
+    if root and found["local"]:
+        probe = Path(root)
+        while not probe.exists() and probe != probe.parent:
+            probe = probe.parent
+        try:
+            free = shutil.disk_usage(probe).free / 1e9
+        except OSError:
+            free = 0.0
+    fits = kind == "apple" or memory >= KREA2_MEMORY_GB
+    verdict = ("ready" if kind in ("nvidia", "other") and fits else "apple" if kind == "apple"
+               else "none" if kind == "none" else "small")
+    return {"name": _short_card(gpu["name"]) if gpu else "No graphics card", "kind": kind,
+            "memory_gb": round(memory, 1), "need_gb": KREA2_MEMORY_GB, "verdict": verdict,
+            "disk_free_gb": round(free, 1), "disk_need_gb": round(need_bytes / 1e9, 2),
+            "disk_ok": free == 0.0 or free * 1e9 >= need_bytes}
+
+
+def _folder(the_plan: dict, path: str) -> str:
+    """The folder a file lands in, as ComfyUI's own models folder plus its subfolder."""
+    root = the_plan.get("models_root") or ""
+    sep = "\\" if "\\" in root else "/"
+    return "models" + sep + path.split("/", 1)[0]
+
+
+def _requirements(pack: dict) -> list[str] | None:
+    """A node pack's requirements at its pinned commit, read without installing it."""
+    from installer.local_comfy import adopt
+
+    parts = urllib.parse.urlsplit(pack.get("repo", ""))
+    if parts.netloc != "github.com":
+        return None
+    owner_repo = parts.path.strip("/")
+    try:
+        body = adopt._download(f"https://raw.githubusercontent.com/{owner_repo}/{pack['commit']}/requirements.txt", timeout=10)
+    except Exception:  # noqa: BLE001 -- a pack with no list, or no network: the screen says less
+        return None
+    return [line.split("#", 1)[0].strip() for line in body.decode("utf-8", "replace").splitlines()
+            if line.split("#", 1)[0].strip()]
+
+
+def packages(assessed: dict) -> dict | None:
+    """Python packages the missing node packs add, and the ones already there that stay as they are."""
+    from installer.local_comfy import adopt
+
+    missing = [s["name"] for s in assessed["plan"]["steps"] if s["kind"] == "node" and s["state"] == "install"]
+    if not missing or not assessed["survey"]["local"]:
+        return None
+    key = (assessed["survey"]["url"], tuple(missing))
+    held = _packages.get(key)
+    if held is not None and time.monotonic() - held[0] < _PACKAGES_SECONDS:
+        return held[1]
+    result: dict | None = None
+    try:
+        packs = {p["name"]: p for p in adopt.node_packs()}
+        wanted: list[str] = []
+        for name in missing:
+            pack = packs.get(name)
+            if pack is None or pack["kind"] != "archive":
+                continue
+            listed = _requirements(pack)
+            if listed is None:
+                raise adopt.AdoptError("no list")
+            wanted += listed
+        python = adopt.listening_python(assessed["survey"]["url"])
+        if python is not None:
+            have = adopt._freeze(adopt.installer_for(python))
+            added, kept = [], []
+            for line in wanted:
+                name = adopt._requirement_name(line)
+                pin = have.get(name) or next((have[a] for a in adopt.SAME_MODULE.get(name, ()) if a in have), None)
+                (kept if pin else added).append(pin.replace("==", " ") if pin else name)
+            result = {"added": sorted(set(added)), "kept": sorted(set(kept))}
+    except Exception:  # noqa: BLE001 -- the approval says packages come with the pack instead
+        result = None
+    _packages[key] = (time.monotonic(), result)
+    return result
+
+
+def approval(assessed: dict) -> dict:
+    """What Fix it for me will put in this ComfyUI, for the person to approve first."""
+    the_plan, evaluation = assessed["plan"], assessed["evaluation"]
+    files = [{"name": Path(s["path"]).name, "folder": _folder(the_plan, s["path"]), "bytes": s["bytes"]}
+             for s in the_plan["steps"] if s["kind"] == "model" and s["state"] == "download"]
+    packs = [{"name": s["name"], "folder": "custom_nodes"}
+             for s in the_plan["steps"] if s["kind"] == "node" and s["state"] == "install"]
+    present = [s for s in the_plan["steps"] if s["kind"] == "model" and s["state"] == "present"]
+    return {"files": files, "packs": packs, "packages": packages(assessed),
+            "kept": len(present), "bytes": sum(f["bytes"] for f in files),
+            "restart": bool(packs) or any(s["kind"] == "node" and s["state"] == "present" for s in the_plan["steps"]),
+            "refused": list(the_plan["refused"]), "ready": bool(evaluation["ready"])}
+
+
+def view(settings: dict[str, str]) -> dict:
+    """Everything the local setup screens draw: what answers, the card, and what Fix it for me will add."""
+    found = discover(settings)
+    configured = str(settings.get("COMFY_URL") or "").strip()
+    out: dict[str, Any] = {"found": found, "configured": configured, "card": None, "approve": None,
+                           "can_fix": "", "error": ""}
+    if not configured:
+        return out
+    assessed = assess(settings)
+    if assessed.get("error"):
+        out["error"] = assessed["error"]
+        return out
+    out["approve"] = approval(assessed)
+    out["card"] = card(assessed, need_bytes=out["approve"]["bytes"])
+    out["install"] = _install_kind(assessed["survey"])
+    out["can_fix"] = can_fix(assessed)
+    return out

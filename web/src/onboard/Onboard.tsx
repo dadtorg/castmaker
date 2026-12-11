@@ -53,6 +53,7 @@ import type { Line } from './connections.ts'
 import { useSetup } from './wire.ts'
 import { Refused, foreignDetailOf } from './wire.ts'
 import type { ForeignRow } from './wire.ts'
+import { LocalApprove, LocalCard, LocalFound, LocalWorking } from './LocalComfy.tsx'
 import { StudioHandoff, LocalPreparation, freshStudioStart, useOpenStudio } from './StudioHandoff.tsx'
 import type { ReactNode } from 'react'
 import type { Action, Check, JobState, Ladder, PodState, Preflight, Stage } from './wire.ts'
@@ -553,6 +554,28 @@ export function Onboard({ onStudio, entry, cameFrom }: { onStudio?: () => void, 
                                                                             
                                                       
   const showingEnded = ended[0]
+  if (showingEnded !== undefined && showingEnded.kind === 'adopt') {
+    return (
+      <>{banner}
+        <LocalWorking job={showingEnded} version={version} step={4} of={6} fetchReport={report}
+          onDismiss={() => {
+            const kind = showingEnded.kind
+            setEnded((waiting) => waiting.filter((one) => one.kind !== kind))
+            setWorking(null)
+            if (showingEnded.state === 'done') {
+              const list = ladder === null ? [] : cardsFor(ladder)
+              const first = list.findIndex((one) => one.stage === 'first')
+              if (first >= 0) setAt(first)
+            }
+            setWorldMoved((n) => n + 1)
+            void reload()
+            void forget(kind).catch((cause: unknown) => {
+              trace('forget_failed', { kind, ...shapeOf(cause) })
+            })
+          }} />
+      </>
+    )
+  }
   if (showingEnded !== undefined) {
     return (
       <>{banner}
@@ -589,6 +612,21 @@ export function Onboard({ onStudio, entry, cameFrom }: { onStudio?: () => void, 
             })
           }}
         />
+      </>
+    )
+  }
+  if (working !== null && working.kind === 'adopt' && (working.running || (working.state === 'failed' && working.earlier !== true))) {
+    return (
+      <>{banner}
+        <LocalWorking job={working} version={version} step={4} of={6} fetchReport={report}
+          onDismiss={working.running ? undefined : () => {
+            setWorking(null)
+            setWorldMoved((n) => n + 1)
+            void reload()
+            void forget(working.kind).catch((cause: unknown) => {
+              trace('forget_failed', { kind: working.kind, ...shapeOf(cause) })
+            })
+          }} />
       </>
     )
   }
@@ -684,6 +722,46 @@ export function Onboard({ onStudio, entry, cameFrom }: { onStudio?: () => void, 
                                                                           
                                                                           
                                                    
+  const local = ladder.local ?? null
+  if (local !== null && stage.mode === 'local' && card.id === 'renderer.address') {
+    return <>{banner}<LocalFound
+      local={local}
+      field={card.fields.find((one) => one.name === 'COMFY_URL')}
+      probe={card.action}
+      warn={card.checks.find((one) => one.id === 'renderer.exposure')?.value ?? ''}
+      step={1} of={6} version={version}
+      busy={busy !== ''} said={said}
+      onSave={(values, then) => act('save', 'Testing', async () => {
+        await save(values)
+        if (then !== undefined) await perform(then)
+      })}
+      onReload={() => { void reload() }}
+      onNext={() => { setSaid(''); setAt((was) => Math.min(was + 1, cards.length - 1)) }}
+      onBack={() => { setSaid(''); setAt((was) => Math.max(0, was - 1)) }}
+    /></>
+  }
+  if (local !== null && card.id === 'local.card') {
+    return <>{banner}<LocalCard
+      local={local} step={2} of={6} version={version}
+      onNext={() => setAt((was) => Math.min(was + 1, cards.length - 1))}
+      onBack={() => setAt((was) => Math.max(0, was - 1))}
+      onRent={() => {
+        const choose_at = cards.findIndex((one) => one.id === 'renderer.choose')
+        void act('mode', 'Setting that up', () => choose('renderer', 'rented'))
+          .then((kept) => { if (kept && choose_at >= 0) setAt(choose_at) })
+      }}
+    /></>
+  }
+  if (local !== null && card.id === 'stocked' && cards.some((one) => one.id === 'local.card')) {
+    return <>{banner}<LocalApprove
+      local={local} fields={card.fields} action={card.action}
+      step={3} of={6} version={version} busy={busy !== ''} said={said}
+      onSave={(values) => act('save', 'Saving', () => save(values))}
+      onRun={(action) => void act(action.id, waitingWord(action), () => perform(action))}
+      onNext={() => { setSaid(''); setAt((was) => Math.min(was + 1, cards.length - 1)) }}
+      onBack={() => { setSaid(''); setAt((was) => Math.max(0, was - 1)) }}
+    /></>
+  }
   if (card.stage === 'first' && done) {
     return (
       <>{banner}

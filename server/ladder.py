@@ -474,9 +474,19 @@ def build(settings: dict[str, str], *, this_host: str) -> dict[str, object]:
         "config_read_only": config_host != "" and config_host != this_host,
         "restart_hint": restart_hint(settings),
         "writer_tested": _writer_tested(settings),
+        "local": _local_view(settings) if mode == "local" else None,
 
         "version": running_version(),
     }
+
+def _local_view(settings: dict[str, str]) -> dict[str, object] | None:
+    """What the own-ComfyUI screens draw (server/local_comfy.py view)."""
+    from server import local_comfy
+    try:
+        return local_comfy.view(settings)
+    except Exception as exc:  # noqa: BLE001 -- the screens say it rather than the whole ladder failing
+        return {"found": [], "configured": "", "card": None, "approve": None, "can_fix": "",
+                "error": f"Castmaker could not read your ComfyUI: {exc.__class__.__name__}."}
 
 def _writer_tested(settings: dict[str, str]) -> bool:
     """"""
