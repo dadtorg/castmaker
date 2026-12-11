@@ -29,6 +29,8 @@ Themes install from the command line ([Themes](../../../../themes.md)); these ro
 | POST | `/api/studio/themes/inspect` | `theme_inspect` |  |  | 200 |
 | POST | `/api/studio/themes/install` | `theme_install` |  |  | 200 |
 | POST | `/api/studio/themes/prepare` | `theme_prepare` |  |  | 200 |
+| POST | `/api/studio/themes/update` | `theme_update` |  |  | 200 |
+| GET | `/api/studio/themes/updates` | `theme_updates_check` |  | `fresh` | 200 |
 | POST | `/api/studio/themes/upload` | `theme_upload` |  |  | 200 |
 | GET | `/api/studio/writer-models` | `read_writer_models` |  |  | 200 |
 | GET | `/api/themes/readiness` | `theme_readiness` |  |  | 200 |

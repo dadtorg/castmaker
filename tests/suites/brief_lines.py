@@ -50,6 +50,17 @@ def test_a_good_file_serves_shipped_lines_only_and_no_notes():
     assert set(served['lines'][0]) == {'id', 'text', 'fits'}
     assert [axis['key'] for axis in served['axes']] == ['look', 'mood']
 
+def test_a_file_may_name_the_frame_shapes_its_moments_were_written_for():
+    doc, pack = _small()
+    pack['render'] = {'aspect_ratios': ['9:16', '16:9']}
+    assert 'moments_ratios' not in brief_lines.served(brief_lines.parse(doc, pack))
+    doc['moments_ratios'] = ['9:16']
+    assert brief_lines.served(brief_lines.parse(doc, pack))['moments_ratios'] == ['9:16']
+    for bad in ([], ['4:3'], ['9:16', '9:16'], '9:16', [916]):
+        doc['moments_ratios'] = bad
+        with pytest.raises(brief_lines.Refused, match='moments_ratios'):
+            brief_lines.parse(doc, pack)
+
 def test_a_file_of_candidates_has_no_dice():
     doc, pack = _small()
     doc['lines'][0]['status'] = 'candidate'

@@ -374,6 +374,7 @@ export function SceneDrawer({ sceneId }: {
                 place: (scene.locations ?? []).some(locationIsAuthored),
                 opening: vocab.set_form?.freedom?.dice === 'opening' && !!scene.set_variant
                     && scene.set_variant === vocab.set_form.freedom.variant,
+                aspect: scene.aspect_ratio,
             }} onRun={runBrief} onClose={() => setBriefOpen(false)}/>)}
     </div>);
 }

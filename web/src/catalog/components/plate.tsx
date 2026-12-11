@@ -495,6 +495,11 @@ export interface BriefContext {
     attributes?: Record<string, unknown>;
     place?: boolean;
     opening?: boolean;
+    aspect?: string;
+}
+export function rollsOpening(lines: BriefLines, context: BriefContext): boolean {
+    const shapes = lines.moments_ratios;
+    return !!context.opening || (!!shapes?.length && !!context.aspect && !shapes.includes(context.aspect));
 }
 function axisValue(source: string, context: BriefContext): unknown {
     if (source === 'outfit.otype')
@@ -517,7 +522,8 @@ export function fittingLines(lines: BriefLines, context: BriefContext): BriefLin
     const kind = context.place && placeless.length ? placeless
         : lines.lines.filter((line) => !line.placeless);
     const rung = kind.filter((line) => (line.fits.intensity ?? []).includes(context.intensity));
-    const sized = rung.filter((line) => line.pool || (!context.opening && line.fits.frames && context.frames !== undefined
+    const opening = rollsOpening(lines, context);
+    const sized = rung.filter((line) => line.pool || (!opening && line.fits.frames && context.frames !== undefined
         && line.fits.frames.includes(context.frames)));
     const atRung = sized.length ? sized : rung.filter((line) => !line.fits.frames);
     for (let kept = asks.length; kept > 0; kept--) {
@@ -561,7 +567,7 @@ export function rollLine(lines: BriefLines, context: BriefContext, current: stri
     }
     const line = fresh[Math.floor(random() * fresh.length)]!;
     seen.add(line.id);
-    return context.opening ? line.text : composeLine(line, context.frames, random);
+    return rollsOpening(lines, context) ? line.text : composeLine(line, context.frames, random);
 }
 export function BriefDice({ lines, context, current, disabled, onRoll }: {
     lines?: BriefLines;

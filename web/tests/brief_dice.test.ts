@@ -6,7 +6,7 @@ import { build } from 'esbuild'
 
 const webRoot = fileURLToPath(new URL('..', import.meta.url))
 const result = await build({
-  stdin: { contents: "export { fittingLines, rollLine, rememberBrief, rememberedBrief } from './src/catalog/components/plate.tsx'", resolveDir: webRoot, loader: 'ts' },
+  stdin: { contents: "export { fittingLines, rollLine, rollsOpening, rememberBrief, rememberedBrief } from './src/catalog/components/plate.tsx'", resolveDir: webRoot, loader: 'ts' },
   bundle: true, write: false, platform: 'node', format: 'cjs', logLevel: 'silent', jsx: 'automatic',
   external: ['react', 'react-dom'], loader: { '.css': 'empty', '.svg': 'empty', '.png': 'empty' },
 })
@@ -14,7 +14,7 @@ const store = new Map();
 (globalThis as any).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) }
 const module: { exports: Record<string, any> } = { exports: {} }
 new Function('module', 'exports', 'require', result.outputFiles[0]!.text)(module, module.exports, createRequire(import.meta.url))
-const { fittingLines, rollLine, rememberBrief, rememberedBrief } = module.exports
+const { fittingLines, rollLine, rememberBrief, rememberedBrief, rollsOpening } = module.exports
 
 const line = (id: string, intensity: number[], extra = {}) => ({ id, text: `text ${id}`, fits: { intensity, ...extra } })
 const lines = (...rows: any[]) => ({
@@ -105,4 +105,19 @@ test('an opening roll gives the opening alone and never a directed line', () => 
   assert.deepEqual(ids(fittingLines(plain, { intensity: 4, frames: 8, opening: true })), ['short'])
   assert.deepEqual(ids(fittingLines(plain, { intensity: 4, frames: 8 })), ['directed'])
   assert.match(rollLine(set, { intensity: 4, frames: 8 }, ''), /^text (pool|directed)/)
+})
+
+test('a frame shape the moments were not written for rolls the opening alone', () => {
+  const pool = { moments: ['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'], close: ['c0', 'c1', 'c2'], end: ['e0', 'e1'] }
+  const rows = [line('short', [4]), { ...line('pool', [4]), pool }, line('directed', [4], { frames: [8] })]
+  const tall = { ...lines(...rows), moments_ratios: ['9:16'] }
+  assert.deepEqual(ids(fittingLines(tall, { intensity: 4, frames: 8, aspect: '9:16' })), ['directed', 'pool'])
+  assert.deepEqual(ids(fittingLines(tall, { intensity: 4, frames: 8, aspect: '16:9' })), ['pool'])
+  const poolOnly = { ...lines({ ...line('pool', [4]), pool }), moments_ratios: ['9:16'] }
+  assert.equal(rollLine(poolOnly, { intensity: 4, frames: 8, aspect: '9:16' }, '').split('\n').length, 9)
+  assert.equal(rollLine(poolOnly, { intensity: 4, frames: 8, aspect: '16:9' }, ''), 'text pool')
+  assert.equal(rollsOpening(tall, { intensity: 4, aspect: '16:9' }), true)
+  assert.equal(rollsOpening(tall, { intensity: 4, aspect: '9:16' }), false)
+  assert.equal(rollsOpening(tall, { intensity: 4 }), false)
+  assert.equal(rollsOpening(lines(...rows), { intensity: 4, aspect: '16:9' }), false)
 })

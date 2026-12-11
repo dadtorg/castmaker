@@ -9,6 +9,7 @@ MAX_DIRECTED_TEXT = 1600
 FRAMES = 'frames'
 POOL = 'pool'
 PLACELESS = 'placeless'
+MOMENTS_RATIOS = 'moments_ratios'
 POOL_PARTS = {'moments': 8, 'close': 3, 'end': 2}
 MAX_OPENING = 480
 MAX_MOMENT = 240
@@ -138,11 +139,15 @@ def compose(line: dict, frames: int, random) -> str:
     return '\n'.join([line['text'], *(f'Frame {i}: {m}' for i, m in enumerate(moments, 1))])
 
 def parse(doc: object, pack: dict) -> dict:
-    if not isinstance(doc, dict) or set(doc) != _FILE_KEYS:
-        raise Refused(f'the file holds exactly {sorted(_FILE_KEYS)}')
+    if not isinstance(doc, dict) or not _FILE_KEYS <= set(doc) or set(doc) - _FILE_KEYS - {MOMENTS_RATIOS}:
+        raise Refused(f'the file holds {sorted(_FILE_KEYS)}, and may name `{MOMENTS_RATIOS}`')
     if doc['schema_version'] != SCHEMA_VERSION:
         raise Refused(f'schema_version must be {SCHEMA_VERSION}')
     axes = _check_axes(doc['axes'], pack)
+    if MOMENTS_RATIOS in doc:
+        ratios, offered = (doc[MOMENTS_RATIOS], (pack.get('render') or {}).get('aspect_ratios') or [])
+        if not isinstance(ratios, list) or not ratios or len(set(map(str, ratios))) != len(ratios) or (not all((isinstance(r, str) and r in offered for r in ratios))):
+            raise Refused(f"`{MOMENTS_RATIOS}` lists the frame shapes the moments were written for, each once, from the setting's render.aspect_ratios {offered}")
     lines = doc['lines']
     if not isinstance(lines, list) or len(lines) > MAX_LINES:
         raise Refused(f'`lines` is a list of at most {MAX_LINES}')
@@ -189,7 +194,7 @@ def served(doc: dict | None) -> dict | None:
     if not lines:
         return None
     axes = [{'key': key, 'source': axis['source'], 'groups': axis['groups']} for key, axis in doc['axes'].items()]
-    return {'axes': axes, 'lines': lines}
+    return {'axes': axes, 'lines': lines, **({MOMENTS_RATIOS: list(doc[MOMENTS_RATIOS])} if MOMENTS_RATIOS in doc else {})}
 
 def line_faults(doc: dict) -> list[str]:
     from .services import prompt_rules

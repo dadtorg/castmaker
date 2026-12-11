@@ -103,7 +103,7 @@
     "docs/src/content/docs/09-api/outfits.md": "f89b00726c564911496a5ee3635e1784444addc8d644f564a934b97ac033982c",
     "docs/src/content/docs/09-api/scenes.md": "2a99c5cdca858b9449be1f77535636972c9e3f6d7c4faf0d8edf460bb47b900d",
     "docs/src/content/docs/09-api/setup.md": "c65fe69494dea0fc43f54bd86e9e1c4a284f9e7adc711626d08454a7f4adad96",
-    "docs/src/content/docs/09-api/worlds.md": "130178479c1cf291efb988c09d88100d5c42660e5982861e9e37aa8aee8925ab",
+    "docs/src/content/docs/09-api/worlds.md": "1d6d6a091cf88eccb9f2efbd8a35cc57a4662a44b460005478ec6df4741ca0fa",
     "docs/src/content/docs/10-safety/fail-closed.md": "77f5b33eaf66183880dbb5025481676bc4a7f325c549355d2394a4842dec4bbf",
     "docs/src/content/docs/10-safety/index.md": "d219d9bc0eb9b2df6a86c1f06944bb4ab30f8893fd06525636565cab075a4640",
     "docs/src/content/docs/10-safety/prompt-laws.md": "e491f5df805b293392ec4be3b45c278123dfdb62928ee5a4ca259af537540cb1",
@@ -148,7 +148,7 @@
     "docs/src/content/docs/user-guide/index.md": "bcfa3ae49cf98c94948e54bc3218cd723a93841efbf2b4acac5f757dc5752529",
     "docs/src/content/docs/user-guide/installation.md": "0fcd63e05b4f2ce11b8179787241569c2190a2a166cf28e5cea81e19d6562ab0",
     "docs/src/content/docs/user-guide/jobs.md": "812ae03b63a7e05c00738cd1cb8c703fba96bfa17fd823c887c7e6f633790620",
-    "docs/src/content/docs/user-guide/scenes.md": "0e91b0491d5e65fb487ba4d4fcd6cd102790efe57856e016b8fed73afeaffd47",
+    "docs/src/content/docs/user-guide/scenes.md": "a3af55925bbd1b016b1d7e9dbad15c54b4ded59ecaff80cb064116e29249860b",
     "docs/src/content/docs/user-guide/settings.md": "d079573030599c27108b84f7f56a842a50607524c1eec85d39efcd0ee7db4fc0",
     "docs/src/content/docs/user-guide/setup.md": "e49ff82464e5d2bf9cc66f43dbd11d4c85a4f78bdd8d9fbbd6d646af2060be39",
     "docs/src/content/docs/user-guide/sharing.md": "ed436d3973b159c346a3d2129fe23c5162671ed465a6f315e6f69fccf981b646",
@@ -158,7 +158,7 @@
     "docs/src/content/docs/user-guide/updating.md": "2d0f5315f915d4e8a0cc801fa06b9433149ef3ab7bb54b281bd2d4152f3230c2",
     "docs/src/content/docs/user-guide/wardrobe.md": "663c14556c0dde07f4afda9a2d60a24682236e6bab9d23e0f01b47b0aa4c6e95",
     "docs/src/styles/docs.css": "30970d298759714df43242a91794d0a8f12ffb476ffe66421b710761f154b99a",
-    "docs/themes.md": "ca6725d1daec573de8299dce1979f7ad6476e8ef0bd07464b9f7c765a970abf1",
+    "docs/themes.md": "6acd16d9c0cfd95efbfacd11bbdee21ad3e4e18146a1b9285d0cf63294ce114a",
     "docs/tsconfig.json": "9919f9049419fabb35cf100d929fdc6d92cad6163d974e104dfd7dbbfd60a0ea"
   },
   "files": {
@@ -651,8 +651,8 @@
       "bytes": 57056
     },
     "09-api/worlds/index.html": {
-      "sha256": "e68a9d4dc71d5f8ea1be15d2f349f4fe62f8372932ae5e86c77ff5cb5cc53a9d",
-      "bytes": 55161
+      "sha256": "5e1ccdd2740aa2fde5a6fdc54495f86138e5ea9521e4e4b741d83fc2c0490208",
+      "bytes": 55523
     },
     "10-safety/fail-closed/index.html": {
       "sha256": "a741e6ac44de5fc494225a2c17ad1237a67c3c20caa0027919e43a91d134ca60",
@@ -955,12 +955,12 @@
       "bytes": 62953
     },
     "reference/themes/index.html": {
-      "sha256": "e6ce9ac0ecac79267c27ebd5bb9b309590d1d6a5a039ef669905e67486b6acc1",
-      "bytes": 76538
+      "sha256": "d0660e88b079306155ea082e16c5b7ac5fe71037b94a763136a8a0b7074d6d29",
+      "bytes": 76882
     },
     "search-index.json": {
-      "sha256": "ce54c2e535ae3b6a0b5e5616e2e60d2b135167333a45f9561ffe00430a22d4b9",
-      "bytes": 419603
+      "sha256": "c728ccc72da00d3d3d5d2b501d3be741b22e3be27052274f28c8f5d0b5105854",
+      "bytes": 420235
     },
     "user-guide/before-you-start/index.html": {
       "sha256": "7d5e06fdf2e611562840ff19aaf8c45abb486677c0737a32b86bd93a7b7fa9f8",
@@ -995,8 +995,8 @@
       "bytes": 55485
     },
     "user-guide/scenes/index.html": {
-      "sha256": "17d452eecbdc131074e2dce671b2eab88acded117e61b3e125881f06667971b3",
-      "bytes": 62056
+      "sha256": "7eda59b82122568e494e67d5c3327e062757fa05bd329b46d2d872c6e42af184",
+      "bytes": 62258
     },
     "user-guide/settings/index.html": {
       "sha256": "0f3ef7621566b49935607f950a707a97b3e5957cc741a1773eade38214757931",

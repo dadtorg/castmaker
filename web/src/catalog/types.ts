@@ -244,6 +244,7 @@ export interface BriefLines {
         };
         placeless?: boolean;
     }[];
+    moments_ratios?: string[];
 }
 export interface CastIssue {
     kind: 'card_archived' | 'outfit_archived';
