@@ -378,15 +378,34 @@ def packages(assessed: dict) -> dict | None:
     return result
 
 
-def approval(assessed: dict) -> dict:
+TOKEN_FOR = {"civitai": "CIVITAI_TOKEN", "huggingface": "HUGGINGFACE_TOKEN"}
+
+
+def _auth_by_path(settings: dict[str, str]) -> dict[str, str]:
+    """Which download service each model file needs a token for ("none" when it needs none)."""
+    from installer.local_comfy import adopt
+    try:
+        lock = adopt.cached_lock(data_root(settings))
+    except Exception:  # noqa: BLE001 -- no lock: the job itself names the missing token
+        return {}
+    return {row["path"]: str(row.get("auth") or "none") for _gid, _wf, rows in adopt._theme_rows(lock) for row in rows}
+
+
+def approval(assessed: dict, settings: dict[str, str] | None = None) -> dict:
     """What Fix it for me will put in this ComfyUI, for the person to approve first."""
     the_plan, evaluation = assessed["plan"], assessed["evaluation"]
+    auth = _auth_by_path(settings) if settings is not None else {}
+    held = credentials(settings) if settings is not None else {}
+    downloading = [s for s in the_plan["steps"] if s["kind"] == "model" and s["state"] == "download"]
+    needs = sorted({auth.get(s["path"], "none") for s in downloading} - {"none"})
+    needs = [service for service in needs if not held.get(service)]
     files = [{"name": Path(s["path"]).name, "folder": _folder(the_plan, s["path"]), "bytes": s["bytes"]}
              for s in the_plan["steps"] if s["kind"] == "model" and s["state"] == "download"]
     packs = [{"name": s["name"], "folder": "custom_nodes"}
              for s in the_plan["steps"] if s["kind"] == "node" and s["state"] == "install"]
     present = [s for s in the_plan["steps"] if s["kind"] == "model" and s["state"] == "present"]
     return {"files": files, "packs": packs, "packages": packages(assessed),
+            "needs": [TOKEN_FOR.get(service, service) for service in needs],
             "kept": len(present), "bytes": sum(f["bytes"] for f in files),
             "restart": bool(packs) or any(s["kind"] == "node" and s["state"] == "present" for s in the_plan["steps"]),
             "refused": list(the_plan["refused"]), "ready": bool(evaluation["ready"])}
@@ -404,7 +423,7 @@ def view(settings: dict[str, str]) -> dict:
     if assessed.get("error"):
         out["error"] = assessed["error"]
         return out
-    out["approve"] = approval(assessed)
+    out["approve"] = approval(assessed, settings)
     out["card"] = card(assessed, need_bytes=out["approve"]["bytes"])
     out["install"] = _install_kind(assessed["survey"])
     out["can_fix"] = can_fix(assessed)

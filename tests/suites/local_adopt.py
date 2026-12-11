@@ -316,3 +316,13 @@ def test_packages_installed_from_wheel_files_are_read_with_their_versions(monkey
     assert pins["torch"] == "torch==2.14.1+cu130" and pins["pillow"] == "pillow==13.0.0"
     assert adopt._pip(["uv", "pip", "--python", "py.exe"], "list", "--format=freeze") == \
         ["uv", "pip", "list", "--python", "py.exe", "--format=freeze"]
+
+
+def test_the_approval_asks_for_a_token_a_file_needs_before_anything_starts(tmp_path, lock, monkeypatch):
+    """Found on Windows 2026-12-11: without a Civitai token, Fix it for me stopped only after APPROVE."""
+    from server import local_comfy
+    assessed = _assessed(tmp_path, lock, info=_without_lora(INFO, "rpg-v7.safetensors"))
+    monkeypatch.setattr(local_comfy, "_auth_by_path", lambda settings: {"loras/rpg-v7.safetensors": "civitai"})
+    assert local_comfy.approval(assessed, {})["needs"] == ["CIVITAI_TOKEN"]
+    monkeypatch.setattr(local_comfy, "credentials", lambda settings: {"civitai": "set", "huggingface": ""})
+    assert local_comfy.approval(assessed, {})["needs"] == []

@@ -154,6 +154,8 @@ export interface LocalView {
     files: { name: string, folder: string, bytes: number }[]
     packs: { name: string, folder: string }[]
     packages: { added: string[], kept: string[] } | null
+    /** Token settings a file to download needs and that are not set (CIVITAI_TOKEN, HUGGINGFACE_TOKEN). */
+    needs?: string[]
     kept: number
     bytes: number
     restart: boolean

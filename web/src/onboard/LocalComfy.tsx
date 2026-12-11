@@ -353,7 +353,11 @@ export function LocalApprove({ local, fields, action, step, of, version, busy, s
   }
   const refused = plan.refused.length > 0
   const reason = refused ? plan.refused[0] : (local.can_fix || action?.disabled_reason || '')
-  const off = busy || refused || action === undefined || !action.enabled
+  // A file from Civitai (or a gated Hugging Face file) needs the person's token before anything starts.
+  const needs = plan.needs ?? []
+  const asked = fields.filter((one) => needs.includes(one.name) || one.name === 'COMFY_MODELS_DIR')
+  const missing = needs.filter((name) => (draft[name] ?? '').trim() === '')
+  const off = busy || refused || action === undefined || !action.enabled || missing.length > 0
   const dirty = Object.keys(draft).length > 0
   const approve = async (): Promise<void> => {
     if (action === undefined) return
@@ -394,9 +398,14 @@ export function LocalApprove({ local, fields, action, step, of, version, busy, s
                 ]} />}
           </div>
         )}
-        {fields.length > 0 && (
+        {asked.length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-            {fields.map((one) => (
+            {missing.length > 0 && (
+              <Status tone="attention">
+                {missing.includes('CIVITAI_TOKEN') ? 'Some of these files come from Civitai, which asks for your token.' : 'Some of these files ask for your Hugging Face token.'}
+              </Status>
+            )}
+            {asked.map((one) => (
               <Entry key={one.name} label={one.label} placeholder={one.placeholder} secret={one.secret}
                 stored={one.state === 'set'} where={one.where} envName={one.name} shadowed={one.shadowed}
                 value={draft[one.name] ?? (one.secret ? '' : one.value)}
