@@ -63,7 +63,7 @@ Run commands from the same Castmaker folder, so that they use the same library f
 
 ## Your own ComfyUI
 
-Start ComfyUI before setup checks it. If setup cannot reach it, open its address in a browser on the same computer. If another program holds port 8188, find out which one before changing anything. Castmaker never stops a running ComfyUI. After Fix it for me, restart ComfyUI. If the new nodes do not load, ComfyUI's console names the error. A download that stops keeps what it fetched, and Fix it for me resumes it.
+Start ComfyUI before setup checks it. If setup cannot reach it, open its address in a browser on the same computer. If another program holds port 8188, find out which one before changing anything. Castmaker never stops a running ComfyUI. When setup says your card is too small, RENT A GPU INSTEAD switches to the rented path and keeps everything else you entered. After Fix it for me, restart ComfyUI. If the new nodes do not load, ComfyUI's console names the error. A download that stops keeps what it fetched, and Fix it for me resumes it.
 
 ## Report a problem
 

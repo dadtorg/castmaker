@@ -11,18 +11,27 @@ sidebar:
 
 Setup's "I already run ComfyUI" choice connects to the ComfyUI you already run
 and prepares it the way Castmaker prepares a rented machine
-(`installer/local_comfy/adopt.py`). This path is new. It needs an NVIDIA card
-with 24 GB to render at full quality. On an Apple chip it works, slowly, and its
-frames do not match a rented machine's pixel for pixel.
+(`installer/local_comfy/adopt.py`). This path is new. A theme declares the card
+memory it needs (`requirements.memory_gb` in `theme.json`, 22 GB when absent),
+and setup compares it with the memory ComfyUI reports, so a 24 GB card passes.
+On an Apple chip it works, slowly, and its frames do not match a rented
+machine's pixel for pixel. The whole path, from detection to the first frame,
+was run on Windows with ComfyUI Portable v0.48.0 and an NVIDIA L4.
 
-1. It reads ComfyUI's own API: its version, its card, its nodes, its model
-   lists and the folders it reads models from.
+1. It finds ComfyUI by asking ports 8188, 8000, 8189, 8190 and 8001 on this
+   computer, then reads ComfyUI's own API: its version, its card, its nodes,
+   its model lists and the folders it reads models from. It tells Desktop,
+   Portable and manual installs apart from the command line ComfyUI runs.
 2. Stocked lists, per installed theme, whether every style passes ComfyUI's own
    check, and what is missing.
 3. Fix it for me downloads the missing model files into those folders under the
    names a rented machine uses, adds the missing node packs to `custom_nodes`
    at the revisions the rented image pins, and installs their packages into the
    Python that runs ComfyUI. Every package already there stays at its version.
+   Packages are read with `pip list --format=freeze`, because Portable installs
+   its packages from wheel files, which `pip freeze` prints without a version.
+   Before anything starts, the approval names any download token the missing
+   files need.
    A file of the same name with other contents is never replaced.
 4. New nodes need a restart. The job asks you to restart ComfyUI and finishes
    by itself when the nodes answer.

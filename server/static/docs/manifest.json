@@ -33,7 +33,7 @@
     "docs/assets/screenshots/studio.png": "7798ac3f95705296108de857593cbc1668410a5cc8b6f76f964d5b3123c8c678",
     "docs/assets/screenshots/wardrobe.png": "7c2271ef28ef22804cfc54d3efc1d42032c76a52fc7bde5307c5136d1a4a0553",
     "docs/astro.config.mjs": "5fc7ee938ac20110cfa28ee7b84de7091fbd13fb88b456086827506834bee635",
-    "docs/local-comfy.md": "65488b92061ae4670389b98ad102db05ae200eef71ae94cfa86a51c196623579",
+    "docs/local-comfy.md": "fbcee10577c48bbc3816d50c3b61b29ab912545c0b3dc6fe37517fbae7630d33",
     "docs/managed-installation.md": "91b5b4aaba97c6c43d5dc1c6a2fe1a5e5ffb52d3e8c124d0ac4bb689648d2b49",
     "docs/package-lock.json": "0d93952fb6744cd7a6b10a8f2e175e6ea312f47b77f3cd86dec13d1239ff9e6e",
     "docs/package.json": "1e09f59685b9dca93d61352dbd5dd1c8723b2fd9609ddde3581f9550f5e1c102",
@@ -150,11 +150,11 @@
     "docs/src/content/docs/user-guide/jobs.md": "812ae03b63a7e05c00738cd1cb8c703fba96bfa17fd823c887c7e6f633790620",
     "docs/src/content/docs/user-guide/scenes.md": "dea58760c29a8cf636d4b36fcaa5f3e0151af4510f39f170f1e6d8e3065e8b19",
     "docs/src/content/docs/user-guide/settings.md": "d079573030599c27108b84f7f56a842a50607524c1eec85d39efcd0ee7db4fc0",
-    "docs/src/content/docs/user-guide/setup.md": "e49ff82464e5d2bf9cc66f43dbd11d4c85a4f78bdd8d9fbbd6d646af2060be39",
+    "docs/src/content/docs/user-guide/setup.md": "50b146f419d06aa5fc2f544e2c059119eec716646d84bfa02b88328672ed2476",
     "docs/src/content/docs/user-guide/sharing.md": "ed436d3973b159c346a3d2129fe23c5162671ed465a6f315e6f69fccf981b646",
     "docs/src/content/docs/user-guide/stop-and-uninstall.md": "d7d79773fbd5b97772ad348a90a9a09ef9ebb1fe32b66bdfc2a6d5f27d88061f",
     "docs/src/content/docs/user-guide/studio.md": "d004609247debd8a7de1790f0a76f2e06f2b8635790b360c7c22ddaeb7288c6f",
-    "docs/src/content/docs/user-guide/troubleshooting.md": "222f30ea67777e4063e4a24fc483291e03e239a8b7afd5ba614a213aba2b3f3a",
+    "docs/src/content/docs/user-guide/troubleshooting.md": "5299c22203c0de62d32787d7a5df6c82b297fcefab2fcdc719b4d4a6faa0bd4e",
     "docs/src/content/docs/user-guide/updating.md": "2d0f5315f915d4e8a0cc801fa06b9433149ef3ab7bb54b281bd2d4152f3230c2",
     "docs/src/content/docs/user-guide/wardrobe.md": "663c14556c0dde07f4afda9a2d60a24682236e6bab9d23e0f01b47b0aa4c6e95",
     "docs/src/styles/docs.css": "30970d298759714df43242a91794d0a8f12ffb476ffe66421b710761f154b99a",
@@ -943,8 +943,8 @@
       "bytes": 51932
     },
     "reference/local-comfy/index.html": {
-      "sha256": "ac0a439d3fbf898ac3ee70ce5bdcfdc180b1f739aa8a6e5b692f781f50c11b6e",
-      "bytes": 75745
+      "sha256": "5b428391a475a367788d7de634c52699502d5b504fb69e9f85a359104b5a6a88",
+      "bytes": 76486
     },
     "reference/managed-installation/index.html": {
       "sha256": "a193178f1cefd2b595cf0eb20021334129954578bdf826ed8af18402876bedbe",
@@ -959,8 +959,8 @@
       "bytes": 77416
     },
     "search-index.json": {
-      "sha256": "dfffab06fb5967c3cbbfc550bb5b03f8af756178699ce898731862464df0adbe",
-      "bytes": 420853
+      "sha256": "bcb60e689da27213a8d8b17657594d01cdd9ca95a2e9918078938371e40b187a",
+      "bytes": 422398
     },
     "user-guide/before-you-start/index.html": {
       "sha256": "7d5e06fdf2e611562840ff19aaf8c45abb486677c0737a32b86bd93a7b7fa9f8",
@@ -1003,8 +1003,8 @@
       "bytes": 66430
     },
     "user-guide/setup/index.html": {
-      "sha256": "eee1926849bc28e0bbdd840b4f132c70bf528c2b2c4051a1bdc10fc81ed9406e",
-      "bytes": 64731
+      "sha256": "29e450f1f6dfde444fef5532765b70074502f955d99927f84fb628c381d73f58",
+      "bytes": 65628
     },
     "user-guide/sharing/index.html": {
       "sha256": "8d1e62f8527c129693279f232f5e79279a290ca9353cdfe1fc8abe0f3a436d13",
@@ -1019,8 +1019,8 @@
       "bytes": 53998
     },
     "user-guide/troubleshooting/index.html": {
-      "sha256": "3216b4825f4f041cbdcadf7d8e232b23407caf70ed6deac73ab43acac1f4a1fe",
-      "bytes": 66062
+      "sha256": "ecc84f4aec944585a585399c7e291af3997121c943b8fb0ea9e7c9459651a622",
+      "bytes": 66188
     },
     "user-guide/updating/index.html": {
       "sha256": "9adebdc2f7fed69277c0c66072fb181347f6282b77afffe43a3415d57658090f",
