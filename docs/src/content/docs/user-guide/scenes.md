@@ -41,7 +41,7 @@ LOCATIONS on the cards page lists your official locations, then the rooms your s
 
 ## Roll a line for the brief
 
-The dice beside a set's brief writes a line into the box for you to edit. A theme ships these lines tagged by what they fit. In RPG that is the armor's look, the hero's alignment and the set's intensity, and the dice rolls a line that fits this set. It goes through every fitting line before it repeats one. A line may come with a moment for each frame. With MORE FREEDOM on, or in a frame shape its moments were not written for, the dice gives the line's opening alone, and the writer chooses every camera. The brief box also opens on the last brief you wrote for that theme.
+The dice beside a set's brief writes a line into the box for you to edit. A theme ships these lines tagged by what they fit. In RPG that is the armor's look, the hero's alignment and the set's intensity, and the dice rolls a line that fits this set. It goes through every fitting line before it repeats one. A line may come with a moment for each frame. With MORE FREEDOM on, or in a frame shape its moments were not written for, the dice gives the line's fuller opening instead: the place, the hour and its light, why the subject is there and what the set turns on, then four steps of the set spread over your frame count. The writer still chooses every camera. The brief box also opens on the last brief you wrote for that theme.
 
 ## A short brief becomes a full set
 

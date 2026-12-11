@@ -10,6 +10,9 @@ FRAMES = 'frames'
 POOL = 'pool'
 PLACELESS = 'placeless'
 MOMENTS_RATIOS = 'moments_ratios'
+FREE = 'free'
+CLIMB = 4
+MAX_FREE_TEXT = 900
 POOL_PARTS = {'moments': 8, 'close': 3, 'end': 2}
 MAX_OPENING = 480
 MAX_MOMENT = 240
@@ -25,7 +28,7 @@ _ATTRIBUTE_SOURCE_RE = re.compile('^card\\.attributes\\.([a-z][a-z0-9_]{0,63})$'
 OUTFIT_TYPE_SOURCE = 'outfit.otype'
 _FILE_KEYS = frozenset({'schema_version', 'axes', 'lines'})
 _AXIS_KEYS = frozenset({'source', 'groups'})
-_LINE_KEYS = frozenset({'id', 'text', 'status', 'fits', 'note', POOL, PLACELESS})
+_LINE_KEYS = frozenset({'id', 'text', 'status', 'fits', 'note', POOL, PLACELESS, FREE})
 
 class Refused(ValueError):
     pass
@@ -94,6 +97,8 @@ def _check_line(line: object, axes: dict, rungs: list[int]) -> None:
             raise Refused(f"{where}: a directed line's `text` is trimmed and at most {MAX_DIRECTED_TEXT} characters")
     elif not isinstance(text, str) or not text or text != text.strip() or (len(text) > MAX_TEXT) or ('\n' in text):
         raise Refused(f'{where}: `text` is one trimmed line of at most {MAX_TEXT} characters')
+    if FREE in line:
+        _check_free(line[FREE], where)
     if line.get('status') not in STATUSES:
         raise Refused(f'{where}: `status` is one of {list(STATUSES)}')
     if PLACELESS in line and line[PLACELESS] is not True:
@@ -119,6 +124,12 @@ def _check_line(line: object, axes: dict, rungs: list[int]) -> None:
         if not isinstance(groups, list) or not groups or (not set(groups) <= set(known)):
             raise Refused(f'{where}: `fits.{axis}` lists groups from {sorted(known)}. Leave the axis out when the line fits all of them')
 
+def _check_free(free: object, where: str) -> None:
+    text = free.get('text') if isinstance(free, dict) else None
+    climb = free.get('climb') if isinstance(free, dict) else None
+    if not isinstance(free, dict) or set(free) != {'text', 'climb'} or (not isinstance(text, str)) or (not text) or (text != text.strip()) or ('\n' in text) or (len(text) > MAX_FREE_TEXT) or (not isinstance(climb, list)) or (len(climb) != CLIMB) or (not all((isinstance(c, str) and c and (c == c.strip()) and ('\n' not in c) and (len(c) <= MAX_MOMENT) for c in climb))):
+        raise Refused(f'{where}: `free` holds `text`, one trimmed line of at most {MAX_FREE_TEXT} characters, and `climb`, {CLIMB} trimmed lines of at most {MAX_MOMENT}')
+
 def _check_pool(pool: object, where: str) -> None:
     if not isinstance(pool, dict) or set(pool) != set(POOL_PARTS):
         raise Refused(f'{where}: `pool` holds exactly {sorted(POOL_PARTS)}')
@@ -129,6 +140,26 @@ def _check_pool(pool: object, where: str) -> None:
 
 def frame_parts(frames: int) -> list[str]:
     return ['end' if i == frames else 'close' if i % 3 == 0 else 'moments' for i in range(1, frames + 1)]
+
+def climb_spans(frames: int) -> list[tuple[int, int, int]]:
+    frames = max(1, min(12, int(frames)))
+    before = frames - 1
+    runs = 3 if before >= 3 else before
+    steps = {3: [0, 1, 2], 2: [0, 2], 1: [0], 0: []}[runs]
+    spans: list[tuple[int, int, int]] = []
+    first = 1
+    for k, step in enumerate(steps):
+        size = before // runs + (1 if k < before % runs else 0)
+        spans.append((first, first + size - 1, step))
+        first += size
+    return [*spans, (frames, frames, CLIMB - 1)]
+
+def compose_free(line: dict, frames: int) -> str:
+    if FREE not in line:
+        return line['text']
+    free = line[FREE]
+    rows = [f"Frame {a}: {free['climb'][step]}" if a == b else f"Frames {a} to {b}: {free['climb'][step]}" for a, b, step in climb_spans(frames)]
+    return '\n'.join([free['text'], *rows])
 
 def compose(line: dict, frames: int, random) -> str:
     if POOL not in line:
@@ -190,7 +221,7 @@ def read(directory: pathlib.Path, pack: dict) -> dict | None:
 def served(doc: dict | None) -> dict | None:
     if doc is None:
         return None
-    lines = [{'id': line['id'], 'text': line['text'], 'fits': line['fits'], **({POOL: line[POOL]} if POOL in line else {}), **({PLACELESS: True} if line.get(PLACELESS) else {})} for line in doc['lines'] if line['status'] == SHIPPED]
+    lines = [{'id': line['id'], 'text': line['text'], 'fits': line['fits'], **({POOL: line[POOL]} if POOL in line else {}), **({PLACELESS: True} if line.get(PLACELESS) else {}), **({FREE: line[FREE]} if FREE in line else {})} for line in doc['lines'] if line['status'] == SHIPPED]
     if not lines:
         return None
     axes = [{'key': key, 'source': axis['source'], 'groups': axis['groups']} for key, axis in doc['axes'].items()]
@@ -201,7 +232,8 @@ def line_faults(doc: dict) -> list[str]:
     faults: list[str] = []
     for line in doc['lines']:
         pool = line.get(POOL) or {}
-        for text in [line['text'], *(m for part in POOL_PARTS for m in pool.get(part, []))]:
+        free = line.get(FREE) or {}
+        for text in [line['text'], *(m for part in POOL_PARTS for m in pool.get(part, [])), *([free['text'], *free['climb']] if free else [])]:
             banned = prompt_rules.BANNED_TERMS_RE.search(text)
             if banned:
                 faults.append(f"{line['id']}: holds the banned term {banned.group(0)!r}")

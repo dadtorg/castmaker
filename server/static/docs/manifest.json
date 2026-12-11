@@ -148,7 +148,7 @@
     "docs/src/content/docs/user-guide/index.md": "bcfa3ae49cf98c94948e54bc3218cd723a93841efbf2b4acac5f757dc5752529",
     "docs/src/content/docs/user-guide/installation.md": "0fcd63e05b4f2ce11b8179787241569c2190a2a166cf28e5cea81e19d6562ab0",
     "docs/src/content/docs/user-guide/jobs.md": "812ae03b63a7e05c00738cd1cb8c703fba96bfa17fd823c887c7e6f633790620",
-    "docs/src/content/docs/user-guide/scenes.md": "a3af55925bbd1b016b1d7e9dbad15c54b4ded59ecaff80cb064116e29249860b",
+    "docs/src/content/docs/user-guide/scenes.md": "dea58760c29a8cf636d4b36fcaa5f3e0151af4510f39f170f1e6d8e3065e8b19",
     "docs/src/content/docs/user-guide/settings.md": "d079573030599c27108b84f7f56a842a50607524c1eec85d39efcd0ee7db4fc0",
     "docs/src/content/docs/user-guide/setup.md": "e49ff82464e5d2bf9cc66f43dbd11d4c85a4f78bdd8d9fbbd6d646af2060be39",
     "docs/src/content/docs/user-guide/sharing.md": "ed436d3973b159c346a3d2129fe23c5162671ed465a6f315e6f69fccf981b646",
@@ -158,7 +158,7 @@
     "docs/src/content/docs/user-guide/updating.md": "2d0f5315f915d4e8a0cc801fa06b9433149ef3ab7bb54b281bd2d4152f3230c2",
     "docs/src/content/docs/user-guide/wardrobe.md": "663c14556c0dde07f4afda9a2d60a24682236e6bab9d23e0f01b47b0aa4c6e95",
     "docs/src/styles/docs.css": "30970d298759714df43242a91794d0a8f12ffb476ffe66421b710761f154b99a",
-    "docs/themes.md": "6acd16d9c0cfd95efbfacd11bbdee21ad3e4e18146a1b9285d0cf63294ce114a",
+    "docs/themes.md": "df4c168077a529fd635e5cb487f1e8b65eed4e7811886583a36ce34fa871367c",
     "docs/tsconfig.json": "9919f9049419fabb35cf100d929fdc6d92cad6163d974e104dfd7dbbfd60a0ea"
   },
   "files": {
@@ -955,12 +955,12 @@
       "bytes": 62953
     },
     "reference/themes/index.html": {
-      "sha256": "d0660e88b079306155ea082e16c5b7ac5fe71037b94a763136a8a0b7074d6d29",
-      "bytes": 76882
+      "sha256": "e0ca4fdb34c3f5b407bab01fc18198c0eaab9370afaa669c1efa10c1c60fb800",
+      "bytes": 77416
     },
     "search-index.json": {
-      "sha256": "c728ccc72da00d3d3d5d2b501d3be741b22e3be27052274f28c8f5d0b5105854",
-      "bytes": 420235
+      "sha256": "dfffab06fb5967c3cbbfc550bb5b03f8af756178699ce898731862464df0adbe",
+      "bytes": 420853
     },
     "user-guide/before-you-start/index.html": {
       "sha256": "7d5e06fdf2e611562840ff19aaf8c45abb486677c0737a32b86bd93a7b7fa9f8",
@@ -995,8 +995,8 @@
       "bytes": 55485
     },
     "user-guide/scenes/index.html": {
-      "sha256": "7eda59b82122568e494e67d5c3327e062757fa05bd329b46d2d872c6e42af184",
-      "bytes": 62258
+      "sha256": "dbe620c7809cad9158ef93477a09ba3eb8c3a4dc86e42042c19dce671627613b",
+      "bytes": 62413
     },
     "user-guide/settings/index.html": {
       "sha256": "0f3ef7621566b49935607f950a707a97b3e5957cc741a1773eade38214757931",

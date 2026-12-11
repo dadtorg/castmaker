@@ -243,6 +243,10 @@ export interface BriefLines {
             end: string[];
         };
         placeless?: boolean;
+        free?: {
+            text: string;
+            climb: string[];
+        };
     }[];
     moments_ratios?: string[];
 }

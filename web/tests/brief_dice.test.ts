@@ -6,7 +6,7 @@ import { build } from 'esbuild'
 
 const webRoot = fileURLToPath(new URL('..', import.meta.url))
 const result = await build({
-  stdin: { contents: "export { fittingLines, rollLine, rollsOpening, rememberBrief, rememberedBrief } from './src/catalog/components/plate.tsx'", resolveDir: webRoot, loader: 'ts' },
+  stdin: { contents: "export { fittingLines, rollLine, rollsOpening, climbSpans, composeFree, rememberBrief, rememberedBrief } from './src/catalog/components/plate.tsx'", resolveDir: webRoot, loader: 'ts' },
   bundle: true, write: false, platform: 'node', format: 'cjs', logLevel: 'silent', jsx: 'automatic',
   external: ['react', 'react-dom'], loader: { '.css': 'empty', '.svg': 'empty', '.png': 'empty' },
 })
@@ -14,7 +14,7 @@ const store = new Map();
 (globalThis as any).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) }
 const module: { exports: Record<string, any> } = { exports: {} }
 new Function('module', 'exports', 'require', result.outputFiles[0]!.text)(module, module.exports, createRequire(import.meta.url))
-const { fittingLines, rollLine, rememberBrief, rememberedBrief, rollsOpening } = module.exports
+const { fittingLines, rollLine, rememberBrief, rememberedBrief, rollsOpening, climbSpans, composeFree } = module.exports
 
 const line = (id: string, intensity: number[], extra = {}) => ({ id, text: `text ${id}`, fits: { intensity, ...extra } })
 const lines = (...rows: any[]) => ({
@@ -120,4 +120,21 @@ test('a frame shape the moments were not written for rolls the opening alone', (
   assert.equal(rollsOpening(tall, { intensity: 4, aspect: '9:16' }), false)
   assert.equal(rollsOpening(tall, { intensity: 4 }), false)
   assert.equal(rollsOpening(lines(...rows), { intensity: 4, aspect: '16:9' }), false)
+})
+
+test('an opening roll gives a line\'s More freedom text, its climb on the set\'s frames', () => {
+  assert.deepEqual(climbSpans(12), [[1, 4, 0], [5, 8, 1], [9, 11, 2], [12, 12, 3]])
+  assert.deepEqual(climbSpans(10), [[1, 3, 0], [4, 6, 1], [7, 9, 2], [10, 10, 3]])
+  assert.deepEqual(climbSpans(6), [[1, 2, 0], [3, 4, 1], [5, 5, 2], [6, 6, 3]])
+  assert.deepEqual(climbSpans(3), [[1, 1, 0], [2, 2, 2], [3, 3, 3]])
+  assert.deepEqual(climbSpans(1), [[1, 1, 3]])
+  const pool = { moments: ['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'], close: ['c0', 'c1', 'c2'], end: ['e0', 'e1'] }
+  const free = { text: 'Free text.', climb: ['a', 'b', 'c', 'd'] }
+  const set = lines({ ...line('pool', [4]), pool, free })
+  assert.equal(rollLine(set, { intensity: 4, frames: 12, opening: true }, ''),
+    'Free text.\nFrames 1 to 4: a\nFrames 5 to 8: b\nFrames 9 to 11: c\nFrame 12: d')
+  assert.equal(rollLine(set, { intensity: 4, frames: 6, opening: true }, ''),
+    'Free text.\nFrames 1 to 2: a\nFrames 3 to 4: b\nFrame 5: c\nFrame 6: d')
+  assert.equal(rollLine(set, { intensity: 4, frames: 8 }, '').split('\n')[0], 'text pool')
+  assert.equal(composeFree(line('bare', [4]), 12), 'text bare')
 })

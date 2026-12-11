@@ -550,10 +550,39 @@ export function composeLine(line: BriefLines['lines'][number], frames: number | 
     });
     return [line.text, ...moments.map((m, i) => `Frame ${i + 1}: ${m}`)].join('\n');
 }
+export function climbSpans(frames: number): [
+    number,
+    number,
+    number
+][] {
+    const n = Math.max(1, Math.min(12, Math.trunc(frames)));
+    const before = n - 1;
+    const runs = before >= 3 ? 3 : before;
+    const steps = ({ 3: [0, 1, 2], 2: [0, 2], 1: [0], 0: [] } as Record<number, number[]>)[runs]!;
+    const spans: [
+        number,
+        number,
+        number
+    ][] = [];
+    let first = 1;
+    steps.forEach((step, k) => {
+        const size = Math.floor(before / runs) + (k < before % runs ? 1 : 0);
+        spans.push([first, first + size - 1, step]);
+        first += size;
+    });
+    return [...spans, [n, n, 3]];
+}
+export function composeFree(line: BriefLines['lines'][number], frames: number | undefined): string {
+    if (!line.free)
+        return line.text;
+    const rows = climbSpans(frames ?? 6).map(([a, b, step]) => a === b ? `Frame ${a}: ${line.free!.climb[step]}` : `Frames ${a} to ${b}: ${line.free!.climb[step]}`);
+    return [line.free.text, ...rows].join('\n');
+}
 const rolled = new WeakMap<BriefLines, Set<string>>();
 export function rollLine(lines: BriefLines, context: BriefContext, current: string, random: () => number = Math.random): string {
     const fit = fittingLines(lines, context);
-    const open = fit.filter((line) => !current.trim().startsWith(line.text));
+    const open = fit.filter((line) => !current.trim().startsWith(line.text)
+        && !(line.free && current.trim().startsWith(line.free.text)));
     const from = open.length ? open : fit;
     if (!from.length)
         return '';
@@ -567,7 +596,7 @@ export function rollLine(lines: BriefLines, context: BriefContext, current: stri
     }
     const line = fresh[Math.floor(random() * fresh.length)]!;
     seen.add(line.id);
-    return rollsOpening(lines, context) ? line.text : composeLine(line, context.frames, random);
+    return rollsOpening(lines, context) ? composeFree(line, context.frames) : composeLine(line, context.frames, random);
 }
 export function BriefDice({ lines, context, current, disabled, onRoll }: {
     lines?: BriefLines;

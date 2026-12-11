@@ -61,6 +61,27 @@ def test_a_file_may_name_the_frame_shapes_its_moments_were_written_for():
         with pytest.raises(brief_lines.Refused, match='moments_ratios'):
             brief_lines.parse(doc, pack)
 
+def test_a_line_may_carry_a_more_freedom_text_with_four_climb_steps():
+    doc, pack = _small()
+    doc['lines'][0]['free'] = {'text': 'Free text.', 'climb': ['a', 'b', 'c', 'd']}
+    served = brief_lines.served(brief_lines.parse(doc, pack))
+    assert served['lines'][0]['free'] == {'text': 'Free text.', 'climb': ['a', 'b', 'c', 'd']}
+    assert brief_lines.climb_spans(12) == [(1, 4, 0), (5, 8, 1), (9, 11, 2), (12, 12, 3)]
+    assert brief_lines.climb_spans(10) == [(1, 3, 0), (4, 6, 1), (7, 9, 2), (10, 10, 3)]
+    assert brief_lines.climb_spans(6) == [(1, 2, 0), (3, 4, 1), (5, 5, 2), (6, 6, 3)]
+    assert brief_lines.climb_spans(3) == [(1, 1, 0), (2, 2, 2), (3, 3, 3)]
+    assert brief_lines.climb_spans(1) == [(1, 1, 3)]
+    assert brief_lines.compose_free(doc['lines'][0], 6) == (
+        'Free text.\nFrames 1 to 2: a\nFrames 3 to 4: b\nFrame 5: c\nFrame 6: d')
+    assert brief_lines.compose_free(doc['lines'][1], 6) == 'Two.'
+    for bad in ({'text': 'x'}, {'text': 'x', 'climb': ['a', 'b', 'c']}, {'text': ' x', 'climb': list('abcd')},
+                {'text': 'x' * 901, 'climb': list('abcd')}, {'text': 'x', 'climb': ['a', 'b', 'c', 'd\ne']},
+                {'text': 'x', 'climb': list('abcd'), 'extra': 1}, 'x'):
+        doc['lines'][0]['free'] = bad
+        with pytest.raises(brief_lines.Refused, match='free'):
+            brief_lines.parse(doc, pack)
+
+
 def test_a_file_of_candidates_has_no_dice():
     doc, pack = _small()
     doc['lines'][0]['status'] = 'candidate'
