@@ -436,7 +436,14 @@ def _pip(prefix: list[str], *args: str) -> list[str]:
 
 
 def _freeze(prefix: list[str]) -> dict[str, str]:
-    result = _run(_pip(prefix, "freeze"), timeout=120)
+    """name -> name==version for every package in the environment.
+
+    `pip list --format=freeze`, never `pip freeze`: Windows Portable installs its packages
+    from wheel files, and `pip freeze` prints those as `torch @ file:///...`, which has no
+    `==` (seen on ComfyUI Portable v0.48.0, 2026-12-11). Read that way, the Python that
+    runs ComfyUI looked like one without torch and every Fix it for me stopped.
+    """
+    result = _run(_pip(prefix, "list", "--format=freeze"), timeout=120)
     if result.returncode:
         raise AdoptError("Castmaker could not list the packages in ComfyUI's Python.")
     pins = {}

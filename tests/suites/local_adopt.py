@@ -295,3 +295,24 @@ def test_discovery_finds_a_comfyui_on_a_usual_port_and_names_its_install(monkeyp
     assert one["install"] == "portable" and one["version"] == "0.48.0" and one["python"] == "3.12.10"
     assert one["memory_gb"] == 25.4 and one["nodes"] == "D:\\ComfyUI\\custom_nodes"
     assert one["models"] == "D:\\ComfyUI\\models"
+
+
+def test_packages_installed_from_wheel_files_are_read_with_their_versions(monkeypatch):
+    """Windows Portable: `pip freeze` prints `torch @ file:///...`; the listing must still find torch."""
+    seen = []
+
+    class Listed:
+        returncode = 0
+        stderr = ""
+        stdout = "numpy==2.5.4\npillow==13.0.0\ntorch==2.14.1+cu130\n"
+
+    def run(argv, **kw):
+        seen.append(argv)
+        return Listed()
+
+    monkeypatch.setattr(adopt, "_run", run)
+    pins = adopt._freeze(["python.exe", "-m", "pip"])
+    assert seen[0][-2:] == ["list", "--format=freeze"]
+    assert pins["torch"] == "torch==2.14.1+cu130" and pins["pillow"] == "pillow==13.0.0"
+    assert adopt._pip(["uv", "pip", "--python", "py.exe"], "list", "--format=freeze") == \
+        ["uv", "pip", "list", "--python", "py.exe", "--format=freeze"]
