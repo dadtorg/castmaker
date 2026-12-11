@@ -192,11 +192,17 @@ def fix(settings: dict[str, str], progress: Any) -> dict[str, Any]:
         held["connections"] = int(event.get("connections") or 0)
         publish()
 
+    def say(text: str) -> None:
+        # A new step clears the job's detail (farm/runpod/jobs.py Progress.say): put the files back,
+        # or the download screen loses its list while packages install and ComfyUI restarts.
+        progress.say(text)
+        publish()
+
     publish()
     try:
         receipt = adopt.apply(assessed["survey"], assessed["evaluation"], assessed["plan"],
                               data_root=data_root(settings), credentials=credentials(settings),
-                              say=progress.say, token=token, events=events)
+                              say=say, token=token, events=events)
     finally:
         forget()
     return {"models": len(receipt["models"]), "nodes": len(receipt["nodes"]),
