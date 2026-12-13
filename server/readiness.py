@@ -36,7 +36,7 @@ ANSWER_TIMEOUT = 90.0
 VERIFY_SECONDS = 300
 CHECK_TIMEOUT = 12.0
 RECHECK_GRACE_SECONDS = 60
-MAX_RESPONSE_BYTES = 4_000_000
+MAX_RESPONSE_BYTES = 64_000_000
 
 class ReadinessError(ValueError):
     """"""
@@ -48,6 +48,13 @@ class ConfigurationConflict(ReadinessError):
         super().__init__("Connection settings changed in another window. Review the current settings before saving again.")
         self.revision = revision
 
+class ResponseTooLarge(ValueError):
+    """"""
+
+    def __init__(self, size: int | None) -> None:
+        super().__init__("Response too large")
+        self.size = size
+
 def _stamp(seconds: float) -> str:
     return datetime.fromtimestamp(seconds, timezone.utc).isoformat()
 
@@ -56,6 +63,15 @@ def _component(identifier: str, status: str, code: str, message: str,
     return {"id": identifier, "label": COMPONENTS[identifier], "status": status,
             "code": code, "message": message, "checked_at": None,
             "last_success_at": None, "retryable": retryable, "action": action}
+
+def _too_large(identifier: str, size: int | None) -> dict[str, Any]:
+    limit = MAX_RESPONSE_BYTES // 1_000_000
+    what = "ComfyUI's node list" if identifier == "renderer" else "The prompt assistant's model list"
+    said = (f"{what} is {math.ceil(size / 1_000_000)} MB. Castmaker reads at most {limit} MB." if size
+            else f"{what} is larger than {limit} MB, the most Castmaker reads.")
+    remedy = (" Turn off the custom node packs you do not use, restart ComfyUI, then reconnect." if identifier == "renderer"
+              else " Check the prompt assistant's address, then reconnect.")
+    return _component(identifier, "needs_attention", "response_too_large", said + remedy, "reconnect")
 
 def _defaults() -> dict[str, Any]:
     return {"schema": 1, "revision": 0, **{key: "" for key in FIELDS}}
@@ -129,6 +145,7 @@ class ReadinessService:
         self.renderer_probe: Callable[[dict[str, Any]], dict[str, Any]] | None = None
         self.session_id = uuid.uuid4().hex
         self.active: set[str] = set()
+        self.settled: dict[str, dict[str, str]] = {}
 
     def _config(self) -> tuple[dict[str, Any], str | None]:
         data, issue = self.store.read("config.json")
@@ -421,6 +438,7 @@ class ReadinessService:
                     if identifier == "writer":
                         state["available_models"] = result.pop("available_models", [])
                     state["components"][identifier] = result
+                    self.settled[identifier] = {key: result[key] for key in ("status", "code", "message")}
                 state["checked_at"] = _stamp(now)
                 state["revision"] += 1
                 self.store.write("state.json", state)
@@ -442,6 +460,8 @@ class ReadinessService:
             except (httpx.RequestError, OSError):
                 return identifier, _component(identifier, "unavailable", "connection_unavailable",
                                                "The service could not be reached. Check that it is running and reconnect.", "reconnect")
+            except ResponseTooLarge as error:
+                return identifier, _too_large(identifier, error.size)
             except (ValueError, TypeError, KeyError):
                 return identifier, _component(identifier, "needs_attention", "unexpected_response",
                                                "The service returned an unexpected response. Check its address and reconnect.", "reconnect")
@@ -474,11 +494,14 @@ class ReadinessService:
         async with client.stream("GET", url, headers=headers) as response:
             if response.status_code != 200:
                 return response.status_code, None
+            declared = response.headers.get("content-length", "")
+            if declared.isdigit() and int(declared) > MAX_RESPONSE_BYTES:
+                raise ResponseTooLarge(int(declared))
             body = bytearray()
             async for chunk in response.aiter_bytes():
                 body.extend(chunk)
                 if len(body) > MAX_RESPONSE_BYTES:
-                    raise ValueError("Response too large")
+                    raise ResponseTooLarge(None)
             return response.status_code, json.loads(body)
 
     def _http_issue(self, identifier: str, status: int) -> dict[str, Any] | None:

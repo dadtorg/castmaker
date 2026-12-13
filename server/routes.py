@@ -996,6 +996,7 @@ def read_machine(fresh: int = 0, quote: int = 0, locale: str = "en", request: Re
         local=local,
         work=studio.work_counts() if studio is not None else {},
         now=time.time(),
+        trouble=studio.renderer_trouble() if studio is not None and local else "",
     )
     if ladder.renting_automated() and not local:
         from farm.runpod import managed_walk

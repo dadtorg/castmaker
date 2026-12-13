@@ -92,6 +92,7 @@ def retire_a_lost_machines_record(operation_id: Any, url: str) -> bool:
         return False
     return True
 MACHINE_LOOK_SECONDS = 5.0
+ATTENTION_RECHECK_SECONDS = 30.0
 RENDERER_RETRIES = 2
 RENDERER_RETRY_PAUSE = 3.0
 RATE_WINDOW_MINUTES = 5
@@ -225,6 +226,7 @@ class StudioHost:
         self.machine_up = False
         self.machine_asking = False
         self.machine_doubt = 0.0
+        self.machine_ask_after = 0.0
         self.recheck_lock = threading.Lock()
         self.rechecking = False
 
@@ -543,6 +545,7 @@ class StudioHost:
             else:
                 self.machine_up = seen["current"] or self.readiness.recently_verified(("renderer",))
                 ask = not seen["current"] and seen["address"] and not self.machine_asking
+            ask = ask and now >= self.machine_ask_after
             if ask:
                 self.machine_asking = True
         if ask:
@@ -555,6 +558,7 @@ class StudioHost:
             self.machine_up = False
             self.machine_doubt = self.readiness.clock()
             self.machine_looked = time.monotonic()
+            self.machine_ask_after = 0.0
             ask = not self.machine_asking
             if ask:
                 self.machine_asking = True
@@ -568,9 +572,16 @@ class StudioHost:
         except Exception:  # noqa: BLE001 -- the next look asks again
             pass
         finally:
+            attention = self.readiness.settled.get("renderer", {}).get("status") == "needs_attention"
             with self.machine_lock:
                 self.machine_asking = False
                 self.machine_looked = -MACHINE_LOOK_SECONDS
+                self.machine_ask_after = time.monotonic() + ATTENTION_RECHECK_SECONDS if attention else 0.0
+
+    def renderer_trouble(self) -> str:
+        """"""
+        settled = self.readiness.settled.get("renderer", {})
+        return settled.get("message", "") if settled.get("status") == "needs_attention" else ""
 
     def read_connection(self) -> Any:
         """"""

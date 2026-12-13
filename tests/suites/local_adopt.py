@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import copy
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -326,3 +328,21 @@ def test_the_approval_asks_for_a_token_a_file_needs_before_anything_starts(tmp_p
     assert local_comfy.approval(assessed, {})["needs"] == ["CIVITAI_TOKEN"]
     monkeypatch.setattr(local_comfy, "credentials", lambda settings: {"civitai": "set", "huggingface": ""})
     assert local_comfy.approval(assessed, {})["needs"] == []
+
+
+def test_the_debug_command_checks_an_own_comfyui_outside_the_server(tmp_path):
+    survey = tmp_path / "survey.json"
+    survey.write_text(json.dumps(_survey(tmp_path)), encoding="utf-8")
+    script = (
+        "import json, sys\n"
+        "from pathlib import Path\n"
+        "from installer.local_comfy import adopt\n"
+        "from server import local_comfy\n"
+        "found = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))\n"
+        "adopt.survey = lambda url, token: found\n"
+        "result = local_comfy.assess({'FARM_DATA': sys.argv[2]})\n"
+        "print(json.dumps({'error': result['error'], 'ready': result['evaluation']['ready'] if not result['error'] else None}))\n")
+    done = subprocess.run([sys.executable, "-c", script, str(survey), str(tmp_path / "library")], cwd=ROOT,
+                          capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout.strip().splitlines()[-1]) == {"error": "", "ready": True}

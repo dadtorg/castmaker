@@ -501,3 +501,43 @@ def test_api_rejects_unexpected_fields_and_returns_connection_failures_as_state(
     assert conflicting.json()["error"]["code"] == "conflict"
     assert conflicting.json()["error"]["detail"] == {"configuration_revision": 1}
     assert "unsaved-secret" not in conflicting.text
+
+class _Chunks(httpx.AsyncByteStream):
+    def __init__(self, data: bytes) -> None:
+        self.data = data
+
+    async def __aiter__(self):
+        for start in range(0, len(self.data), 65536):
+            yield self.data[start:start + 65536]
+
+def _catalog(megabytes: float) -> bytes:
+    names = ["x" * 98] * int(megabytes * 10_000)
+    return json.dumps({"KSampler": {"input": {"required": {}}},
+                       "LoraLoader": {"input": {"required": {"lora_name": [names]}}}}).encode()
+
+def test_a_node_catalog_of_many_custom_nodes_is_read(service):
+    catalog = _catalog(9.4)
+    assert len(catalog) > 9_000_000
+    def reply(request):
+        if request.url.path == "/object_info":
+            return httpx.Response(200, content=catalog, headers={"content-type": "application/json"})
+        return response(request)
+    service.configure(CONFIG)
+    service.transport = httpx.MockTransport(reply)
+    assert component(service.check("renderer"), "renderer")["status"] == "ready"
+
+@pytest.mark.parametrize("declared", [True, False])
+def test_a_node_catalog_past_the_bound_says_so(service, monkeypatch, declared):
+    monkeypatch.setattr(readiness, "MAX_RESPONSE_BYTES", 1_000_000)
+    catalog = _catalog(2.5)
+    def reply(request):
+        if request.url.path == "/object_info":
+            return httpx.Response(200, content=catalog) if declared else httpx.Response(200, stream=_Chunks(catalog))
+        return response(request)
+    service.configure(CONFIG)
+    service.transport = httpx.MockTransport(reply)
+    renderer = component(service.check("renderer"), "renderer")
+    assert (renderer["status"], renderer["code"], renderer["action"]) == ("needs_attention", "response_too_large", "reconnect")
+    assert renderer["message"].startswith("ComfyUI's node list is 3 MB." if declared else "ComfyUI's node list is larger than 1 MB")
+    assert "custom node packs" in renderer["message"]
+    assert service.settled["renderer"] == {key: renderer[key] for key in ("status", "code", "message")}

@@ -35,6 +35,23 @@ def credentials(settings: dict[str, str]) -> dict[str, str]:
             "huggingface": environment.value(settings, "HUGGINGFACE_TOKEN")}
 
 
+def _use_engine(settings: dict[str, str]) -> None:
+    """The requirements check imports the engine, which a process outside the server has not configured yet."""
+    import engine
+    try:
+        engine.runtime()
+        return
+    except RuntimeError:
+        pass
+    root = data_root(settings)
+    try:
+        from installer.themes import package_roots
+        themes = package_roots(root)
+    except Exception:  # noqa: BLE001 -- no theme registry yet means only the release theme
+        themes = ()
+    engine.configure(data_dir=root / "studio", packages_dir=runtime.ROOT / "packages", additional_packages_dirs=themes)
+
+
 def forget() -> None:
     _cache.clear()
 
@@ -51,6 +68,7 @@ def assess(settings: dict[str, str]) -> dict[str, Any]:
         return held[1]
     try:
         root = data_root(settings)
+        _use_engine(settings)
         found = adopt.survey(url, token)
         evaluation = adopt.evaluate(found, adopt.cached_lock(root))
         the_plan = adopt.plan(found, evaluation, models_override=override)

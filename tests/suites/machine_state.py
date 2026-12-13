@@ -336,3 +336,34 @@ def test_a_pod_runpod_says_is_gone_is_asked_once_and_never_again():
     for _ in range(3):
         assert managed.look(Gone(), "pod_gone_young", settled=managed.settled(young, NOW)) is None
     assert asked == ["pod_gone_settled"] + ["pod_gone_young"] * 3
+
+def test_a_local_renderer_that_needs_attention_says_why_and_opens_setup():
+    reason = "ComfyUI's node list is 70 MB. Castmaker reads at most 64 MB."
+    state = said(local=True, up=False, trouble=reason)
+    assert (state["state"], state["said"]) == (machine_state.TROUBLE, reason)
+    assert state["open_setup"] and not state["can_start"] and not state["can_stop"]
+    assert said(local=True, up=True, trouble=reason)["state"] == machine_state.READY
+    assert said(local=False, up=False, trouble=reason)["said"] == ""
+
+def test_a_renderer_that_needs_attention_is_not_asked_again_back_to_back(host, monkeypatch):
+    import time
+    calls = []
+    seen = {"address": True, "answered": False, "current": False}
+    def check(component):
+        calls.append(component)
+        host.readiness.settled["renderer"] = {"status": "needs_attention", "code": "response_too_large", "message": "Too big."}
+    monkeypatch.setattr(host.readiness, "machine_seen", lambda: dict(seen))
+    monkeypatch.setattr(host.readiness, "check", check)
+    host.machine_looked = -MACHINE_LOOK_SECONDS
+    assert host.machine_answers() is False
+    deadline = time.monotonic() + 5
+    while (host.machine_asking or not calls) and time.monotonic() < deadline:
+        time.sleep(0.01)
+    for _ in range(5):
+        host.machine_looked = -MACHINE_LOOK_SECONDS
+        assert host.machine_answers() is False
+    assert calls == ["renderer"]
+    assert host.renderer_trouble() == "Too big."
+    seen.update(answered=True, current=True)
+    host.machine_looked = -MACHINE_LOOK_SECONDS
+    assert host.machine_answers() is True

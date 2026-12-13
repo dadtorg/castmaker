@@ -22,7 +22,7 @@ def _spent(pod: dict[str, Any], now: float) -> float | None:
     return round(hourly * max(0.0, now - started) / 3600, 2)
 
 def describe(*, pod: dict[str, Any], job: dict[str, Any] | None, up: bool, set_up: bool, has_key: bool,
-             local: bool, work: dict[str, Any], now: float) -> dict[str, Any]:
+             local: bool, work: dict[str, Any], now: float, trouble: str = "") -> dict[str, Any]:
     """"""
     pod_id = str(pod.get("pod_id") or "")
     running_job = job if job is not None and job.get("running") else None
@@ -47,8 +47,10 @@ def describe(*, pod: dict[str, Any], job: dict[str, Any] | None, up: bool, set_u
         state, said = TROUBLE, "A setup machine is still running and billing. Stop it, or open setup to carry on."
     elif pod_id:
         state = (RENDERING if work.get("rendering") else READY) if up else STARTING
+    elif local and up:
+        state = RENDERING if work.get("rendering") else READY
     elif local:
-        state = (RENDERING if work.get("rendering") else READY) if up else OFF
+        state, said = (TROUBLE, trouble) if trouble else (OFF, "")
     elif failed:
         state, said = TROUBLE, failed
     elif has_key and not pod.get("asked"):
@@ -78,7 +80,7 @@ def describe(*, pod: dict[str, Any], job: dict[str, Any] | None, up: bool, set_u
         "keep_soon": bool(pod_id and pod.get("keep_alive") and isinstance(idle, (int, float))
                           and idle - now <= KEEP_RUNNING_SHOWS_SECONDS),
         "can_start": startable and set_up,
-        "open_setup": (startable and not set_up) or (local and state == OFF),
+        "open_setup": (startable and not set_up) or (local and state in {OFF, TROUBLE}),
         "can_stop": bool(pod_id) and state != STOPPING,
         "setup_running": running_job is not None,
         "disk": {"size_gb": volume.get("size_gb"), "monthly_usd": volume.get("monthly_usd")} if volume else None,
