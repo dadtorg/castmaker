@@ -3577,16 +3577,22 @@ class JobPools:
         run = one(conn, 'SELECT * FROM lab_runs WHERE id = ?', (row['run_id'],))
         if run is None:
             raise JobRefused('Lab run not found')
-        image = one(conn, 'SELECT * FROM images WHERE id = ?', (run['source_id'],))
-        typed = None if image else one(conn, 'SELECT * FROM workshop_prompts WHERE id = ?', (run['source_id'],))
-        if image:
-            ok, msg = age_gate.check_image_cast(conn, image)
-        elif typed:
-            from .workshop import _prompt_row_refusal
-            why = _prompt_row_refusal(conn, typed)
-            ok, msg = (why is None, why or '')
+        if run['source_type'] in ('card', 'outfit'):
+            from .workshop import _subject_row
+            subject = _subject_row(conn, run['source_type'], run['source_id'])
+            ok, msg = (age_gate.check_card(conn, subject['card_id'])[:2] if subject
+                       else (False, f"This {run['source_type']} is gone."))
         else:
-            ok, msg = (False, 'This shot is gone.')
+            image = one(conn, 'SELECT * FROM images WHERE id = ?', (run['source_id'],))
+            typed = None if image else one(conn, 'SELECT * FROM workshop_prompts WHERE id = ?', (run['source_id'],))
+            if image:
+                ok, msg = age_gate.check_image_cast(conn, image)
+            elif typed:
+                from .workshop import _prompt_row_refusal
+                why = _prompt_row_refusal(conn, typed)
+                ok, msg = (why is None, why or '')
+            else:
+                ok, msg = (False, 'This shot is gone.')
         if not ok:
             if render_publication.begin(conn, job, 'lab_renders', row['id'], ('queued', 'running', 'error')):
                 lab.mark(conn, row['id'], 'error', error=f'Held — {msg}'[:500])

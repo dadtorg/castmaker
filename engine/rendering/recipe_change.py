@@ -28,7 +28,8 @@ def _file_name(value: Any, what: str) -> str:
         raise ChangeRefused(f'{what} has no file name')
     if len(name) > _MAX_NAME:
         raise ChangeRefused(f'{what} {name[:40]!r}… is longer than {_MAX_NAME} characters')
-    if name.startswith('/') or '\\' in name or '..' in name.split('/'):
+    parts = name.replace('\\', '/').split('/')
+    if name.startswith(('/', '\\')) or ':' in name or '..' in parts:
         raise ChangeRefused(f'{what} {name!r} is not a file in a models folder')
     return name
 

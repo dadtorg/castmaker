@@ -199,11 +199,22 @@ def test_normalise_is_canonical():
     ({'loras': {'set': [['../x.safetensors', 1]]}}, 'not a file'),
     ({'loras': {'set': [['/abs.safetensors', 1]]}}, 'not a file'),
     ({'loras': {'set': [['a', 9]]}}, 'between'),
-    ({'model': 'a\\b'}, 'not a file'),
+    ({'model': '..\\a.safetensors'}, 'not a file'),
+    ({'model': 'Krea\\..\\..\\a.safetensors'}, 'not a file'),
+    ({'model': '\\abs.safetensors'}, 'not a file'),
+    ({'model': '\\\\server\\share\\a.safetensors'}, 'not a file'),
+    ({'model': 'C:\\models\\a.safetensors'}, 'not a file'),
+    ({'model': 'C:a.safetensors'}, 'not a file'),
 ])
 def test_a_bad_change_is_refused_by_name(change, why):
     with pytest.raises(rc.ChangeRefused, match=why):
         rc.normalise(change)
+
+def test_a_windows_subfolder_is_kept_as_comfyui_lists_it():
+    change = rc.normalise({'model': 'Krea\\base.safetensors',
+                           'loras': {'set': [['Krea\\Slider-KREA2.safetensors', 0.8]], 'remove': ['old\\x.safetensors']}})
+    assert change == {'model': 'Krea\\base.safetensors',
+                      'loras': {'remove': ['old\\x.safetensors'], 'set': [['Krea\\Slider-KREA2.safetensors', 0.8]]}}
 
 @pytest.mark.parametrize('first, second', [
     ({'loras': {'set': [['c', 0.3]]}}, {'loras': {'remove': ['c']}}),
@@ -1273,3 +1284,43 @@ def test_an_older_library_keeps_every_grid_row_for_row(tmp_path):
     db.execute("DELETE FROM scenes WHERE id = 's'")
     assert db.execute('SELECT COUNT(*) FROM workshop_grids').fetchone()[0] == 0
     db.close()
+
+def _card_or_outfit_job(people, kind):
+    from engine.core.services.jobs import claim_next
+    row_id = people.first if kind == 'card' else people.outfit
+    grid = workshop.create_from(people.conn, 'rpg', kind, [row_id])
+    workshop.update(people.conn, grid['id'], column_defs=[column(change={'steps': 18})])
+    assert workshop.render(people.conn, people.lab, grid['id'])['queued'] == 1
+    job = claim_next(people.conn, 'lab')
+    return job, json.loads(job['payload'])
+
+@pytest.mark.parametrize('kind', ['card', 'outfit'])
+def test_a_card_or_outfit_column_renders_from_its_own_source(people, kind):
+    job, payload = _card_or_outfit_job(people, kind)
+    renderer = Renderer()
+    run_lane(people, renderer, job, payload)
+    assert len(renderer.calls) == 1
+    state, error = people.conn.execute('SELECT state, error FROM lab_renders WHERE id = ?', (job['target_id'],)).fetchone()
+    assert (state, error) == ('done', None)
+
+@pytest.mark.parametrize('kind', ['card', 'outfit'])
+def test_a_card_or_outfit_column_is_held_when_its_source_is_gone(people, kind):
+    from engine.core.services.jobs import JobRefused
+    job, payload = _card_or_outfit_job(people, kind)
+    table, row_id = ('cards', people.first) if kind == 'card' else ('outfits', people.outfit)
+    people.conn.execute(f'UPDATE {table} SET archived = 1 WHERE id = ?', (row_id,))
+    people.conn.commit()
+    renderer = Renderer()
+    with pytest.raises(JobRefused, match=f'This {kind} is gone'):
+        run_lane(people, renderer, job, payload)
+    assert renderer.calls == []
+
+def test_a_card_column_still_passes_the_card_gate(people):
+    from engine.core.services.jobs import JobRefused
+    job, payload = _card_or_outfit_job(people, 'card')
+    people.conn.execute('UPDATE cards SET age = NULL WHERE id = ?', (people.first,))
+    people.conn.commit()
+    renderer = Renderer()
+    with pytest.raises(JobRefused, match='Held'):
+        run_lane(people, renderer, job, payload)
+    assert renderer.calls == []

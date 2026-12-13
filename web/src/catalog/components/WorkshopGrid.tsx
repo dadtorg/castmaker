@@ -258,8 +258,10 @@ export function WorkshopGrid({ gridId, onBack, onOpen }: {
             defs.splice(at, 0, { key: grid.next_key, label: name, change });
         }
         const next = await patch({ column_defs: defs });
+        if (!next)
+            return;
         setEditing(null);
-        if (next && opts.render)
+        if (opts.render)
             await render(next);
     };
     const renderedChange = (key: string): Change | null => {
