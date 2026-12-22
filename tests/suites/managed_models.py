@@ -782,6 +782,7 @@ def test_segmented_cancellation_keeps_the_partial_and_a_record_of_what_it_lacks(
     assert rewritten == {i for s, e in missing for i in range(s, e + 1)}, "the resumed run refetched bytes it had"
     assert not list((tmp_path / "loras").glob("*.ranges")), "the record outlived its promoted file"
 
+@pytest.mark.skipif(os.name == "nt", reason="the model installer writes to the Linux pod's volume only")
 def test_a_partial_with_holes_counts_only_its_written_bytes(downloader, tmp_path):
     part = tmp_path / "loras" / "x.safetensors.part-0123456789abcdef"
     part.parent.mkdir()
@@ -792,6 +793,7 @@ def test_a_partial_with_holes_counts_only_its_written_bytes(downloader, tmp_path
     downloader._ranges_record(part).write_text("{not json")
     assert downloader._partial_bytes(part, 1000) == 0, "an unreadable record must not vouch for any byte"
 
+@pytest.mark.skipif(os.name == "nt", reason="the model installer writes to the Linux pod's volume only")
 def test_a_streamed_download_never_trusts_a_segmented_partial(downloader, monkeypatch, tmp_path):
     """A partial with holes has the full length, so the single-stream path must start it over."""
     data = b"streamed payload " * 20
